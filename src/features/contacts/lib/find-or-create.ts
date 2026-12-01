@@ -149,7 +149,7 @@ export async function attachEmailIfMissing(
     });
     return true;
   } catch (err) {
-    console.error(`[contacts] Could not attach ${normalisedEmail} to contact ${contactId}:`, err);
+    console.error("[contacts] Could not attach email to contact", normalisedEmail, contactId, err);
     return false;
   }
 }
