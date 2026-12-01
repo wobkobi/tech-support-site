@@ -125,9 +125,8 @@ const IGNORE_404_URLS = ["/_vercel/insights/", "/_vercel/speed-insights/"];
  * Console-error substrings ignored on every page: expected CSP/CORS blocks, not page defects.
  * - connect.facebook.net: the Meta pixel's bot-traffic error beacon.
  * - vercel.live: the preview-only Vercel toolbar.
- * - tags.tiqcdn.com/dle/: Thryv's settings file, served without CORS headers.
  */
-const IGNORE_CONSOLE_GLOBAL = ["connect.facebook.net", "vercel.live", "tags.tiqcdn.com/dle/"];
+const IGNORE_CONSOLE_GLOBAL = ["connect.facebook.net", "vercel.live"];
 
 /**
  * Pages auto-discovery can't produce. An unknown path must answer a real themed 404; its
