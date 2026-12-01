@@ -8,7 +8,6 @@ import { MobileActionBar } from "@/shared/components/MobileActionBar";
 import { NavBar } from "@/shared/components/NavBar";
 import { PromoBanner } from "@/shared/components/PromoBanner";
 import { SiteFooter } from "@/shared/components/SiteFooter";
-import { ThryvTag } from "@/shared/components/ThryvTag";
 import { advertisedHours } from "@/shared/lib/advertised-hours";
 import {
   FACEBOOK_PAGE_URL,
@@ -359,7 +358,6 @@ export default async function RootLayout({
         <SpeedInsights />
         <GoogleTag />
         <MetaPixel />
-        <ThryvTag />
         <script
           id="ld-business"
           type="application/ld+json"
