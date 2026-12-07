@@ -103,7 +103,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
-    "@next/bundle-analyzer": "^16.4.6",
+    "@next/bundle-analyzer": "^16.5.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/google.maps": "^3.67.0",
     "@types/jsdom": "^30.0.0",
