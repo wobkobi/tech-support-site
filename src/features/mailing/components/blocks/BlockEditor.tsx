@@ -23,6 +23,7 @@ import {
 import type { DraftBrief } from "@/features/mailing/lib/draft-brief";
 import type { LinkTarget } from "@/features/mailing/lib/insertables";
 import type { PromoWording } from "@/features/mailing/lib/render";
+import { cn } from "@/shared/lib/cn";
 import {
   closestCenter,
   DndContext,
@@ -373,7 +374,10 @@ export function BlockEditor({
 
       <div className="rounded-lg border border-admin-border bg-admin-bg px-3 py-2 text-sm text-admin-muted">
         Your sign-off and the unsubscribe line are added under this from{" "}
-        <Link href="/admin/settings?tab=identity" className={`${ADMIN_LINK_CLS} whitespace-nowrap`}>
+        <Link
+          href="/admin/settings?tab=identity"
+          className={cn(ADMIN_LINK_CLS, "whitespace-nowrap")}
+        >
           Settings &gt; Identity
         </Link>
         .

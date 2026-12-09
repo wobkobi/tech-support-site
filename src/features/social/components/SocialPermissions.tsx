@@ -16,6 +16,7 @@ import {
   SOCIAL_PLATFORMS,
   type SocialPlatformKey,
 } from "@/features/social/lib/validate";
+import { cn } from "@/shared/lib/cn";
 import { formatDateShort } from "@/shared/lib/date-format";
 import type React from "react";
 import { FaCircleCheck, FaCircleExclamation, FaCircleXmark } from "react-icons/fa6";
@@ -62,7 +63,10 @@ export function SocialPermissions({
 
         <div
           aria-hidden
-          className={`hidden gap-x-4 border-b border-admin-border pb-2 text-sm font-semibold text-admin-muted md:grid ${GRID_COLS}`}
+          className={cn(
+            "hidden gap-x-4 border-b border-admin-border pb-2 text-sm font-semibold text-admin-muted md:grid",
+            GRID_COLS,
+          )}
         >
           <span>Feature</span>
           {SOCIAL_PLATFORMS.map((p) => (
@@ -78,7 +82,10 @@ export function SocialPermissions({
             return (
               <li
                 key={f.key}
-                className={`grid gap-2 border-b border-admin-border py-3 last:border-b-0 md:gap-x-4 ${GRID_COLS}`}
+                className={cn(
+                  "grid gap-2 border-b border-admin-border py-3 last:border-b-0 md:gap-x-4",
+                  GRID_COLS,
+                )}
               >
                 <div>
                   <p className="font-semibold text-admin-text">{f.label}</p>

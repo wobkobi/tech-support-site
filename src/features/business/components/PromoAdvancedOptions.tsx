@@ -17,6 +17,7 @@ import {
   WEEKDAY_LABELS,
   type FormState,
 } from "@/features/business/lib/promo-form";
+import { cn } from "@/shared/lib/cn";
 import type React from "react";
 import { useId } from "react";
 
@@ -266,7 +267,7 @@ export function PromoAdvancedOptions({
               <button
                 type="button"
                 onClick={() => setForm((p) => ({ ...p, activeFrom: "", activeTo: "" }))}
-                className={`pb-2.5 ${TEXT_ACTION_CLS}`}
+                className={cn(TEXT_ACTION_CLS, "pb-2.5")}
               >
                 Clear times
               </button>

@@ -18,6 +18,7 @@ import {
 import { deviceLabel } from "@/features/admin/lib/device-label";
 import { ADMIN_SESSION_COOKIE, readSessionId } from "@/shared/lib/admin-session";
 import { requireAdminAuth } from "@/shared/lib/auth";
+import { cn } from "@/shared/lib/cn";
 import { formatDateTimeShort } from "@/shared/lib/date-format";
 import { prisma } from "@/shared/lib/prisma";
 import type { Metadata } from "next";
@@ -151,7 +152,7 @@ export default async function SignInsPage(): Promise<React.ReactElement> {
                     const pill = outcomePill(a.outcome);
                     return (
                       <tr key={a.id}>
-                        <td className={`${TD_CLS} whitespace-nowrap`}>
+                        <td className={cn(TD_CLS, "whitespace-nowrap")}>
                           {formatDateTimeShort(a.at)}
                         </td>
                         <td className={TD_CLS}>
@@ -161,7 +162,7 @@ export default async function SignInsPage(): Promise<React.ReactElement> {
                           {deviceLabel(a.userAgent)}
                         </td>
                         <td className={TD_CLS}>{placeOf(a)}</td>
-                        <td className={`${TD_CLS} font-mono text-sm`}>{a.ip}</td>
+                        <td className={cn(TD_CLS, "font-mono text-sm")}>{a.ip}</td>
                       </tr>
                     );
                   })}

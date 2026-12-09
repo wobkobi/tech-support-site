@@ -14,6 +14,7 @@ import {
   GOOGLE_BUSINESS_PROFILE_URL,
   INSTAGRAM_URL,
 } from "@/shared/lib/business-profiles";
+import { cn } from "@/shared/lib/cn";
 import { jsonLdHtml } from "@/shared/lib/json-ld";
 import { SITE_OPEN_GRAPH } from "@/shared/lib/open-graph";
 import { servedSuburbGroups } from "@/shared/lib/served-suburbs";
@@ -337,7 +338,7 @@ export default async function RootLayout({
   };
 
   return (
-    <html lang="en-NZ" className={`${exo.variable} font-sans`}>
+    <html lang="en-NZ" className={cn(exo.variable, "font-sans")}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: legacyRedirectScript }} />
       </head>

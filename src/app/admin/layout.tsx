@@ -2,6 +2,7 @@
 // Admin route segment layout. `Referrer-Policy: no-referrer` keeps customer tokens in admin
 // links from leaking to external sites. No chrome; that's AdminShell in (shell)/layout.tsx.
 
+import { cn } from "@/shared/lib/cn";
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans } from "next/font/google";
 import type React from "react";
@@ -40,5 +41,5 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }): React.ReactElement {
-  return <div className={`app-admin ${plex.variable}`}>{children}</div>;
+  return <div className={cn("app-admin", plex.variable)}>{children}</div>;
 }
