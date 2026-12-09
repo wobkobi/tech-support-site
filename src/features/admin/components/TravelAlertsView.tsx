@@ -145,7 +145,7 @@ function StatusRow({
 }): React.ReactElement {
   return (
     <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:gap-4">
-      <p className={`${ADMIN_META_LABEL_CLS} sm:w-40 sm:shrink-0 sm:pt-0.5`}>{label}</p>
+      <p className={cn(ADMIN_META_LABEL_CLS, "sm:w-40 sm:shrink-0 sm:pt-0.5")}>{label}</p>
       <div className="min-w-0 space-y-1">
         <StatusPill tone={tone}>{status}</StatusPill>
         {children && <div className="text-base text-admin-text">{children}</div>}

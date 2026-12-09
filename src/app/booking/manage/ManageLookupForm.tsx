@@ -6,6 +6,7 @@
 import { FIELD_INPUT, FIELD_LABEL } from "@/features/booking/lib/form-styles";
 import { Button } from "@/shared/components/Button";
 import { PhoneLink } from "@/shared/components/PhoneLink";
+import { cn } from "@/shared/lib/cn";
 import type React from "react";
 import { useState } from "react";
 
@@ -78,7 +79,7 @@ export function ManageLookupForm({ phone, phoneTel }: ManageLookupFormProps): Re
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
       <div>
-        <label htmlFor="manage-email" className={`mb-1 block ${FIELD_LABEL}`}>
+        <label htmlFor="manage-email" className={cn(FIELD_LABEL, "mb-1 block")}>
           Your email address
         </label>
         <input

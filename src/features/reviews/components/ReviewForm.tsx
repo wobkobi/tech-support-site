@@ -434,7 +434,7 @@ export default function ReviewFormProtected({
         {!isAnonymous && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor={firstId} className={`mb-1 block ${FIELD_LABEL}`}>
+              <label htmlFor={firstId} className={cn(FIELD_LABEL, "mb-1 block")}>
                 First name <span className="text-error">*</span>
               </label>
               <input
@@ -461,7 +461,7 @@ export default function ReviewFormProtected({
             </div>
 
             <div>
-              <label htmlFor={lastId} className={`mb-1 block ${FIELD_LABEL}`}>
+              <label htmlFor={lastId} className={cn(FIELD_LABEL, "mb-1 block")}>
                 Last name <span className="font-normal text-rich-black/70">(optional)</span>
               </label>
               <input
@@ -492,7 +492,7 @@ export default function ReviewFormProtected({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label htmlFor={phoneId} className={`mb-1 block ${FIELD_LABEL}`}>
+            <label htmlFor={phoneId} className={cn(FIELD_LABEL, "mb-1 block")}>
               Phone
             </label>
             <PhoneInput
@@ -510,7 +510,7 @@ export default function ReviewFormProtected({
           </div>
 
           <div>
-            <label htmlFor={emailId} className={`mb-1 block ${FIELD_LABEL}`}>
+            <label htmlFor={emailId} className={cn(FIELD_LABEL, "mb-1 block")}>
               Email
             </label>
             <EmailInput
@@ -528,7 +528,7 @@ export default function ReviewFormProtected({
       {/* Review */}
       <div className="border-t border-seasalt-200 pt-5">
         <div className="flex items-baseline justify-between gap-3">
-          <label htmlFor={textId} className={`block ${FIELD_LABEL}`}>
+          <label htmlFor={textId} className={cn(FIELD_LABEL, "block")}>
             Review <span className="text-error">*</span>
           </label>
           <span

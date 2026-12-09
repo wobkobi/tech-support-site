@@ -69,7 +69,7 @@ export function BookingAddressFields({
     >
       <div className={cn(visible ? "overflow-visible" : "overflow-hidden")}>
         <div className="pt-0.5 pb-0.5">
-          <div className={`mb-2 ${FIELD_LABEL}`}>
+          <div className={cn(FIELD_LABEL, "mb-2")}>
             Address <span className="text-error">*</span>
           </div>
           {/* Only mount when in-person so Google Maps script never loads for remote sessions */}
