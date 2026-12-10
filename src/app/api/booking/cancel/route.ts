@@ -221,6 +221,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         startAt: updated.startAt,
         endAt: updated.endAt,
         cancelToken: updated.cancelToken,
+        rescheduleCount: updated.rescheduleCount,
       };
       await Promise.all([
         sendOwnerBookingCancellation(cancelled, { lateCancellation }),

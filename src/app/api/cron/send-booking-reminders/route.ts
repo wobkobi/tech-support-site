@@ -67,7 +67,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         address: true,
         unit: true,
         meetingType: true,
-        rescheduleCount: true,
         createdAt: true,
       },
     });
@@ -102,7 +101,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           promoTitleAtBooking: b.promoTitleAtBooking,
           address: combineUnitAndAddress(b.unit ?? "", b.address ?? ""),
           meetingType: b.meetingType,
-          rescheduleCount: b.rescheduleCount,
         });
       } catch (error) {
         results.errors.push(`email ${b.id}: ${String(error)}`);

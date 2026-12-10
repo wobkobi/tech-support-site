@@ -435,6 +435,7 @@ export async function PATCH(
         startAt: updated.startAt,
         endAt: updated.endAt,
         cancelToken: updated.cancelToken,
+        rescheduleCount: updated.rescheduleCount,
       },
       {
         lateCancellation: updated.lateCancellation === true,

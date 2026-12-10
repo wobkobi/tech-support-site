@@ -2,16 +2,10 @@
 // Token-gated .ics download (cancel-token auth) - never shared-cacheable, and
 // must not leak data for a cancelled slot.
 
-import {
-  buildAppointmentDescription,
-  combineUnitAndAddress,
-  parseBookingNotes,
-} from "@/features/booking/lib/booking";
-import { buildIcs } from "@/features/booking/lib/ics";
-import { getIdentity } from "@/shared/lib/business-identity.server";
+import { combineUnitAndAddress } from "@/features/booking/lib/booking";
+import { BOOKING_ICS_FILENAME, buildBookingIcs } from "@/features/booking/lib/booking-ics.server";
 import { prisma } from "@/shared/lib/prisma";
 import { rateLimitOrReject } from "@/shared/lib/rate-limit";
-import { getSiteUrl } from "@/shared/lib/site-url";
 import type { NextRequest } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -51,48 +45,20 @@ export async function GET(request: NextRequest): Promise<Response> {
     return new Response("Not found", { status: 404 });
   }
 
-  const identity = await getIdentity();
-  const site = getSiteUrl();
   // Rejoin in the stored NZ form ("12/160 Kepa Road"), not a comma join - a
   // unit separated by a comma reads as a different address to a map lookup.
   const where = combineUnitAndAddress(booking.unit ?? "", booking.address ?? "");
-  const location = booking.meetingType === "remote" || !where ? undefined : where;
-  const manageUrl = `${site}/booking/edit?token=${encodeURIComponent(token)}`;
-
-  // Only the customer's own words - the rest of the notes blob is time /
-  // address / meeting-type metadata that already has its own ICS fields.
-  const { userNotes } = parseBookingNotes(booking.notes);
-
-  const description = buildAppointmentDescription({
-    company: identity.company,
-    phone: identity.phone,
-    email: identity.email,
-    isRemote: booking.meetingType === "remote",
-    userNotes,
-    accessNotes: booking.accessNotes,
-    manageUrl,
-    cancelUrl: `${site}/booking/cancel?token=${encodeURIComponent(token)}`,
-  });
-
-  const ics = buildIcs({
-    // The booking id, so a reschedule updates the same calendar entry.
-    uid: `booking-${booking.id}@tothepointtech.co.nz`,
-    start: booking.startAt,
-    end: booking.endAt,
-    summary: `${identity.company} appointment`,
-    description,
-    location,
-    url: manageUrl,
-    // Rises on every reschedule, which is what makes clients accept the update.
-    sequence: booking.rescheduleCount,
-    organiserEmail: identity.email,
+  const ics = await buildBookingIcs({
+    ...booking,
+    cancelToken: token,
+    location: booking.meetingType === "remote" ? undefined : where,
   });
 
   return new Response(ics, {
     status: 200,
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="appointment.ics"',
+      "Content-Disposition": `attachment; filename="${BOOKING_ICS_FILENAME}"`,
       // Token-bearing, per-booking response: never let a shared cache hold it.
       "Cache-Control": "private, no-store",
     },

@@ -22,6 +22,8 @@ export interface IcsEvent {
   organiserEmail?: string;
   /** Link shown by calendar clients, e.g. the manage-booking page. */
   url?: string;
+  /** "cancelled" sends METHOD:CANCEL + STATUS:CANCELLED, which takes an imported copy off the calendar. */
+  status?: "confirmed" | "cancelled";
   /** Generation time (DTSTAMP). Defaults to now; injectable for deterministic output. */
   stamp?: Date;
 }
@@ -82,19 +84,21 @@ function foldLine(line: string): string {
 
 /**
  * Serialises one event as a complete `.ics` document. METHOD:PUBLISH because it is an
- * add-to-calendar file, not an RSVP invitation.
+ * add-to-calendar file, not an RSVP invitation; a cancelled event uses METHOD:CANCEL, which
+ * clients only honour with the same UID and a higher SEQUENCE than the copy they hold.
  * @param event - The event to serialise.
  * @returns The `.ics` file contents, CRLF-delimited.
  */
 export function buildIcs(event: IcsEvent): string {
   const stamp = event.stamp ?? new Date();
+  const cancelled = event.status === "cancelled";
 
   const lines: string[] = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//To the Point Tech//Booking//EN",
     "CALSCALE:GREGORIAN",
-    "METHOD:PUBLISH",
+    cancelled ? "METHOD:CANCEL" : "METHOD:PUBLISH",
     "BEGIN:VEVENT",
     `UID:${escapeText(event.uid)}`,
     `DTSTAMP:${formatUtc(stamp)}`,
@@ -110,7 +114,7 @@ export function buildIcs(event: IcsEvent): string {
   // URI value, not TEXT - escaping it would corrupt the query string.
   if (event.url) lines.push(`URL:${event.url}`);
 
-  lines.push("STATUS:CONFIRMED", "END:VEVENT", "END:VCALENDAR");
+  lines.push(cancelled ? "STATUS:CANCELLED" : "STATUS:CONFIRMED", "END:VEVENT", "END:VCALENDAR");
 
   // The spec terminates every content line, including the last.
   return `${lines.map(foldLine).join("\r\n")}\r\n`;

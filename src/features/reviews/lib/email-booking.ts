@@ -1,9 +1,9 @@
 // src/features/reviews/lib/email-booking.ts
 // Booking emails: owner notifications, customer confirmations, reminders and manage links.
 
-import { buildAppointmentDescription, parseBookingNotes } from "@/features/booking/lib/booking";
+import { parseBookingNotes } from "@/features/booking/lib/booking";
+import { BOOKING_ICS_FILENAME, buildBookingIcs } from "@/features/booking/lib/booking-ics.server";
 import { reminderDayPhrase } from "@/features/booking/lib/booking-reminder";
-import { buildIcs } from "@/features/booking/lib/ics";
 import type { OwnerBookingSummary } from "@/features/booking/lib/owner-booking-summary.server";
 import type { OwnerQuoteBreakdown } from "@/features/booking/lib/owner-quote";
 import {
@@ -265,40 +265,20 @@ function ownerBreakdownHtml(b: OwnerQuoteBreakdown): string {
 }
 
 /**
- * Builds the `.ics` attachment sent with the customer's booking emails.
+ * The booking's calendar file as an email attachment.
  * @param booking - The booking being emailed about.
+ * @param cancelled - True for the cancel file that takes the event off the customer's calendar.
  * @returns A Resend attachment list holding one calendar file.
  */
 async function bookingIcsAttachment(
   booking: BookingNotificationData,
+  cancelled = false,
 ): Promise<Array<{ filename: string; content: Buffer }>> {
-  const siteUrl = getSiteUrl();
-  const identity = await getIdentity();
-  const isRemote = booking.meetingType === "remote";
-  const address = onSiteAddress(booking);
-
-  const ics = buildIcs({
-    uid: `booking-${booking.id}@tothepointtech.co.nz`,
-    start: booking.startAt,
-    end: booking.endAt,
-    summary: `${identity.company} appointment`,
-    description: buildAppointmentDescription({
-      company: identity.company,
-      phone: identity.phone,
-      email: identity.email,
-      isRemote,
-      userNotes: parseBookingNotes(booking.notes).userNotes,
-      accessNotes: booking.accessNotes,
-      manageUrl: `${siteUrl}/booking/edit?token=${encodeURIComponent(booking.cancelToken)}`,
-      cancelUrl: `${siteUrl}/booking/cancel?token=${encodeURIComponent(booking.cancelToken)}`,
-    }),
-    location: address || undefined,
-    url: `${siteUrl}/booking/edit?token=${encodeURIComponent(booking.cancelToken)}`,
-    sequence: booking.rescheduleCount ?? 0,
-    organiserEmail: identity.email,
-  });
-
-  return [{ filename: "appointment.ics", content: Buffer.from(ics, "utf-8") }];
+  const ics = await buildBookingIcs(
+    { ...booking, location: onSiteAddress(booking) || undefined },
+    { cancelled },
+  );
+  return [{ filename: BOOKING_ICS_FILENAME, content: Buffer.from(ics, "utf-8") }];
 }
 
 /**
@@ -465,8 +445,8 @@ export async function sendOwnerBookingCancellation(
 /**
  * Tells the customer their appointment is cancelled, with a link to book again. Held for quiet
  * hours but not tied to the booking, so the cancel's own recall of held emails can't drop it.
- * Google's own "event cancelled" email still goes out too: it is what takes the event off a
- * non-Google calendar, since the invite came from Google under its own event id.
+ * Attaches a cancel file for the copy the customer imported from the confirmation; Google's
+ * own "event cancelled" email covers the invite, which has a different event id.
  * Failures are caught and logged - never throws.
  * @param booking - The cancelled booking's details.
  * @param options - Optional flags.
@@ -525,6 +505,7 @@ ${await buildEmailSignature(siteUrl)}
       subject: `Appointment cancelled - ${start}`,
       html,
       text: htmlToText(html),
+      attachments: await bookingIcsAttachment(booking, true),
     });
     if (result.error) {
       console.error("[email] Resend rejected cancellation for %s:", booking.id, result.error);
@@ -714,7 +695,6 @@ export async function sendBookingReminderEmail(booking: BookingNotificationData)
   const cancellationText = await liveCancellationCopy(booking);
   const identity = await getIdentity();
   const promoLine = promoPanel(booking);
-  const attachments = await bookingIcsAttachment(booking);
   // One hold for both the copy and the send, so "today" can't go out as "tomorrow".
   const holdUntil = await outreachHoldUntil();
   const dayPhrase = reminderDayPhrase(booking.startAt, holdUntil ?? new Date());
@@ -762,7 +742,6 @@ ${await buildEmailSignature(siteUrl)}
         subject: `Reminder: appointment ${dayPhrase} - ${start}`,
         html,
         text: htmlToText(html),
-        attachments,
       },
       booking.id,
       undefined,
