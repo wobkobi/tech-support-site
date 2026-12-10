@@ -5,8 +5,8 @@
 // overlapping runs harmless.
 
 import { refreshPromoCacheAtBoundary } from "@/features/business/lib/promos.server";
-import { runScheduledSends } from "@/features/mailing/lib/send";
-import { runScheduledSocialPosts } from "@/features/social/lib/publish";
+import { runScheduledSends } from "@/features/mailing/lib/send.server";
+import { runScheduledSocialPosts } from "@/features/social/lib/publish.server";
 import { fillQueues, queueFillDue, type FillResult } from "@/features/social/lib/queue-fill.server";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isCronAuthorised } from "@/shared/lib/auth";

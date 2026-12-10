@@ -19,11 +19,8 @@ import {
   getPublicPricing,
   publicRateCard,
 } from "@/features/business/lib/pricing-policy.server";
-import {
-  getActivePromo,
-  promoForRateCard,
-  promoTravelFactor,
-} from "@/features/business/lib/promos";
+import { promoForRateCard, promoTravelFactor } from "@/features/business/lib/promo-rules";
+import { getActivePromo } from "@/features/business/lib/promos.server";
 import { ClosingCta } from "@/shared/components/ClosingCta";
 import { Disclosure } from "@/shared/components/Disclosure";
 import { PageHead } from "@/shared/components/PageHead";

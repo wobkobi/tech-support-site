@@ -3,7 +3,7 @@
 // refused inside quiet hours.
 
 import { parseObjectId } from "@/features/business/lib/validation";
-import { retryFailedSends, startCampaignSend } from "@/features/mailing/lib/send";
+import { retryFailedSends, startCampaignSend } from "@/features/mailing/lib/send.server";
 import { parseExcludedIds } from "@/features/mailing/lib/validate";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";

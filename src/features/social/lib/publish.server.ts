@@ -1,11 +1,14 @@
-// src/features/social/lib/publish.ts
+// src/features/social/lib/publish.server.ts
 // Publishes a social post to every enabled platform and takes it down. An atomic status claim
 // stops double posts; per-target outcomes let retries touch only pending platforms.
 
-import { promoWording } from "@/features/mailing/lib/context";
+import "server-only";
+
+import { promoWording } from "@/features/mailing/lib/context.server";
 import type { PromoWording } from "@/features/mailing/lib/render";
 import { sendOwnerPush } from "@/features/notifications/lib/push";
 import type { PublishResult } from "@/features/social/lib/adapter";
+import { PLATFORMS } from "@/features/social/lib/adapters.server";
 import { NOT_CONTENT } from "@/features/social/lib/filters";
 import { SOCIAL_POSTS_PATH, postHref } from "@/features/social/lib/links";
 import {
@@ -14,7 +17,12 @@ import {
   containerExpired,
   formatOf,
 } from "@/features/social/lib/media";
-import { PLATFORMS } from "@/features/social/lib/platforms";
+import {
+  PLATFORM_LABEL,
+  SOCIAL_PLATFORMS,
+  type SocialPlatformKey,
+} from "@/features/social/lib/platforms";
+import { dateKey } from "@/features/social/lib/post-text";
 import { sweepPromoQueues } from "@/features/social/lib/promo-retire.server";
 import {
   afterPublish,
@@ -28,15 +36,11 @@ import {
   type TargetState,
 } from "@/features/social/lib/targets";
 import {
-  PLATFORM_LABEL,
-  SOCIAL_PLATFORMS,
   blockingIssues,
-  dateKey,
   fillPromo,
   pictureFor,
   textFor,
   validatePost,
-  type SocialPlatformKey,
 } from "@/features/social/lib/validate";
 import { formatDateTimeShort } from "@/shared/lib/date-format";
 import { prisma } from "@/shared/lib/prisma";

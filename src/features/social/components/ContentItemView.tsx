@@ -12,7 +12,7 @@ import { EmailStepDialog } from "@/features/social/components/EmailStepDialog";
 import { PostComposer, type ContentItemInfo } from "@/features/social/components/PostComposer";
 import { SOCIAL_CONTENT_PATH, postHref } from "@/features/social/lib/links";
 import { usesText } from "@/features/social/lib/media";
-import type { OpenPost } from "@/features/social/lib/open-post";
+import type { OpenPost } from "@/features/social/lib/open-post-types";
 import type { SocialPostRow } from "@/features/social/lib/post-row";
 import { byTagName, type SocialTagRow } from "@/features/social/lib/tags";
 import { useRouter } from "next/navigation";

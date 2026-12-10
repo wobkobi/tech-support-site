@@ -53,7 +53,7 @@ import {
   tagLinks,
   type RenderContext,
 } from "@/features/mailing/lib/render";
-import { chunk } from "@/features/mailing/lib/send";
+import { chunk } from "@/features/mailing/lib/send.server";
 import { starterPresets, V2_PRESET_KEYS } from "@/features/mailing/lib/starter-presets";
 import {
   BLANK_TEMPLATE,
@@ -64,7 +64,7 @@ import {
 import {
   signUnsubscribeToken,
   verifyUnsubscribeToken,
-} from "@/features/mailing/lib/unsubscribe-token";
+} from "@/features/mailing/lib/unsubscribe-token.server";
 import { nextSendTime, type QuietHours } from "@/shared/lib/quiet-hours";
 import { nzWallClockUtc } from "@/shared/lib/timezone-utils";
 import { expect, finish } from "./lib/harness.js";

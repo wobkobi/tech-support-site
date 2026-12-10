@@ -29,7 +29,7 @@ import {
   replyProblem,
   windowClosedText,
 } from "@/features/social/lib/inbox/map";
-import { PLATFORM_LABEL } from "@/features/social/lib/validate";
+import { PLATFORM_LABEL } from "@/features/social/lib/platforms";
 import { Notice } from "@/shared/components/Notice";
 import { cn } from "@/shared/lib/cn";
 import Link from "next/link";

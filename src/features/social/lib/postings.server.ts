@@ -3,11 +3,12 @@
 // item, counts each item's postings for the library, and deletes items with their lined-up
 // postings.
 
-import { deleteUnusedMedia } from "@/features/social-design/lib/picture-store";
+import { deleteUnusedMedia } from "@/features/social-design/lib/picture-store.server";
 import { toContentRow, type ContentListRow } from "@/features/social/lib/content-row";
 import { IS_CONTENT, NOT_DETACHED } from "@/features/social/lib/filters";
 import { contentViews } from "@/features/social/lib/insights/analytics.server";
 import { MEDIA_SELECT, mediaUrlsOf } from "@/features/social/lib/media";
+import type { SocialPlatformKey } from "@/features/social/lib/platforms";
 import { writePostMeta } from "@/features/social/lib/post-meta.server";
 import {
   COUNTED_STATUSES,
@@ -25,10 +26,9 @@ import {
   readiness,
   scheduleProblems,
   type PublishOutcome,
-} from "@/features/social/lib/publish";
+} from "@/features/social/lib/publish.server";
 import { dropFromQueues } from "@/features/social/lib/queue-fill.server";
 import { slotKey, slotOf } from "@/features/social/lib/queue-slots";
-import type { SocialPlatformKey } from "@/features/social/lib/validate";
 import { prisma } from "@/shared/lib/prisma";
 import type { SocialPost } from "@prisma/client";
 

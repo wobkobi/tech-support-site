@@ -41,9 +41,9 @@ import {
   type Permissions,
   type TokenWarning,
 } from "@/features/social/lib/permissions";
+import { PLATFORM_LABEL } from "@/features/social/lib/platforms";
 import type { Connection } from "@/features/social/lib/post-display";
 import type { SocialTagRow } from "@/features/social/lib/tags";
-import { PLATFORM_LABEL } from "@/features/social/lib/validate";
 import { Notice } from "@/shared/components/Notice";
 import { formatDateTimeShort } from "@/shared/lib/date-format";
 import { nzDateKey } from "@/shared/lib/timezone-utils";

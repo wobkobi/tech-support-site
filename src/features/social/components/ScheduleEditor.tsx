@@ -21,6 +21,7 @@ import { ScheduleUpcoming } from "@/features/social/components/ScheduleUpcoming"
 import { SlotGrid } from "@/features/social/components/SlotGrid";
 import { TagColourPicker } from "@/features/social/components/TagPicker";
 import { SOCIAL_SCHEDULES_PATH } from "@/features/social/lib/links";
+import { PLATFORM_LABEL, SOCIAL_PLATFORMS } from "@/features/social/lib/platforms";
 import {
   MAX_QUEUE_NAME,
   MIN_GAP_RANGE,
@@ -37,7 +38,6 @@ import {
   type QueueRow,
 } from "@/features/social/lib/queues";
 import type { QueueEditorData } from "@/features/social/lib/queues.server";
-import { PLATFORM_LABEL, SOCIAL_PLATFORMS } from "@/features/social/lib/validate";
 import { cn } from "@/shared/lib/cn";
 import Link from "next/link";
 import { useRouter } from "next/navigation";

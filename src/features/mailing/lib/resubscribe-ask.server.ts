@@ -1,10 +1,15 @@
-// src/features/mailing/lib/resubscribe-ask.ts
+// src/features/mailing/lib/resubscribe-ask.server.ts
 // The email the Resubscribe button sends. Someone who asked to come back confirms it with
 // its button, so nobody goes back on the list on the operator's word alone.
 
+import "server-only";
+
 import { splitName } from "@/features/mailing/lib/broadcast";
-import { contactMailingState, markResubscribeAsked } from "@/features/mailing/lib/opt-out";
-import { signUnsubscribeToken, unsubscribeSecret } from "@/features/mailing/lib/unsubscribe-token";
+import { contactMailingState, markResubscribeAsked } from "@/features/mailing/lib/opt-out.server";
+import {
+  signUnsubscribeToken,
+  unsubscribeSecret,
+} from "@/features/mailing/lib/unsubscribe-token.server";
 import {
   brandName,
   buildEmailSignature,

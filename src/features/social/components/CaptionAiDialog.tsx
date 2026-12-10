@@ -27,15 +27,15 @@ import {
   type CaptionEnding,
   type CaptionLength,
 } from "@/features/social/lib/caption-ai";
-import type { CaptionAiSetup } from "@/features/social/lib/open-post";
+import type { CaptionAiSetup } from "@/features/social/lib/open-post-types";
 import {
   FACEBOOK_MAX_CHARS,
   GOOGLE_MAX_CHARS,
   INSTAGRAM_MAX_CHARS,
   PLATFORM_LABEL,
-  charCount,
   type SocialPlatformKey,
-} from "@/features/social/lib/validate";
+} from "@/features/social/lib/platforms";
+import { charCount } from "@/features/social/lib/post-text";
 import { cn } from "@/shared/lib/cn";
 import type React from "react";
 import { useId, useState } from "react";

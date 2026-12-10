@@ -56,7 +56,7 @@ import {
   PLATFORM_LABEL,
   SOCIAL_PLATFORMS,
   type SocialPlatformKey,
-} from "@/features/social/lib/validate";
+} from "@/features/social/lib/platforms";
 import { Notice } from "@/shared/components/Notice";
 import { cn } from "@/shared/lib/cn";
 import { nzDateKey } from "@/shared/lib/timezone-utils";

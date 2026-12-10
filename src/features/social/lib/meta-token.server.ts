@@ -3,7 +3,7 @@
 // META_APP_SECRET set it asks as the app; without them the Page token inspects itself, which
 // Meta allows for a token that still works.
 
-import { graph, GraphError, metaConfig } from "@/features/social/lib/meta-graph";
+import { graph, GraphError, metaConfig } from "@/features/social/lib/meta-graph.server";
 import {
   tokenInfoOf,
   type DebugTokenData,

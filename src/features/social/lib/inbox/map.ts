@@ -12,7 +12,7 @@ import {
   PLATFORM_LABEL,
   SOCIAL_PLATFORMS,
   type SocialPlatformKey,
-} from "@/features/social/lib/validate";
+} from "@/features/social/lib/platforms";
 import { NZ_TZ } from "@/shared/lib/timezone-utils";
 
 export type InboxKind = "comment" | "reply" | "review" | "conversation" | "message";

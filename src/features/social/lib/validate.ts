@@ -5,40 +5,27 @@
 import type { PromoWording } from "@/features/mailing/lib/render";
 import {
   FORMAT_PLURAL,
+  formatOf,
+  formatTakes,
   MAX_PICTURES,
   STORY_VIDEO_MAX_MS,
+  usesText,
   VIDEO_MAX_BYTES,
   VIDEO_MAX_MS,
   VIDEO_MIN_MS,
-  formatOf,
-  formatTakes,
-  usesText,
 } from "@/features/social/lib/media";
-
-/** Platforms a post can go to. */
-export const SOCIAL_PLATFORMS = ["facebook", "instagram", "google"] as const;
-export type SocialPlatformKey = (typeof SOCIAL_PLATFORMS)[number];
-
-export const PLATFORM_LABEL: Record<SocialPlatformKey, string> = {
-  facebook: "Facebook",
-  instagram: "Instagram",
-  google: "Google",
-};
-
-/** Google post kinds, mirroring the GooglePostType enum. */
-export type GooglePostType = "STANDARD" | "OFFER" | "EVENT";
-/** Google post buttons, mirroring the GooglePostCta enum. */
-export type GooglePostCta = "BOOK" | "ORDER" | "SHOP" | "LEARN_MORE" | "SIGN_UP" | "CALL";
-
-/** Google's button wording, in the order the composer lists them. */
-export const GOOGLE_CTA_LABEL: Record<GooglePostCta, string> = {
-  BOOK: "Book",
-  ORDER: "Order online",
-  SHOP: "Buy",
-  LEARN_MORE: "Learn more",
-  SIGN_UP: "Sign up",
-  CALL: "Call now",
-};
+import {
+  FACEBOOK_MAX_CHARS,
+  GOOGLE_CTA_LABEL,
+  GOOGLE_MAX_CHARS,
+  INSTAGRAM_MAX_CHARS,
+  PLATFORM_LABEL,
+  SOCIAL_PLATFORMS,
+  type GooglePostCta,
+  type GooglePostType,
+  type SocialPlatformKey,
+} from "@/features/social/lib/platforms";
+import { charCount, dateKey, hasPhoneNumber, TIME_RE } from "@/features/social/lib/post-text";
 
 /**
  * One platform's settings. Its picture overrides the post's there; cropApprovedFor holds the
@@ -98,10 +85,6 @@ export interface Issue {
   message: string;
 }
 
-export const FACEBOOK_MAX_CHARS = 63_206;
-export const INSTAGRAM_MAX_CHARS = 2_200;
-// Not in Google's reference; the limit the Business Profile editor enforces.
-export const GOOGLE_MAX_CHARS = 1_500;
 const INSTAGRAM_MAX_HASHTAGS = 30;
 const INSTAGRAM_MAX_MENTIONS = 20;
 const INSTAGRAM_MIN_WIDTH = 320;
@@ -117,36 +100,7 @@ const PLACEHOLDER_RE = /\{(\w+)\}/g;
 // A hashtag or @mention starts a word, so an email address's "@" doesn't count.
 const HASHTAG_RE = /(?:^|\s)#[\p{L}\p{N}_]+/gu;
 const MENTION_RE = /(?:^|\s)@[\w.]+/g;
-// Digits with phone separators (spaces, dashes, brackets, leading +). Slashes, dots and colons
-// aren't separators, so "14/10/2026" and "10.00-17.00" never match.
-const PHONE_CANDIDATE_RE = /\+?\(?\d[\d\s()-]{5,}\d/g;
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const EMAIL_RE = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
-/** A 24-hour "HH:MM" time. */
-export const TIME_RE = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
-// An emoji character, apart from the copyright, registered and trademark signs, which apps
-// count as one like any letter.
-const EMOJI_CHAR_RE = /(?![©®™])[\p{Extended_Pictographic}\p{Regional_Indicator}]/u;
-const GRAPHEMES =
-  typeof Intl.Segmenter === "function"
-    ? new Intl.Segmenter("en", { granularity: "grapheme" })
-    : null;
-
-/**
- * Length as the apps count it: each emoji counts at least two, and a character built from
- * several code units (an emoji family, an accent typed separately) counts every unit.
- * @param text - Text to measure.
- * @returns The count to hold against an app's limit.
- */
-export function charCount(text: string): number {
-  if (!GRAPHEMES) return text.length;
-  let count = 0;
-  for (const { segment } of GRAPHEMES.segment(text)) {
-    count += Math.max(segment.length, EMOJI_CHAR_RE.test(segment) ? 2 : 1);
-  }
-  return count;
-}
-
 /**
  * Where Google's button goes: its own link when one is set, otherwise the post's Link.
  * @param post - The post's links.
@@ -159,31 +113,6 @@ export function googleButtonUrl(post: {
   linkUrl: string | null;
 }): string | null {
   return post.googleUrl?.trim() || post.linkUrl || null;
-}
-
-/**
- * Whether text holds a phone number: 7 to 15 digits in one run (NZ landlines, mobiles, 0800, +64).
- * @param text - Text to scan.
- * @returns True when a phone number is found.
- */
-export function hasPhoneNumber(text: string): boolean {
-  for (const [match] of text.matchAll(PHONE_CANDIDATE_RE)) {
-    const trimmed = match.trim();
-    if (ISO_DATE_RE.test(trimmed)) continue;
-    const digits = trimmed.replace(/\D/g, "").length;
-    if (digits >= 7 && digits <= 15) return true;
-  }
-  return false;
-}
-
-/**
- * A Date or YYYY-MM-DD as YYYY-MM-DD; stored at UTC midnight, so the UTC date is the day.
- * @param value - Stored Date, composer string, or nothing.
- * @returns The date key, or null when unset or blank.
- */
-export function dateKey(value: Date | string | null | undefined): string | null {
-  if (!value) return null;
-  return typeof value === "string" ? value.trim() || null : value.toISOString().slice(0, 10);
 }
 
 /**

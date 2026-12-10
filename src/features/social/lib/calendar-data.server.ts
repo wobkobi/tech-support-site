@@ -12,11 +12,11 @@ import { coverOf } from "@/features/social/lib/cover";
 import { NOT_CONTENT } from "@/features/social/lib/filters";
 import { postViews } from "@/features/social/lib/insights/analytics.server";
 import { formatOf } from "@/features/social/lib/media";
+import type { SocialPlatformKey } from "@/features/social/lib/platforms";
 import { captionsOf, clampCaption } from "@/features/social/lib/postings-core";
 import { loadContentRows } from "@/features/social/lib/postings.server";
 import { FILL_LEAD_MS, slotInstants } from "@/features/social/lib/queue-slots";
 import { isTagColour } from "@/features/social/lib/tags";
-import type { SocialPlatformKey } from "@/features/social/lib/validate";
 import { prisma } from "@/shared/lib/prisma";
 import type { Prisma } from "@prisma/client";
 

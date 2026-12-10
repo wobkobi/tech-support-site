@@ -3,7 +3,7 @@
 // permissions (debug_token), Google ones from a read against each API, and the Meta token gets a
 // warning when it has stopped working or is close to running out. Pure and client-safe.
 
-import { SOCIAL_PLATFORMS, type SocialPlatformKey } from "@/features/social/lib/validate";
+import { SOCIAL_PLATFORMS, type SocialPlatformKey } from "@/features/social/lib/platforms";
 import { formatDateShort } from "@/shared/lib/date-format";
 
 export const FEATURE_KEYS = [

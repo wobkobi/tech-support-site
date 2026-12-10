@@ -3,6 +3,7 @@
 // message, the counts on its filters, the unread count the sidebar badge uses, and why an app's
 // comments or messages aren't coming through; plus the Overview's New comments and messages card.
 
+import { PLATFORMS } from "@/features/social/lib/adapters.server";
 import {
   authorLabel,
   replyOpenUntil,
@@ -15,8 +16,7 @@ import {
   type MessagingPlatform,
 } from "@/features/social/lib/inbox/map";
 import { loadCommentsState } from "@/features/social/lib/inbox/sync.server";
-import { PLATFORMS } from "@/features/social/lib/platforms";
-import { SOCIAL_PLATFORMS, type SocialPlatformKey } from "@/features/social/lib/validate";
+import { SOCIAL_PLATFORMS, type SocialPlatformKey } from "@/features/social/lib/platforms";
 import { isBlobImageUrl } from "@/shared/lib/blob-image";
 import { prisma } from "@/shared/lib/prisma";
 import type { Prisma, SocialComment } from "@prisma/client";

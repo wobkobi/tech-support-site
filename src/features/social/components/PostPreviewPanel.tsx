@@ -11,7 +11,8 @@ import {
   type PreviewPost,
 } from "@/features/social/components/PlatformPreview";
 import type { ComposerPane } from "@/features/social/components/PostPaneTabs";
-import { PLATFORM_LABEL, type Issue, type SocialPlatformKey } from "@/features/social/lib/validate";
+import { PLATFORM_LABEL, type SocialPlatformKey } from "@/features/social/lib/platforms";
+import { type Issue } from "@/features/social/lib/validate";
 import { cn } from "@/shared/lib/cn";
 import type React from "react";
 

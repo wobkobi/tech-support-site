@@ -4,7 +4,7 @@
 // Network calls are stubbed, so this runs offline.
 // Run with: npm test -- quick-estimate
 
-import type { ActivePromo } from "@/features/business/lib/promos";
+import type { ActivePromo } from "@/features/business/lib/promo-rules";
 import {
   fetchQuickEstimate,
   type QuickEstimateInput,

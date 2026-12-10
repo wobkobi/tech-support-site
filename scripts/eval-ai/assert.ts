@@ -19,7 +19,7 @@ import {
   tidyReviewThanks,
   type ReplyRequest,
 } from "@/features/social/lib/inbox/map";
-import { GOOGLE_MAX_CHARS } from "@/features/social/lib/validate";
+import { GOOGLE_MAX_CHARS } from "@/features/social/lib/platforms";
 
 /** Grouping for a reported check. */
 type CheckFamily = "context" | "reproducibility" | "drift" | "cross-route" | "travel" | "draft";

@@ -11,7 +11,7 @@ import {
   reissuePrefill,
 } from "@/features/business/lib/invoice-reissue";
 import { getPolicy } from "@/features/business/lib/pricing-policy.server";
-import { getActivePromo } from "@/features/business/lib/promos";
+import { getActivePromo } from "@/features/business/lib/promos.server";
 import type { RateConfig, TaskTemplate } from "@/features/business/types/business";
 import { requireAdminAuth } from "@/shared/lib/auth";
 import { getIdentity } from "@/shared/lib/business-identity.server";

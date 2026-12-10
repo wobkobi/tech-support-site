@@ -3,8 +3,8 @@
 // POST only: link scanners GET every URL in an email.
 
 import { followMerges } from "@/features/contacts/lib/merge-links";
-import { optOutContact, resubscribeContact } from "@/features/mailing/lib/opt-out";
-import { verifyUnsubscribeToken } from "@/features/mailing/lib/unsubscribe-token";
+import { optOutContact, resubscribeContact } from "@/features/mailing/lib/opt-out.server";
+import { verifyUnsubscribeToken } from "@/features/mailing/lib/unsubscribe-token.server";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { rateLimitOrReject } from "@/shared/lib/rate-limit";
 import { NextRequest, NextResponse } from "next/server";

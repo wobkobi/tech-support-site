@@ -4,7 +4,7 @@
 // from schedules. The publish-scheduled cron fills every schedule at most hourly; saving a
 // schedule fills just that one.
 
-import { deleteUnusedMedia } from "@/features/social-design/lib/picture-store";
+import { deleteUnusedMedia } from "@/features/social-design/lib/picture-store.server";
 import { IS_CONTENT, NOT_DETACHED } from "@/features/social/lib/filters";
 import { MEDIA_SELECT, mediaUrlsOf } from "@/features/social/lib/media";
 import { writePostMeta } from "@/features/social/lib/post-meta.server";
@@ -16,7 +16,7 @@ import {
   postingFields,
 } from "@/features/social/lib/postings-core";
 import { loadPromoStandings } from "@/features/social/lib/promo-retire.server";
-import { scheduleProblems } from "@/features/social/lib/publish";
+import { scheduleProblems } from "@/features/social/lib/publish.server";
 import {
   FILL_LEAD_MS,
   rankCandidates,

@@ -1,6 +1,6 @@
 // src/features/business/lib/promo-locked-rates.ts
 // The modifier gaps a flat-rate promo keeps after rates change. Pure (no Prisma) so
-// client-imported business.ts shares it with promos.ts.
+// client-imported business.ts shares it with promo-rules.ts.
 
 /** One $/hr modifier's delta as it stood when a promo was created. Keyed by label: public rate rows carry no id. */
 export interface LockedDelta {

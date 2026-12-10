@@ -10,16 +10,16 @@ import {
   type MediaItem,
   type SocialFormatKey,
 } from "@/features/social/lib/media";
-import { MAX_CAPTIONS, MAX_POSTS_LIMIT } from "@/features/social/lib/postings-core";
-import { MAX_POST_TAGS } from "@/features/social/lib/tags";
-import type { TargetState } from "@/features/social/lib/targets";
 import {
   GOOGLE_CTA_LABEL,
   SOCIAL_PLATFORMS,
-  TIME_RE,
   type GooglePostCta,
   type GooglePostType,
-} from "@/features/social/lib/validate";
+} from "@/features/social/lib/platforms";
+import { TIME_RE } from "@/features/social/lib/post-text";
+import { MAX_CAPTIONS, MAX_POSTS_LIMIT } from "@/features/social/lib/postings-core";
+import { MAX_POST_TAGS } from "@/features/social/lib/tags";
+import type { TargetState } from "@/features/social/lib/targets";
 import { BLOB_IMAGE_HOST_SUFFIX } from "@/shared/lib/blob-image";
 
 const MAX_NAME = 120;

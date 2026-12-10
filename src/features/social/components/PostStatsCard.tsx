@@ -19,7 +19,7 @@ import {
   FIGURE_LABEL,
 } from "@/features/social/lib/insights/metrics";
 import { SOCIAL_ANALYTICS_PATH } from "@/features/social/lib/links";
-import { PLATFORM_LABEL } from "@/features/social/lib/validate";
+import { PLATFORM_LABEL } from "@/features/social/lib/platforms";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type React from "react";

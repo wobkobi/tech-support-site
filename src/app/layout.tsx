@@ -1,13 +1,13 @@
 // src/app/layout.tsx
 // Root layout for the App Router. Injects global styles, metadata, and JSON-LD.
 
+import { PromoBanner } from "@/features/business/components/promo/PromoBanner";
 import { formatMoneyCompact } from "@/features/business/lib/business-format";
 import { getPublicPricing, publicRateCard } from "@/features/business/lib/pricing-policy.server";
 import { GoogleTag } from "@/shared/components/GoogleTag";
 import { MetaPixel } from "@/shared/components/MetaPixel";
 import { MobileActionBar } from "@/shared/components/MobileActionBar";
 import { NavBar } from "@/shared/components/NavBar";
-import { PromoBanner } from "@/shared/components/PromoBanner";
 import { SiteFooter } from "@/shared/components/SiteFooter";
 import { advertisedHours } from "@/shared/lib/advertised-hours";
 import {

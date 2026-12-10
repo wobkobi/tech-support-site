@@ -1,4 +1,4 @@
-// src/features/admin/lib/session-revocation.server.ts
+// src/shared/lib/admin-auth/session-revocation.server.ts
 // Server-side sign-out of admin sessions. A signed cookie stays cryptographically valid until it
 // expires, so isAdminRequest and requireAdminAuth also reject one that is revoked here: either
 // its sign-in-log row has `signedOutAt`, or it was issued before the "sign out everywhere" cutoff

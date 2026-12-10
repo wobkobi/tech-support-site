@@ -10,7 +10,7 @@ import {
   type SendRow,
 } from "@/features/mailing/components/CampaignEditor";
 import { toCampaignRow } from "@/features/mailing/lib/campaign-row";
-import { missingSendEnv, promoWording } from "@/features/mailing/lib/context";
+import { missingSendEnv, promoWording } from "@/features/mailing/lib/context.server";
 import { readDraftBrief } from "@/features/mailing/lib/draft-brief";
 import { emailInsertGroups, emailLinkTargets } from "@/features/mailing/lib/insertables";
 import { BLANK_TEMPLATE, type Template } from "@/features/mailing/lib/templates";

@@ -1,8 +1,10 @@
-// src/features/mailing/lib/broadcast-send.ts
+// src/features/mailing/lib/broadcast-send.server.ts
 // Sends a campaign as one Resend broadcast instead of per-person transactional emails.
 // Steps: a segment for this send, a contact import into it, a draft broadcast, then the
 // send call. Each step's id is claimed on the Campaign before the next starts, so a run
 // that dies resumes where it stopped and two runs can't both send.
+
+import "server-only";
 
 import { audienceOf } from "@/features/mailing/lib/audience";
 import {
@@ -15,10 +17,10 @@ import {
   mailingFrom,
   unsubscribePageUrl,
   type SharedRenderParts,
-} from "@/features/mailing/lib/context";
+} from "@/features/mailing/lib/context.server";
 import type { BroadcastFailure } from "@/features/mailing/lib/delivery-events";
-import { optOutByEmail } from "@/features/mailing/lib/opt-out";
-import { loadRecipients, loadReviewTexts } from "@/features/mailing/lib/recipients";
+import { optOutByEmail } from "@/features/mailing/lib/opt-out.server";
+import { loadRecipients, loadReviewTexts } from "@/features/mailing/lib/recipients.server";
 import { campaignTag, renderBroadcast } from "@/features/mailing/lib/render";
 import {
   broadcastStatus,
@@ -33,8 +35,8 @@ import {
   sendBroadcast,
   startContactImport,
   type MarketingContact,
-} from "@/features/mailing/lib/resend-marketing";
-import { signUnsubscribeToken } from "@/features/mailing/lib/unsubscribe-token";
+} from "@/features/mailing/lib/resend-marketing.server";
+import { signUnsubscribeToken } from "@/features/mailing/lib/unsubscribe-token.server";
 import { normaliseEmail } from "@/shared/lib/normalise-email";
 import { prisma } from "@/shared/lib/prisma";
 import { getSiteUrl } from "@/shared/lib/site-url";

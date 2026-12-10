@@ -3,9 +3,9 @@
 // warnings, a little about me, a review ask and two seasonal posts, each with captions that take
 // turns. Pure and client-safe; starter-content.server.ts does the import.
 
+import type { GooglePostCta } from "@/features/social/lib/platforms";
 import { tagKey } from "@/features/social/lib/tags";
 import { defaultTargets, type TargetState } from "@/features/social/lib/targets";
-import type { GooglePostCta } from "@/features/social/lib/validate";
 
 /** Where a starter item's link goes. */
 type StarterLink = "booking" | "about" | "review" | null;

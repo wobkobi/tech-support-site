@@ -1,8 +1,8 @@
-// src/shared/components/PromoBanner.tsx
+// src/features/business/components/promo/PromoBanner.tsx
 // Server wrapper - fetches the active promo, hands it to the client banner.
 
-import { getActivePromo } from "@/features/business/lib/promos";
-import { PromoBannerClient } from "@/shared/components/PromoBannerClient";
+import { PromoBannerClient } from "@/features/business/components/promo/PromoBannerClient";
+import { getActivePromo } from "@/features/business/lib/promos.server";
 import type React from "react";
 
 /**

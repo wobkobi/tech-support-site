@@ -21,7 +21,7 @@ import { SocialTagFilter } from "@/features/social/components/SocialTagFilter";
 import { TagManager, type TagUse } from "@/features/social/components/TagManager";
 import { SOCIAL_POSTS_PATH } from "@/features/social/lib/links";
 import { usesText } from "@/features/social/lib/media";
-import type { OpenPost } from "@/features/social/lib/open-post";
+import type { OpenPost } from "@/features/social/lib/open-post-types";
 import { liveOn } from "@/features/social/lib/post-display";
 import type { SocialPostRow } from "@/features/social/lib/post-row";
 import { byTagName, type SocialTagRow } from "@/features/social/lib/tags";

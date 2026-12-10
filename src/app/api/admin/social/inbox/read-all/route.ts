@@ -2,7 +2,7 @@
 // Marks every unread thread in the inbox read, for one app or all of them.
 
 import { markAllRead } from "@/features/social/lib/inbox/actions.server";
-import { SOCIAL_PLATFORMS, type SocialPlatformKey } from "@/features/social/lib/validate";
+import { SOCIAL_PLATFORMS, type SocialPlatformKey } from "@/features/social/lib/platforms";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
 import { NextRequest, NextResponse } from "next/server";

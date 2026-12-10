@@ -28,7 +28,7 @@ import {
   promoDisplayRate,
   promoModifierRate,
   type ActivePromo,
-} from "@/features/business/lib/promos";
+} from "@/features/business/lib/promo-rules";
 import type { PublicRate } from "@/features/business/types/pricing";
 import { roundCents } from "@/shared/lib/money";
 import { prisma } from "@/shared/lib/prisma";

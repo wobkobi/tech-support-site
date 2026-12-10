@@ -4,7 +4,7 @@
 // answers, and the sums Analytics shows.
 
 import type { SocialFormatKey } from "@/features/social/lib/media";
-import { PLATFORM_LABEL, type SocialPlatformKey } from "@/features/social/lib/validate";
+import { PLATFORM_LABEL, type SocialPlatformKey } from "@/features/social/lib/platforms";
 import {
   addDaysToDateKey,
   dateKeyParts,

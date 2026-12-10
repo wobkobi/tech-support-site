@@ -2,8 +2,8 @@
 // Display helpers shared by the Social page and the composer inside it.
 
 import type { StatusTone } from "@/features/admin/components/ui/StatusPill";
+import { PLATFORM_LABEL, type SocialPlatformKey } from "@/features/social/lib/platforms";
 import type { SocialPostRow, SocialPostStatus } from "@/features/social/lib/post-row";
-import { PLATFORM_LABEL, type SocialPlatformKey } from "@/features/social/lib/validate";
 
 export const POST_STATUS_PILL: Record<SocialPostStatus, { tone: StatusTone; label: string }> = {
   draft: { tone: "neutral", label: "Draft" },

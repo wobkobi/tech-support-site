@@ -2,7 +2,7 @@
 // Server-only: asks the model for a post's words, new from a brief or changed from what's
 // written. Rules are YES/NO branches with INVARIANT lines, like the other AI writers.
 
-import { promoWording } from "@/features/mailing/lib/context";
+import { promoWording } from "@/features/mailing/lib/context.server";
 import type { PromoWording } from "@/features/mailing/lib/render";
 import {
   CAPTION_KINDS,
@@ -10,7 +10,7 @@ import {
   type CaptionAction,
   type CaptionRequest,
 } from "@/features/social/lib/caption-ai";
-import { GOOGLE_MAX_CHARS } from "@/features/social/lib/validate";
+import { GOOGLE_MAX_CHARS } from "@/features/social/lib/platforms";
 import { brandRules } from "@/shared/lib/ai/brand-rules";
 import { loadBusinessFacts } from "@/shared/lib/ai/business-facts";
 import { jsonCompletion } from "@/shared/lib/ai/json-completion";

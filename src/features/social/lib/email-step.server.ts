@@ -4,7 +4,7 @@
 
 import { docHash, parseDesignDoc, type BoundValues } from "@/features/social-design/lib/doc";
 import { EMAIL_PICTURE_FORMAT } from "@/features/social-design/lib/formats";
-import { loadBoundValues } from "@/features/social-design/lib/load-bound";
+import { loadBoundValues } from "@/features/social-design/lib/load-bound.server";
 import { autoAltText } from "@/features/social-design/lib/pictures";
 import { writePostMeta } from "@/features/social/lib/post-meta.server";
 import { emailFromPost, postBrief } from "@/features/social/lib/to-email";

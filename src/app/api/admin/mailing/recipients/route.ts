@@ -2,7 +2,7 @@
 // Who a mailing-list email would go to right now, and who has unsubscribed.
 
 import { parseAudience } from "@/features/mailing/lib/audience";
-import { loadRecipients } from "@/features/mailing/lib/recipients";
+import { loadRecipients } from "@/features/mailing/lib/recipients.server";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
 import { NextRequest, NextResponse } from "next/server";

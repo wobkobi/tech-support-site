@@ -5,7 +5,8 @@
 // SocialComment rows with each thread's inbox state. The sync-social cron and the Inbox's Refresh
 // share one run lock, so they never read at once.
 
-import { readReviews } from "@/features/social/lib/google-business";
+import { PLATFORMS } from "@/features/social/lib/adapters.server";
+import { readReviews } from "@/features/social/lib/google-business.server";
 import {
   conversationRows,
   countKey,
@@ -29,9 +30,13 @@ import {
   type MetaConversation,
 } from "@/features/social/lib/inbox/map";
 import { metaProblem, scopeIn } from "@/features/social/lib/insights/metrics";
-import { accountVisible, graph, GraphError, metaConfig } from "@/features/social/lib/meta-graph";
-import { PLATFORMS } from "@/features/social/lib/platforms";
-import { SOCIAL_PLATFORMS, type SocialPlatformKey } from "@/features/social/lib/validate";
+import {
+  accountVisible,
+  graph,
+  GraphError,
+  metaConfig,
+} from "@/features/social/lib/meta-graph.server";
+import { SOCIAL_PLATFORMS, type SocialPlatformKey } from "@/features/social/lib/platforms";
 import { prisma } from "@/shared/lib/prisma";
 import { acquireRunLock, releaseRunLock } from "@/shared/lib/run-lock";
 import type { SocialComment } from "@prisma/client";

@@ -1,6 +1,8 @@
-// src/features/mailing/lib/unsubscribe-token.ts
+// src/features/mailing/lib/unsubscribe-token.server.ts
 // Signed opt-out tokens (unsubscribe and "stop asking me"): contact id plus an HMAC of a
 // purpose prefix and the id. Rotating UNSUBSCRIBE_SECRET breaks every link already sent.
+
+import "server-only";
 
 import { createHmac, timingSafeEqual } from "crypto";
 

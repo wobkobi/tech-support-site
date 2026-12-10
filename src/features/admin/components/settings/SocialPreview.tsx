@@ -6,7 +6,7 @@
 import { Card } from "@/features/admin/components/ui/Card";
 import { ADMIN_EYEBROW_CLS } from "@/features/admin/components/ui/field-classes";
 import { hashtagsOnByDefault } from "@/features/social/lib/caption-ai";
-import type { SocialPlatformKey } from "@/features/social/lib/validate";
+import type { SocialPlatformKey } from "@/features/social/lib/platforms";
 import { formatHashtags, MAX_BRAND_HASHTAGS, parseHashtags } from "@/shared/lib/hashtags";
 import type { BrandProfile } from "@/shared/lib/settings/types";
 import type React from "react";

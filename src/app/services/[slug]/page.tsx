@@ -4,7 +4,8 @@
 
 import { formatMoneyCompact } from "@/features/business/lib/business";
 import { getPublicPricing, publicRateCard } from "@/features/business/lib/pricing-policy.server";
-import { getActivePromo, promoForRateCard } from "@/features/business/lib/promos";
+import { promoForRateCard } from "@/features/business/lib/promo-rules";
+import { getActivePromo } from "@/features/business/lib/promos.server";
 import { formatReviewerName } from "@/features/reviews/lib/formatting";
 import { ClosingCta } from "@/shared/components/ClosingCta";
 import { Notice } from "@/shared/components/Notice";

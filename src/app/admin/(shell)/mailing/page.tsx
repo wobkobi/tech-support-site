@@ -5,8 +5,8 @@
 import { PageHeader } from "@/features/admin/components/ui/PageHeader";
 import { MailingView } from "@/features/mailing/components/MailingView";
 import { toCampaignRow } from "@/features/mailing/lib/campaign-row";
-import { ensureStarterPresets } from "@/features/mailing/lib/presets";
-import { loadRecipients } from "@/features/mailing/lib/recipients";
+import { ensureStarterPresets } from "@/features/mailing/lib/presets.server";
+import { loadRecipients } from "@/features/mailing/lib/recipients.server";
 import { requireAdminAuth } from "@/shared/lib/auth";
 import { prisma } from "@/shared/lib/prisma";
 import type { Metadata } from "next";

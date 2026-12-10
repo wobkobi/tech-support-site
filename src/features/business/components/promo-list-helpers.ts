@@ -6,7 +6,7 @@ import type { PromoRow } from "@/app/admin/(shell)/promos/page";
 import type { StatusTone } from "@/features/admin/components/ui/StatusPill";
 import { formatNZD } from "@/features/business/lib/business";
 import { promoTypeOf } from "@/features/business/lib/promo-form";
-import { pickWinningPromo } from "@/features/business/lib/promos";
+import { pickWinningPromo } from "@/features/business/lib/promo-rules";
 
 /** Grey tag naming one restriction on a promo. */
 export const PROMO_TAG_CLS =

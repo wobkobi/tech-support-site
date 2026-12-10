@@ -4,8 +4,8 @@
 
 import { followMerges } from "@/features/contacts/lib/merge-links";
 import { UnsubscribeForm } from "@/features/mailing/components/UnsubscribeForm";
-import { isContactOptedOut } from "@/features/mailing/lib/opt-out";
-import { verifyUnsubscribeToken } from "@/features/mailing/lib/unsubscribe-token";
+import { isContactOptedOut } from "@/features/mailing/lib/opt-out.server";
+import { verifyUnsubscribeToken } from "@/features/mailing/lib/unsubscribe-token.server";
 import { CARD, CardPage } from "@/shared/components/PageLayout";
 import type { Metadata } from "next";
 import type React from "react";

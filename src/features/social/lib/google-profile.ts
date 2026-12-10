@@ -1,7 +1,7 @@
 // src/features/social/lib/google-profile.ts
 // Works out which Google Business Profile details differ from Settings: the phone number,
 // website and opening hours, plus which Google account picture to copy as the profile picture.
-// Pure, so the check script covers it; google-business.ts reads the profile and sends the
+// Pure, so the check script covers it; google-business.server.ts reads the profile and sends the
 // changes. The name and address are never written: a name edit can send the profile back
 // through Google's verification, and the base address is the owner's home.
 

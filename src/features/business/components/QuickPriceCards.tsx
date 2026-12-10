@@ -14,7 +14,7 @@ import {
 } from "@/features/business/lib/business";
 import { bankParticulars } from "@/features/business/lib/payment-fields";
 import type { DateSurcharge } from "@/features/business/lib/pricing-policy";
-import type { ActivePromo } from "@/features/business/lib/promos";
+import type { ActivePromo } from "@/features/business/lib/promo-rules";
 import type { TravelEntry } from "@/features/business/types/business";
 import { cn } from "@/shared/lib/cn";
 import { NZ_TZ } from "@/shared/lib/timezone-utils";

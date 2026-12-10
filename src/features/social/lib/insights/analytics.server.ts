@@ -37,7 +37,7 @@ import {
   PLATFORM_LABEL,
   SOCIAL_PLATFORMS,
   type SocialPlatformKey,
-} from "@/features/social/lib/validate";
+} from "@/features/social/lib/platforms";
 import { prisma } from "@/shared/lib/prisma";
 import { addDaysToDateKey, nzDateKey } from "@/shared/lib/timezone-utils";
 import type { SocialPostStats } from "@prisma/client";

@@ -3,7 +3,7 @@
 // stored promo columns, and the preview promo the customer-facing helpers read.
 
 import type { PromoRow } from "@/app/admin/(shell)/promos/page";
-import type { ActivePromo } from "@/features/business/lib/promos";
+import type { ActivePromo } from "@/features/business/lib/promo-rules";
 import { moneyInputText } from "@/shared/lib/money";
 import {
   addDaysToDateKey,

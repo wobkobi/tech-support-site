@@ -3,7 +3,7 @@
 // list, marked taken down, so it can still be duplicated.
 
 import { parseObjectId } from "@/features/business/lib/validation";
-import { takeDownPost } from "@/features/social/lib/publish";
+import { takeDownPost } from "@/features/social/lib/publish.server";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
 import { NextRequest, NextResponse } from "next/server";

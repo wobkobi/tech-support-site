@@ -2,7 +2,7 @@
 // Admin logout endpoint. Clears the session cookie and marks the session signed out in the
 // sign-in log. No auth required - hitting it without a session is a no-op.
 
-import { markSignedOut } from "@/features/admin/lib/sign-in-log.server";
+import { markSignedOut } from "@/shared/lib/admin-auth/sign-in-log.server";
 import { ADMIN_SESSION_COOKIE, verifySessionCookieValue } from "@/shared/lib/admin-session";
 import { type NextRequest, NextResponse } from "next/server";
 

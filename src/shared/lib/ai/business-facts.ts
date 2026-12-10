@@ -4,7 +4,9 @@
 // neither can say something the site doesn't. Rates are the standard ones; promo figures stay
 // on /pricing, which goes through the promo gating.
 
-import { formatMoneyCompact } from "@/features/business/lib/business";
+import "server-only";
+
+import { formatMoneyCompact } from "@/features/business/lib/business-format";
 import {
   cancellationCopy,
   gstCopy,

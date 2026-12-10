@@ -9,10 +9,10 @@ import { Modal } from "@/features/admin/components/ui/Modal";
 import type { ContentListRow } from "@/features/social/lib/content-row";
 import { foldText } from "@/features/social/lib/library";
 import { SOCIAL_CONTENT_PATH } from "@/features/social/lib/links";
+import type { SocialPlatformKey } from "@/features/social/lib/platforms";
 import { captionsOf } from "@/features/social/lib/postings-core";
 import { MAX_QUEUE_ITEMS } from "@/features/social/lib/queue-slots";
 import { itemHold } from "@/features/social/lib/queues";
-import type { SocialPlatformKey } from "@/features/social/lib/validate";
 import { cn } from "@/shared/lib/cn";
 import { formatDateShort } from "@/shared/lib/date-format";
 import {

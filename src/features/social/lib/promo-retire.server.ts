@@ -4,9 +4,9 @@
 // per promo), and schedule postings whose promo won't be running at their time are taken off
 // before they fail. Run by the publish-scheduled cron ahead of its due posts.
 
-import { countedRedemptionsWhere } from "@/features/business/lib/promos";
+import { countedRedemptionsWhere } from "@/features/business/lib/promos.server";
 import { sendOwnerPush } from "@/features/notifications/lib/push";
-import { deleteUnusedMedia } from "@/features/social-design/lib/picture-store";
+import { deleteUnusedMedia } from "@/features/social-design/lib/picture-store.server";
 import { IS_CONTENT, NOT_DETACHED } from "@/features/social/lib/filters";
 import { SOCIAL_CONTENT_PATH } from "@/features/social/lib/links";
 import { MEDIA_SELECT, mediaUrlsOf } from "@/features/social/lib/media";

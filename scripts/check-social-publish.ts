@@ -5,9 +5,9 @@
 // Run with: npm test -- social-publish
 
 import { StillProcessingError, type PublishInput } from "@/features/social/lib/adapter";
-import { facebook } from "@/features/social/lib/facebook";
-import { instagram } from "@/features/social/lib/instagram";
-import { GraphError, graph, isUnsure } from "@/features/social/lib/meta-graph";
+import { facebook } from "@/features/social/lib/facebook.server";
+import { instagram } from "@/features/social/lib/instagram.server";
+import { GraphError, graph, isUnsure } from "@/features/social/lib/meta-graph.server";
 import { afterPublish, defaultTargets, type TargetState } from "@/features/social/lib/targets";
 import { expect, expectEqual, finish } from "./lib/harness.js";
 

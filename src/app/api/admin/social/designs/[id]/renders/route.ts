@@ -6,11 +6,11 @@ import { placeholderProblem } from "@/features/social-design/lib/bound";
 import { parseDesignDoc } from "@/features/social-design/lib/doc";
 import { FORMATS, isFormatKey } from "@/features/social-design/lib/formats";
 import { designGoneOut, GONE_OUT_ERROR } from "@/features/social-design/lib/gone-out.server";
-import { loadBoundValues } from "@/features/social-design/lib/load-bound";
+import { loadBoundValues } from "@/features/social-design/lib/load-bound.server";
 import {
   deleteUnusedMedia,
   writeKeepingUpdatedAt,
-} from "@/features/social-design/lib/picture-store";
+} from "@/features/social-design/lib/picture-store.server";
 import { RENDER_PREFIX } from "@/features/social-design/lib/pictures";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";

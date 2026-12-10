@@ -31,18 +31,15 @@ import { loadOwnerBookingSummary } from "@/features/booking/lib/owner-booking-su
 import { formatQuotedRange } from "@/features/business/lib/estimate-range";
 
 import { recordPromoRedemption } from "@/features/business/lib/promo-redemption";
-import {
-  bookingPromoColumns,
-  describeRecurringWindow,
-  resolvePromo,
-} from "@/features/business/lib/promos";
+import { bookingPromoColumns, describeRecurringWindow } from "@/features/business/lib/promo-rules";
+import { resolvePromo } from "@/features/business/lib/promos.server";
 
 import { parseObjectId } from "@/features/business/lib/validation";
 import { createBookingEvent } from "@/features/calendar/lib/google-calendar";
 import { removeBookingEvent } from "@/features/calendar/lib/pending-calendar-deletes";
 import { findOrCreateContactByEmail } from "@/features/contacts/lib/find-or-create";
 import { syncContactToGoogle } from "@/features/contacts/lib/google-contacts";
-import { optOutByEmail, optOutContact } from "@/features/mailing/lib/opt-out";
+import { optOutByEmail, optOutContact } from "@/features/mailing/lib/opt-out.server";
 import { sendOwnerPush } from "@/features/notifications/lib/push";
 import {
   sendCustomerBookingConfirmation,

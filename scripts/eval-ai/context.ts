@@ -2,7 +2,7 @@
 // Reads live pricing and brand context so expectations track current settings. Uses the pure
 // resolveSettings, since getSettings throws outside a Next.js request.
 
-import { inWindowWhere } from "@/features/business/lib/promos";
+import { inWindowWhere } from "@/features/business/lib/promos.server";
 import { prisma } from "@/shared/lib/prisma";
 import { resolveSettings, SETTINGS_KEY_PREFIX } from "@/shared/lib/settings/get-settings";
 import type { BrandProfile, Settings, SettingsGroup } from "@/shared/lib/settings/types";

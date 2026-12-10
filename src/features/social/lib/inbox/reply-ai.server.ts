@@ -15,7 +15,7 @@ import {
   type ReplyRequest,
   type ReplySuggestion,
 } from "@/features/social/lib/inbox/map";
-import { PLATFORM_LABEL } from "@/features/social/lib/validate";
+import { PLATFORM_LABEL } from "@/features/social/lib/platforms";
 import { brandRules } from "@/shared/lib/ai/brand-rules";
 import { loadBusinessFacts } from "@/shared/lib/ai/business-facts";
 import { jsonCompletion } from "@/shared/lib/ai/json-completion";

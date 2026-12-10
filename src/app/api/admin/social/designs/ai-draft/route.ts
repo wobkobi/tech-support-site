@@ -3,7 +3,7 @@
 // saved or posted. Review quotes only ever come from the brief.
 
 import { POST_BRIEF_MAX, POST_DRAFT_KINDS, readRoom } from "@/features/social-design/lib/ai-draft";
-import { writeDesignWords } from "@/features/social-design/lib/write-words";
+import { writeDesignWords } from "@/features/social-design/lib/write-words.server";
 import { aiRateLimitResponse } from "@/shared/lib/ai-rate-limit";
 import { aiConfigured, isAiRateLimitError } from "@/shared/lib/ai/json-completion";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";

@@ -9,7 +9,7 @@ import {
   signUnsubscribeToken,
   verifyReviewAskStopToken,
   verifyUnsubscribeToken,
-} from "@/features/mailing/lib/unsubscribe-token";
+} from "@/features/mailing/lib/unsubscribe-token.server";
 import {
   askPersonStatus,
   decideReviewAsk,

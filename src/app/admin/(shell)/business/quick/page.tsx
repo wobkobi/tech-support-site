@@ -11,7 +11,7 @@ import {
 import { buildEventPrefill } from "@/features/business/lib/event-prefill.server";
 import { calcTravelCharge, dateSurcharge } from "@/features/business/lib/pricing-policy";
 import { getPolicy, lookupPublicHoliday } from "@/features/business/lib/pricing-policy.server";
-import { promoForJob } from "@/features/business/lib/promos";
+import { promoForJob } from "@/features/business/lib/promos.server";
 import { lookupDriveRoundTrip } from "@/features/business/lib/travel-distance";
 import type { EventPrefill, RateConfig, TravelEntry } from "@/features/business/types/business";
 import {

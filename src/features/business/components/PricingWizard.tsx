@@ -28,7 +28,7 @@ import {
   promoForSpend,
   summariseForBanner,
   type ActivePromo,
-} from "@/features/business/lib/promos";
+} from "@/features/business/lib/promo-rules";
 import type { PriceRange, PublicRate } from "@/features/business/types/pricing";
 import { Button } from "@/shared/components/Button";
 import { TextArea } from "@/shared/components/TextArea";

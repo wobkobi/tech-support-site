@@ -1,6 +1,8 @@
-// src/features/social-design/templates/seed.ts
+// src/features/social-design/templates/seed.server.ts
 // Seeds starter templates on first Post maker open. Each key's Setting marker is the seed lock and
 // outlives the template, so deletions stick; a reworked template gets a new key.
+
+import "server-only";
 
 import { starterTemplates } from "@/features/social-design/templates/starters";
 import { prisma } from "@/shared/lib/prisma";

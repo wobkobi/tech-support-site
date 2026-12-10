@@ -1,6 +1,8 @@
-// src/features/social/lib/meta-graph.ts
+// src/features/social/lib/meta-graph.server.ts
 // Graph API fetch wrapper for the Facebook and Instagram adapters. The Page token doesn't expire,
 // but a password change or lost Page role revokes it (error 190).
+
+import "server-only";
 
 // Pinned so a Meta release can't change behaviour underneath. v26.0 is supported
 // until at least mid-2028; bump it here alone.

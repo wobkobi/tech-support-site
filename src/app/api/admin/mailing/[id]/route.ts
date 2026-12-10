@@ -3,7 +3,7 @@
 // written) and only touches drafts and presets: what was sent stays as it was sent.
 
 import { parseObjectId } from "@/features/business/lib/validation";
-import { releaseSegment } from "@/features/mailing/lib/broadcast-send";
+import { releaseSegment } from "@/features/mailing/lib/broadcast-send.server";
 import { toCampaignRow } from "@/features/mailing/lib/campaign-row";
 import { parseCampaignPatch } from "@/features/mailing/lib/validate";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";

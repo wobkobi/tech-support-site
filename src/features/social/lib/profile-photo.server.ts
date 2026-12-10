@@ -3,7 +3,11 @@
 // a day the sync-social cron reads the account's picture and sends it when it isn't the one last
 // sent. A picture changed by hand on Google stays until the account's picture changes.
 
-import { google, readAccountPhoto, setProfilePhoto } from "@/features/social/lib/google-business";
+import {
+  google,
+  readAccountPhoto,
+  setProfilePhoto,
+} from "@/features/social/lib/google-business.server";
 import { prisma } from "@/shared/lib/prisma";
 
 const STATE_KEY = "social:profilePhoto";

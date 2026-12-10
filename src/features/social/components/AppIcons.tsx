@@ -5,7 +5,7 @@ import {
   PLATFORM_LABEL,
   SOCIAL_PLATFORMS,
   type SocialPlatformKey,
-} from "@/features/social/lib/validate";
+} from "@/features/social/lib/platforms";
 import { cn } from "@/shared/lib/cn";
 import type React from "react";
 import { FaFacebook, FaGoogle, FaInstagram } from "react-icons/fa6";

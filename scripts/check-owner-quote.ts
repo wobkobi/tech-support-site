@@ -6,7 +6,7 @@
 
 import { priceOwnerQuote, type OwnerQuoteBreakdown } from "@/features/booking/lib/owner-quote";
 import type { DateSurcharge } from "@/features/business/lib/pricing-policy";
-import type { ActivePromo } from "@/features/business/lib/promos";
+import type { ActivePromo } from "@/features/business/lib/promo-rules";
 import type { RateConfig } from "@/features/business/types/business";
 import { roundCents } from "@/shared/lib/money";
 import { expect, expectEqual, finish } from "./lib/harness.js";

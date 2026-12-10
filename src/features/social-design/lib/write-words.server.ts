@@ -1,8 +1,10 @@
-// src/features/social-design/lib/write-words.ts
+// src/features/social-design/lib/write-words.server.ts
 // Asks the model for a design's words from a brief, for the post maker's Draft with AI and the
 // picture an email draft makes. Server-only; review quotes only ever come from the brief.
 
-import { promoWording } from "@/features/mailing/lib/context";
+import "server-only";
+
+import { promoWording } from "@/features/mailing/lib/context.server";
 import {
   HEADLINE_TARGET,
   readDesignDraft,

@@ -1,6 +1,6 @@
 // src/features/business/lib/promo-tiers.ts
-// Which discount a job of a given size earns. Kept out of promos.ts (Prisma) because
-// client-imported business.ts needs it too.
+// Which discount a job of a given size earns. Pure (no Prisma) so client-imported business.ts
+// and promo-rules.ts share it.
 
 /** One spend band of a tiered promo. */
 export interface PromoTierValues {

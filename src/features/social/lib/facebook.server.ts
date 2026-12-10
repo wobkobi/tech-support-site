@@ -1,9 +1,11 @@
-// src/features/social/lib/facebook.ts
+// src/features/social/lib/facebook.server.ts
 // Publishes to and deletes from the Facebook Page. One picture goes to /photos, which takes no
 // link field, so the link ends the caption; several go up unpublished and join one /feed post;
 // text posts go to /feed with a link card. Reels and video stories open an upload session that
 // Meta fills by fetching the video from Blob; the cover photo is an unpublished photo set on the
 // Page.
+
+import "server-only";
 
 import {
   StillProcessingError,
@@ -19,7 +21,7 @@ import {
   isUnsure,
   metaConfig,
   rupload,
-} from "@/features/social/lib/meta-graph";
+} from "@/features/social/lib/meta-graph.server";
 
 // Facebook processes a short reel in a minute or two. Past this the target stays pending with
 // the video id, and the cron checks on it again.

@@ -3,6 +3,8 @@
 // "anthropic"); AI_PROVIDER_<FEATURE> overrides per feature. ANTHROPIC_MODEL and ANTHROPIC_EFFORT
 // tune Claude, so the eval harness can switch without code changes.
 
+import "server-only";
+
 import Anthropic from "@anthropic-ai/sdk";
 import OpenAI from "openai";
 

@@ -10,7 +10,7 @@ import { ContentItemView } from "@/features/social/components/ContentItemView";
 import { toStatsRow } from "@/features/social/lib/content-row";
 import { IS_CONTENT, NOT_CONTENT } from "@/features/social/lib/filters";
 import { SOCIAL_CONTENT_PATH, SOCIAL_POSTS_PATH } from "@/features/social/lib/links";
-import { loadOpenPost } from "@/features/social/lib/open-post";
+import { loadOpenPost } from "@/features/social/lib/open-post.server";
 import { toPostRow } from "@/features/social/lib/post-row";
 import { NO_STATS } from "@/features/social/lib/postings-core";
 import { contentStats, postingProblems } from "@/features/social/lib/postings.server";

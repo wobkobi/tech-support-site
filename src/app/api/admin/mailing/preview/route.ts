@@ -5,7 +5,7 @@ import {
   loadSharedRenderParts,
   mailingFrom,
   unsubscribePageUrl,
-} from "@/features/mailing/lib/context";
+} from "@/features/mailing/lib/context.server";
 import { listProblems, renderCampaign, SAMPLE_REVIEW_TEXT } from "@/features/mailing/lib/render";
 import { parseCampaignPatch } from "@/features/mailing/lib/validate";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";

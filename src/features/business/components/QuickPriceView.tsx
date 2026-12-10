@@ -50,7 +50,7 @@ import {
   type DateSurcharge,
   type SurchargeRules,
 } from "@/features/business/lib/pricing-policy";
-import type { ActivePromo } from "@/features/business/lib/promos";
+import type { ActivePromo } from "@/features/business/lib/promo-rules";
 import type {
   JobCalculation,
   RateConfig,

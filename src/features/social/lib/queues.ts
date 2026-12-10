@@ -4,6 +4,11 @@
 
 import { parseObjectId } from "@/features/business/lib/validation";
 import {
+  PLATFORM_LABEL,
+  SOCIAL_PLATFORMS,
+  type SocialPlatformKey,
+} from "@/features/social/lib/platforms";
+import {
   MAX_QUEUE_ITEMS,
   MAX_QUEUE_NAME,
   MAX_SLOTS,
@@ -15,11 +20,6 @@ import {
   type QueueSlot,
 } from "@/features/social/lib/queue-slots";
 import { isTagColour, type TagColour } from "@/features/social/lib/tags";
-import {
-  PLATFORM_LABEL,
-  SOCIAL_PLATFORMS,
-  type SocialPlatformKey,
-} from "@/features/social/lib/validate";
 import type { SocialQueue } from "@prisma/client";
 
 /** A schedule as the admin sees it. */

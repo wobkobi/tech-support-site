@@ -3,8 +3,8 @@
 // someone who wants back on to confirm it.
 
 import { parseObjectId } from "@/features/business/lib/validation";
-import { optOutContact } from "@/features/mailing/lib/opt-out";
-import { askToResubscribe } from "@/features/mailing/lib/resubscribe-ask";
+import { optOutContact } from "@/features/mailing/lib/opt-out.server";
+import { askToResubscribe } from "@/features/mailing/lib/resubscribe-ask.server";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
 import { NextRequest, NextResponse } from "next/server";

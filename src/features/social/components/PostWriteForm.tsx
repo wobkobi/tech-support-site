@@ -16,19 +16,18 @@ import { isRenderUrl } from "@/features/social-design/lib/pictures";
 import type { PostContent } from "@/features/social/components/PostComposer";
 import { TagPicker } from "@/features/social/components/TagPicker";
 import { usesText, type SocialFormatKey } from "@/features/social/lib/media";
-import type { PostDesign } from "@/features/social/lib/open-post";
-import type { SocialTagRow, TagColour } from "@/features/social/lib/tags";
+import type { PostDesign } from "@/features/social/lib/open-post-types";
 import {
   GOOGLE_CTA_LABEL,
   PLATFORM_LABEL,
   SOCIAL_PLATFORMS,
-  charCount,
-  cropOf,
-  pictureFor,
   type GooglePostCta,
   type GooglePostType,
   type SocialPlatformKey,
-} from "@/features/social/lib/validate";
+} from "@/features/social/lib/platforms";
+import { charCount } from "@/features/social/lib/post-text";
+import type { SocialTagRow, TagColour } from "@/features/social/lib/tags";
+import { cropOf, pictureFor } from "@/features/social/lib/validate";
 import { cn } from "@/shared/lib/cn";
 import type React from "react";
 import { useId } from "react";

@@ -3,6 +3,7 @@
 // revalidate the active-promo cache tag.
 
 import { getPublicPricing } from "@/features/business/lib/pricing-policy.server";
+import { normalisePromoCode } from "@/features/business/lib/promo-rules";
 import {
   resolveDiscountType,
   validateDiscount,
@@ -13,11 +14,7 @@ import {
   type PromoKind,
   type PromoTierInput,
 } from "@/features/business/lib/promo-validation";
-import {
-  ACTIVE_PROMO_TAG,
-  isPromoCodeTaken,
-  normalisePromoCode,
-} from "@/features/business/lib/promos";
+import { ACTIVE_PROMO_TAG, isPromoCodeTaken } from "@/features/business/lib/promos.server";
 import { parseDate } from "@/features/business/lib/validation";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";

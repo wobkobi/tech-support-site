@@ -36,7 +36,7 @@ import {
   applyMovedBookingPromo,
   judgeMovedBookingPromo,
 } from "@/features/business/lib/promo-redemption";
-import { bookingPromoColumns, describeRecurringWindow } from "@/features/business/lib/promos";
+import { bookingPromoColumns, describeRecurringWindow } from "@/features/business/lib/promo-rules";
 import { lookupDriveRoundTrip } from "@/features/business/lib/travel-distance";
 import { parseString } from "@/features/business/lib/validation";
 import {

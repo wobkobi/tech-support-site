@@ -2,9 +2,9 @@
 // Whether each platform's credentials still work, from a harmless read on each. Cached for ten
 // minutes, so the Overview and the composer's previews don't make three live calls on every open.
 
-import { PLATFORMS } from "@/features/social/lib/platforms";
+import { PLATFORMS } from "@/features/social/lib/adapters.server";
+import { SOCIAL_PLATFORMS } from "@/features/social/lib/platforms";
 import type { Connection } from "@/features/social/lib/post-display";
-import { SOCIAL_PLATFORMS } from "@/features/social/lib/validate";
 import { revalidateTag, unstable_cache } from "next/cache";
 
 /** Cache tag on the connection check. */

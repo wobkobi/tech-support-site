@@ -12,7 +12,7 @@ import {
   resolutionInstants,
   type PromoCandidate,
   type RecurringWindow,
-} from "@/features/business/lib/promos";
+} from "@/features/business/lib/promo-rules";
 import { expectEqual, finish } from "./lib/harness.js";
 
 /**

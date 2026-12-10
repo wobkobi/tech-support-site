@@ -5,13 +5,13 @@
 import { parseObjectId } from "@/features/business/lib/validation";
 import { placeholderProblem, usesPromo } from "@/features/social-design/lib/bound";
 import { docHash, parseDesignDoc } from "@/features/social-design/lib/doc";
-import { loadBoundState } from "@/features/social-design/lib/load-bound";
+import { loadBoundState } from "@/features/social-design/lib/load-bound.server";
 import {
   deleteUnusedMedia,
   writeKeepingUpdatedAt,
-} from "@/features/social-design/lib/picture-store";
+} from "@/features/social-design/lib/picture-store.server";
 import { autoAltText } from "@/features/social-design/lib/pictures";
-import { snapshotBeforeSave } from "@/features/social-design/lib/versions";
+import { snapshotBeforeSave } from "@/features/social-design/lib/versions.server";
 import { mediaUrlsOf } from "@/features/social/lib/media";
 import { syncPostings, type PostingProblem } from "@/features/social/lib/postings.server";
 import { defaultTargets } from "@/features/social/lib/targets";

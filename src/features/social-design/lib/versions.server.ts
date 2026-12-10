@@ -1,5 +1,7 @@
-// src/features/social-design/lib/versions.ts
+// src/features/social-design/lib/versions.server.ts
 // Saved copies for a design's History menu, outlasting the editor's in-session undo.
+
+import "server-only";
 
 import { prisma } from "@/shared/lib/prisma";
 import type { Prisma } from "@prisma/client";

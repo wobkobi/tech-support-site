@@ -5,7 +5,7 @@
 // post leaves stays empty, so the filler doesn't put something else there.
 
 import { MIN_LEAD_MS } from "@/features/social/lib/calendar";
-import { scheduleProblems } from "@/features/social/lib/publish";
+import { scheduleProblems } from "@/features/social/lib/publish.server";
 import { skipQueueSlot } from "@/features/social/lib/queue-fill.server";
 import { slotKey, slotOf } from "@/features/social/lib/queue-slots";
 import { prisma } from "@/shared/lib/prisma";

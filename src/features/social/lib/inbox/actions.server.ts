@@ -8,7 +8,7 @@ import {
   deleteReviewReply,
   GoogleGoneError,
   replyToReview,
-} from "@/features/social/lib/google-business";
+} from "@/features/social/lib/google-business.server";
 import {
   dmAppLabel,
   isDirect,
@@ -20,8 +20,13 @@ import {
 } from "@/features/social/lib/inbox/map";
 import { readableError, refreshThreads } from "@/features/social/lib/inbox/sync.server";
 import { metaProblem } from "@/features/social/lib/insights/metrics";
-import { accountVisible, graph, GraphError, metaConfig } from "@/features/social/lib/meta-graph";
-import { PLATFORM_LABEL, type SocialPlatformKey } from "@/features/social/lib/validate";
+import {
+  accountVisible,
+  graph,
+  GraphError,
+  metaConfig,
+} from "@/features/social/lib/meta-graph.server";
+import { PLATFORM_LABEL, type SocialPlatformKey } from "@/features/social/lib/platforms";
 import { errorResponse } from "@/shared/lib/api-response";
 import { prisma } from "@/shared/lib/prisma";
 import type { NextResponse } from "next/server";

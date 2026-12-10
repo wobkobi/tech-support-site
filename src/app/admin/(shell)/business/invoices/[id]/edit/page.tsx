@@ -15,7 +15,7 @@ import { buildEventPrefill } from "@/features/business/lib/event-prefill.server"
 import { isBusinessModifier } from "@/features/business/lib/job-modifiers";
 import { chosenSurcharge, dateSurcharge } from "@/features/business/lib/pricing-policy";
 import { getPolicy, lookupPublicHoliday } from "@/features/business/lib/pricing-policy.server";
-import { lockedInPromo } from "@/features/business/lib/promos";
+import { lockedInPromo } from "@/features/business/lib/promos.server";
 import { isSurchargeLine } from "@/features/business/lib/surcharge-line";
 import { parseObjectId } from "@/features/business/lib/validation";
 import type { RateConfig } from "@/features/business/types/business";

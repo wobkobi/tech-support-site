@@ -21,6 +21,7 @@ import { googlePostBody } from "@/features/social/lib/google-post";
 import { accountPhoto, profileChanges } from "@/features/social/lib/google-profile";
 import { insertableGroups } from "@/features/social/lib/insertables";
 import { mergeTargets, parsePostPatch } from "@/features/social/lib/parse";
+import { charCount } from "@/features/social/lib/post-text";
 import { byTagName, nextTagColour, tagKey, tagName } from "@/features/social/lib/tags";
 import {
   applyTakeDown,
@@ -43,7 +44,6 @@ import {
 } from "@/features/social/lib/to-email";
 import {
   blockingIssues,
-  charCount,
   cropOf,
   fillPromo,
   pictureFor,

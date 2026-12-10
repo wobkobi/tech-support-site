@@ -1,9 +1,9 @@
 // src/features/social/lib/google-post.ts
 // Builds the Business Profile localPosts request body from a post. Pure, so the check
-// script covers it; google-business.ts sends it.
+// script covers it; google-business.server.ts sends it.
 
 import type { PublishInput } from "@/features/social/lib/adapter";
-import type { GooglePostCta } from "@/features/social/lib/validate";
+import type { GooglePostCta } from "@/features/social/lib/platforms";
 
 interface DateParts {
   year: number;

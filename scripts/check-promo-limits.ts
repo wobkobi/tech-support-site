@@ -9,8 +9,8 @@ import {
   startOfDayISO,
   toDateInput,
 } from "@/features/business/lib/promo-form";
+import type { ActivePromo } from "@/features/business/lib/promo-rules";
 import { validateDiscount, validateTiers } from "@/features/business/lib/promo-validation";
-import type { ActivePromo } from "@/features/business/lib/promos";
 import { nzWallClockUtc } from "@/shared/lib/timezone-utils";
 import { expect, expectEqual, finish } from "./lib/harness.js";
 
@@ -292,11 +292,11 @@ async function main(): Promise<void> {
     describePromoDiscount,
     describePromoOffer,
     describePromoTerms,
-    loadAdvertisedPromo,
-    resolvePromo,
     bookingPromoColumns,
     summariseForBanner,
-  } = await import("@/features/business/lib/promos");
+  } = await import("@/features/business/lib/promo-rules");
+  const { loadAdvertisedPromo, resolvePromo } =
+    await import("@/features/business/lib/promos.server");
   const {
     applyMovedBookingPromo,
     judgeMovedBookingPromo,

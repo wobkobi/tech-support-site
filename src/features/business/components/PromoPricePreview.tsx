@@ -10,7 +10,7 @@ import {
   promoModifierRate,
   promoTravelFactor,
   type ActivePromo,
-} from "@/features/business/lib/promos";
+} from "@/features/business/lib/promo-rules";
 import { cn } from "@/shared/lib/cn";
 import { roundCents } from "@/shared/lib/money";
 import type React from "react";

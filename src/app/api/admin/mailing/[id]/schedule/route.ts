@@ -4,9 +4,9 @@
 
 import { parseObjectId } from "@/features/business/lib/validation";
 import { audienceOf } from "@/features/mailing/lib/audience";
-import { missingSendEnv } from "@/features/mailing/lib/context";
+import { missingSendEnv } from "@/features/mailing/lib/context.server";
 import { listProblems } from "@/features/mailing/lib/render";
-import { quietHoldUntil } from "@/features/mailing/lib/send";
+import { quietHoldUntil } from "@/features/mailing/lib/send.server";
 import { parseExcludedIds } from "@/features/mailing/lib/validate";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
