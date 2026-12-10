@@ -283,7 +283,11 @@ export async function jsonCompletion(req: JsonCompletionRequest): Promise<JsonCo
   } catch (err) {
     if (!shouldFallBack(err) || !hasKey(backup) || req.signal?.aborted) throw err;
     console.warn(
-      `[ai] ${req.feature}: ${primary} failed (${err instanceof Error ? err.message : String(err)}), trying ${backup}`,
+      "[ai] %s: %s failed (%s), trying %s",
+      req.feature,
+      primary,
+      err instanceof Error ? err.message : String(err),
+      backup,
     );
     return call(backup);
   }
