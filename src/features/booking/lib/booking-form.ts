@@ -12,8 +12,10 @@ import {
   type StartMinute,
   type TimeOfDay,
 } from "@/features/booking/lib/booking";
+import { formatMoneyCompact } from "@/features/business/lib/business-format";
 import {
   FREE_CANCEL_GRACE_HOURS,
+  hours,
   isWithinCancellationWindow,
   type CancellationPolicy,
 } from "@/features/business/lib/pricing-policy";
@@ -159,6 +161,8 @@ export interface InlineQuote {
   minsHigh: number;
   /** Says the labour range includes a weekend or public-holiday surcharge; null when none. */
   surchargeNote: string | null;
+  /** True when no address (or no visit type) was given, so travel isn't in the figure. */
+  travelLeftOut: boolean;
 }
 
 /** Saved new-booking draft, persisted to localStorage under {@link DRAFT_KEY}. */
@@ -325,6 +329,23 @@ export function validateBookingFields(values: BookingFieldValues): Record<string
 }
 
 /**
+ * Whether a draft holds anything the customer typed. Defaults and a picked slot alone aren't
+ * worth keeping, or every visit would leave a draft behind.
+ * @param d - Saved or current draft fields.
+ * @returns True when a typed field is non-empty.
+ */
+export function hasTypedDraftField(
+  d: Pick<
+    RestoredBookingDraft,
+    "name" | "email" | "phone" | "unit" | "address" | "notes" | "accessNotes"
+  >,
+): boolean {
+  return [d.name, d.email, d.phone, d.unit, d.address, d.notes, d.accessNotes].some(
+    (v) => typeof v === "string" && v.trim() !== "",
+  );
+}
+
+/**
  * Writes the new-booking draft to localStorage (best-effort).
  * @param json - The current form values as a serialised {@link BookingDraft}.
  */
@@ -408,15 +429,6 @@ export type BookingCancelTerms = Pick<
 >;
 
 /**
- * Hour count for the form's plain-English notes.
- * @param n - Number of hours.
- * @returns e.g. "1 hour", "12 hours".
- */
-function hoursText(n: number): string {
-  return `${n} hour${n === 1 ? "" : "s"}`;
-}
-
-/**
  * Note shown under the time picker when the chosen start is already inside the free-cancel
  * window, so a short-notice booking isn't surprised by a fee. An unchosen meeting type reads as
  * in person, the longer window.
@@ -439,10 +451,10 @@ export function shortNoticeCancelNote(
   const windowHours = remote ? terms.remoteFreeNoticeHours : terms.freeNoticeHours;
   if (!isWithinCancellationWindow(slotStart, now, windowHours)) return null;
   const fee = remote
-    ? `$${terms.remoteFee}`
-    : `$${terms.callOutFee} ($${terms.fullCallOutFee} plus travel in the last ${terms.travelChargeHours === 1 ? "hour" : hoursText(terms.travelChargeHours)})`;
+    ? `${formatMoneyCompact(terms.remoteFee)}`
+    : `${formatMoneyCompact(terms.callOutFee)} (${formatMoneyCompact(terms.fullCallOutFee)} plus travel in the last ${terms.travelChargeHours === 1 ? "hour" : hours(terms.travelChargeHours)})`;
   const grace = isNewBooking
-    ? ` If you change your mind within ${hoursText(FREE_CANCEL_GRACE_HOURS)} of booking, cancelling is free.`
+    ? ` If you change your mind within ${hours(FREE_CANCEL_GRACE_HOURS)} of booking, cancelling is free.`
     : "";
-  return `This time is less than ${hoursText(windowHours)} away, so cancelling it would cost ${fee}.${grace}`;
+  return `This time is less than ${hours(windowHours)} away, so cancelling it would cost ${fee}.${grace}`;
 }

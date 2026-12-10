@@ -6,6 +6,7 @@
 import type { BookableDay } from "@/features/booking/lib/booking";
 import {
   DRAFT_KEY,
+  hasTypedDraftField,
   parseBookingDraft,
   removeBookingDraft,
   saveBookingDraft,
@@ -65,8 +66,10 @@ export function useBookingDraft({
     try {
       const raw = window.localStorage.getItem(DRAFT_KEY);
       if (!raw) return;
-      onRestore(parseBookingDraft(raw, availableDays));
-      setDraftRestored(true);
+      const restored = parseBookingDraft(raw, availableDays);
+      onRestore(restored);
+      // "Clear form" only makes sense when something typed came back.
+      setDraftRestored(hasTypedDraftField(restored));
     } catch (err) {
       console.warn("[BookingForm] Failed to restore draft:", err);
     }
@@ -78,11 +81,16 @@ export function useBookingDraft({
   // Keyed on the serialised draft so an unrelated re-render (submitting, errors)
   // does not restart the debounce, and a refreshed-but-equal day does not re-save.
   const serialised = JSON.stringify(draft);
+  const worthSaving = hasTypedDraftField(draft);
   useEffect(() => {
     if (!enabled || !loadedRef.current) return;
-    const timer = setTimeout(() => saveBookingDraft(serialised), SAVE_DEBOUNCE_MS);
+    // A form with nothing typed leaves no draft, so a bare visit doesn't pre-pick a slot next time.
+    const timer = setTimeout(
+      () => (worthSaving ? saveBookingDraft(serialised) : removeBookingDraft()),
+      SAVE_DEBOUNCE_MS,
+    );
     return () => clearTimeout(timer);
-  }, [enabled, serialised]);
+  }, [enabled, serialised, worthSaving]);
 
   /** Deletes the saved draft and hides the "Clear form" affordance. */
   function forgetDraft(): void {

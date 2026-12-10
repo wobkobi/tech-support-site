@@ -4,7 +4,7 @@
 
 import { isBookingClosed } from "@/features/booking/lib/booking";
 import { createDraftCancellationInvoice } from "@/features/business/lib/cancellation-invoice";
-import { assessCancellation } from "@/features/business/lib/pricing-policy";
+import { assessCancellation, calcTravelCharge } from "@/features/business/lib/pricing-policy";
 import { getPolicy } from "@/features/business/lib/pricing-policy.server";
 import { releaseBookingRedemptions } from "@/features/business/lib/promo-redemption";
 import { parseString } from "@/features/business/lib/validation";
@@ -27,10 +27,43 @@ interface CancelPayload {
 }
 
 /**
+ * Round-trip travel a late cancel would bill, worked out as the cancellation invoice does from
+ * the booking's drive-time snapshot. Null when there's no snapshot (remote, or an older row the
+ * invoice looks up live), so the page names travel without a figure.
+ * @param booking - The booking's drive legs and quoted travel rate.
+ * @param booking.travelMinsAtBooking - Outbound drive minutes at booking, or null.
+ * @param booking.travelMinsBackAtBooking - Return drive minutes at booking, or null.
+ * @param booking.travelRatePerHourAtBooking - Travel rate quoted at booking, or null.
+ * @param policy - Live travel rate and floor, for rows without a quoted rate.
+ * @param policy.TRAVEL_RATE_PER_HOUR - Live travel $/hr.
+ * @param policy.MIN_TRAVEL_CHARGE - Live travel floor.
+ * @returns Travel in dollars, or null when unknown.
+ */
+function snapshotTravelCharge(
+  booking: {
+    travelMinsAtBooking: number | null;
+    travelMinsBackAtBooking: number | null;
+    travelRatePerHourAtBooking: number | null;
+  },
+  policy: { TRAVEL_RATE_PER_HOUR: number; MIN_TRAVEL_CHARGE: number },
+): number | null {
+  const there = booking.travelMinsAtBooking ?? 0;
+  if (there <= 0) return null;
+  const charge = calcTravelCharge(
+    there,
+    booking.travelMinsBackAtBooking || there,
+    booking.travelRatePerHourAtBooking || policy.TRAVEL_RATE_PER_HOUR,
+    policy.MIN_TRAVEL_CHARGE,
+  );
+  return charge > 0 ? charge : null;
+}
+
+/**
  * GET /api/booking/cancel?token=...
  * Booking info for the confirmation gate. Never mutates state.
  * @param request - Incoming request, expects ?token=... in the query string.
- * @returns JSON `{ ok, startAt, bookedAt, status, meetingType, cancellation }` or `{ ok: false, error }`.
+ * @returns JSON `{ ok, startAt, bookedAt, status, meetingType, cancellation, travelCharge }` or
+ *   `{ ok: false, error }`.
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const limited = rateLimitOrReject(request, "booking-cancel-info", 10, 60_000);
@@ -43,7 +76,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   const booking = await prisma.booking.findFirst({
     where: { cancelToken: token },
-    select: { startAt: true, createdAt: true, status: true, meetingType: true },
+    select: {
+      startAt: true,
+      createdAt: true,
+      status: true,
+      meetingType: true,
+      travelMinsAtBooking: true,
+      travelMinsBackAtBooking: true,
+      travelRatePerHourAtBooking: true,
+    },
   });
   if (!booking) {
     return errorResponse("Booking not found.", 404);
@@ -51,7 +92,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   // Live policy and the booking's own meeting type, so the fee banner runs the same
   // assessment as the cancel below and quotes the figure actually charged.
-  const { CANCELLATION } = await getPolicy();
+  const policy = await getPolicy();
+  const { CANCELLATION } = policy;
   return NextResponse.json({
     ok: true,
     startAt: booking.startAt.toISOString(),
@@ -67,6 +109,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       remoteFreeNoticeHours: CANCELLATION.remoteFreeNoticeHours,
       remoteFee: CANCELLATION.remoteFee,
     },
+    // Only billed inside the travel window; the banner shows it there.
+    travelCharge: booking.meetingType === "remote" ? null : snapshotTravelCharge(booking, policy),
   });
 }
 
@@ -111,7 +155,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         400,
       );
     }
-    const { CANCELLATION } = await getPolicy();
+    const policy = await getPolicy();
+    const { CANCELLATION } = policy;
     const charge = assessCancellation(booking.startAt, now, {
       reason: "late-cancellation",
       meetingType: booking.meetingType === "remote" ? "remote" : "in-person",
@@ -196,10 +241,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       console.error("[booking/cancel] Failed to notify the owner:", err);
     }
 
+    // The figures charged, so the done screen states them rather than the banner's guess.
     return NextResponse.json({
       ok: true,
       lateCancellation,
       travelChargeApplies,
+      fee: charge.fee,
+      travelCharge: travelChargeApplies ? snapshotTravelCharge(updated, policy) : null,
     });
   } catch (error) {
     console.error("[booking/cancel] Error:", error);

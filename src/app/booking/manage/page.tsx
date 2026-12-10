@@ -11,7 +11,7 @@ import { ManageLookupForm } from "./ManageLookupForm";
 
 const TITLE = "Manage your booking";
 const DESCRIPTION =
-  "Lost your confirmation email? Enter the address you booked with and we'll re-send the links to change or cancel your appointment.";
+  "Lost your confirmation email? Enter the email address you booked with and I'll send the links to change or cancel your appointment.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -31,7 +31,7 @@ export default async function ManageBookingPage(): Promise<React.ReactElement> {
   const identity = await getIdentity();
 
   return (
-    <CardPage maxWidth="min(100vw - 2rem, 44rem)">
+    <CardPage maxWidth="56rem">
       <div className="flex flex-col gap-6 sm:gap-8">
         <section className={cn(CARD)}>
           <h1 className="mb-3 text-2xl font-extrabold text-rich-black sm:text-3xl md:text-4xl">

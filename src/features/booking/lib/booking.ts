@@ -774,6 +774,9 @@ export function bookingWindowEnd(
   return nzMidnightUtc(y, m, d + config.maxAdvanceDays + 1);
 }
 
+/** Error `code` on a 409 whose time has closed; the form answers it with fresh times. */
+export const SLOT_TAKEN = "slot_taken";
+
 /**
  * Validate booking request
  * @param dateKey - Selected date in YYYY-MM-DD format
@@ -784,7 +787,8 @@ export function bookingWindowEnd(
  * @param calendarEvents - Array of calendar events to check against
  * @param now - Current date/time
  * @param config - Booking configuration settings
- * @returns Validation result with success flag and optional error message
+ * @returns Validation result. `conflict` marks a time that was offered but has since closed
+ *   (taken, past, inside the notice), so the form can offer fresh times instead of a dead end.
  */
 export function validateBookingRequest(
   dateKey: string,
@@ -795,7 +799,7 @@ export function validateBookingRequest(
   calendarEvents: Array<{ id: string; start: string; end: string }>,
   now: Date,
   config: AvailabilityConfig,
-): { valid: true } | { valid: false; error: string } {
+): { valid: true } | { valid: false; error: string; conflict?: boolean } {
   // A real YYYY-MM-DD only: "2026-02-31" would roll into March, and the daily-cap check
   // below matches bookings on the key string.
   const [year, month, day] = dateKeyParts(dateKey);
@@ -803,7 +807,7 @@ export function validateBookingRequest(
     !/^\d{4}-\d{2}-\d{2}$/.test(dateKey) ||
     new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10) !== dateKey
   ) {
-    return { valid: false, error: "Invalid date format" };
+    return { valid: false, error: "That date isn't valid. Please pick a day from the list." };
   }
 
   // UTC noon for both dates; "today" is the NZ wall-clock date.
@@ -814,30 +818,39 @@ export function validateBookingRequest(
   const today = new Date(Date.UTC(ty, tm - 1, td, 12, 0, 0));
 
   if (selectedDate < today) {
-    return { valid: false, error: "Cannot book dates in the past" };
+    return {
+      valid: false,
+      error: "That day has already passed. Please pick another day.",
+      conflict: true,
+    };
   }
 
   const maxDate = new Date(Date.UTC(ty, tm - 1, td + config.maxAdvanceDays, 12, 0, 0));
   if (selectedDate > maxDate) {
     return {
       valid: false,
-      error: `Cannot book more than ${config.maxAdvanceDays} days in advance`,
+      error: `I take bookings up to ${config.maxAdvanceDays} days ahead. Please pick an earlier day.`,
+      conflict: true,
     };
   }
 
   const window = config.schedule[weekdayOf(selectedDate)];
   if (!window.enabled) {
-    return { valid: false, error: "That day isn't available for bookings" };
+    return {
+      valid: false,
+      error: "I'm not taking bookings on that day. Please pick another day.",
+      conflict: true,
+    };
   }
 
   const startHour = parseHourLabel(timeOfDay);
   if (startHour === null) {
-    return { valid: false, error: "Invalid time slot" };
+    return { valid: false, error: "That time isn't valid. Please pick a time from the list." };
   }
 
   // startMinute is raw JSON; accept only an offered offset.
   if (!Number.isInteger(startMinute) || !config.subSlotMinutes.includes(startMinute)) {
-    return { valid: false, error: "Invalid time slot" };
+    return { valid: false, error: "That time isn't valid. Please pick a time from the list." };
   }
 
   const durationMinutes = duration === "short" ? config.durations.short : config.durations.long;
@@ -849,14 +862,22 @@ export function validateBookingRequest(
     ? startMins < window.break.end * 60 && endMins > window.break.start * 60
     : false;
   if (startMins < window.open * 60 || endMins > window.close * 60 || inBreak) {
-    return { valid: false, error: "That time isn't within the day's hours" };
+    return {
+      valid: false,
+      error: "That time is outside my hours for the day. Please pick another time.",
+      conflict: true,
+    };
   }
 
   const slotStart = nzWallClockUtc(year, month, day, startHour, startMinute);
   const slotEnd = new Date(slotStart.getTime() + durationMinutes * 60 * 1000);
 
   if (slotStart < now) {
-    return { valid: false, error: "This time slot is in the past" };
+    return {
+      valid: false,
+      error: "That time has already passed. Please pick another time.",
+      conflict: true,
+    };
   }
 
   // Enforce min notice server-side too. The label never says why it's that long.
@@ -864,7 +885,8 @@ export function validateBookingRequest(
   if (slotStart.getTime() - now.getTime() < minNoticeMs) {
     return {
       valid: false,
-      error: `Bookings need at least ${noticeLabel(config.minHoursNotice * 60)} notice right now`,
+      error: `Bookings need at least ${noticeLabel(config.minHoursNotice * 60)} notice right now. Please pick a later time.`,
+      conflict: true,
     };
   }
 
@@ -882,12 +904,17 @@ export function validateBookingRequest(
   ) {
     return {
       valid: false,
-      error: "That time isn't available - early slots close ahead of the day",
+      error: "Early times close ahead of the day, so that one has gone. Please pick a later time.",
+      conflict: true,
     };
   }
 
   if (!isSlotFree(slotStart, slotEnd, existingBookings, calendarEvents, config.bufferMin)) {
-    return { valid: false, error: "This time slot is no longer available" };
+    return {
+      valid: false,
+      error: "That time has just been taken. Please pick another time.",
+      conflict: true,
+    };
   }
 
   // Enforce daily caps server-side (stale pages, direct calls), mirroring buildAvailableDays.
@@ -900,7 +927,11 @@ export function validateBookingRequest(
     dayBookings.reduce((sum, b) => sum + (b.endAt.getTime() - b.startAt.getTime()) / 60000, 0) >=
       config.maxBillableHoursPerDay * 60;
   if (jobsCapHit || hoursCapHit) {
-    return { valid: false, error: "That day is fully booked." };
+    return {
+      valid: false,
+      error: "That day is fully booked. Please pick another day.",
+      conflict: true,
+    };
   }
 
   return { valid: true };

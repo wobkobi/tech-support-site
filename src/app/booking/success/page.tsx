@@ -11,11 +11,12 @@ import { cancellationCopy } from "@/features/business/lib/pricing-policy";
 import { getPolicy } from "@/features/business/lib/pricing-policy.server";
 import { Button } from "@/shared/components/Button";
 import { CARD, CardPage } from "@/shared/components/PageLayout";
-import { renderEmphasised } from "@/shared/components/renderEmphasised";
+import { renderParagraphs } from "@/shared/components/renderEmphasised";
 import { getIdentity } from "@/shared/lib/business-identity.server";
 import { cn } from "@/shared/lib/cn";
 import { formatDateTimeLong } from "@/shared/lib/date-format";
 import { prisma } from "@/shared/lib/prisma";
+import { getSettings } from "@/shared/lib/settings/get-settings";
 import { getSiteUrl } from "@/shared/lib/site-url";
 import type { Metadata } from "next";
 import type React from "react";
@@ -29,11 +30,23 @@ import {
 } from "react-icons/fa6";
 import { BookingConversion } from "./BookingConversion";
 
-// Only reachable after submitting the form: keep it out of search results.
-export const metadata: Metadata = {
-  title: "Booking confirmed",
-  robots: { index: false, follow: false },
-};
+/**
+ * Only reachable after submitting the form, so kept out of search results.
+ * @param props - Page props.
+ * @param props.searchParams - URL search params; `edited=1` marks a saved edit.
+ * @returns Page metadata.
+ */
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const { edited } = await searchParams;
+  return {
+    title: edited === "1" ? "Booking updated" : "Booking confirmed",
+    robots: { index: false, follow: false },
+  };
+}
 
 /**
  * Appointment length from the booked window (legacy rows lack the `duration` enum).
@@ -111,7 +124,13 @@ export default async function BookingSuccessPage({
   const promoTitle = booking?.promoTitleAtBooking ?? null;
   // Never present a cancelled slot as still booked.
   const appointment = booking && booking.status !== "cancelled" ? booking : null;
-  const [{ CANCELLATION }, identity] = await Promise.all([getPolicy(), getIdentity()]);
+  const [{ CANCELLATION }, identity, { comms }] = await Promise.all([
+    getPolicy(),
+    getIdentity(),
+    getSettings(),
+  ]);
+  // An edit always emails; a new booking only when confirmation emails are on.
+  const emailSent = edited || comms.notifyConfirmation;
 
   // Add-to-calendar for calendars other than the invited address. NZ form ("12/160 Kepa
   // Road"): a comma between unit and street misleads map lookups.
@@ -140,9 +159,37 @@ export default async function BookingSuccessPage({
         })
       : null;
 
+  // A token that matches no live booking: no confirmation, no edit/cancel links, no conversion.
+  if (cancelToken && !appointment) {
+    const cancelled = booking?.status === "cancelled";
+    return (
+      <CardPage maxWidth="56rem">
+        <section className={cn(CARD, "animate-fade-in")}>
+          <h1 className="mb-3 text-2xl font-extrabold text-rich-black sm:text-3xl md:text-4xl">
+            {cancelled ? "This booking was cancelled" : "I couldn't find that booking"}
+          </h1>
+          <p className="mb-4 text-base text-rich-black/80 sm:text-lg">
+            {cancelled
+              ? "There's nothing booked under this link any more, but you're welcome to book a new time."
+              : `This link doesn't match a booking. If you've just booked, check your email for the details, or call or text me on ${identity.phone} and I'll check for you.`}
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Button href="/booking" variant="primary">
+              Book a time
+            </Button>
+            <Button href="/" variant="outline">
+              <FaHouse className="h-4 w-4" aria-hidden />
+              Back to home
+            </Button>
+          </div>
+        </section>
+      </CardPage>
+    );
+  }
+
   return (
     <CardPage maxWidth="56rem">
-      <BookingConversion bookingRef={cancelToken ?? null} edited={edited} />
+      {appointment && <BookingConversion bookingRef={cancelToken ?? null} edited={edited} />}
       <div className="flex flex-col gap-6 sm:gap-8">
         <section className={cn(CARD, "text-center")}>
           <div className="mb-4 flex justify-center">
@@ -150,12 +197,15 @@ export default async function BookingSuccessPage({
           </div>
 
           <h1 className="mb-3 text-2xl font-extrabold text-rich-black sm:text-3xl md:text-4xl">
-            Booking confirmed!
+            {edited ? "Booking updated" : "Booking confirmed!"}
           </h1>
 
           <p className="mb-6 text-base text-rich-black/80 sm:text-lg">
-            Your appointment is confirmed. Check your email for the details and a Google Calendar
-            invite - if you don't see it within a few minutes, check your spam folder.
+            {edited
+              ? "Your changes are saved. I've emailed you the updated details, and your Google Calendar invite now shows them."
+              : emailSent
+                ? "Your appointment is confirmed. Check your email for the details and a Google Calendar invite. If you don't see them within a few minutes, check your spam folder."
+                : "Your appointment is confirmed. A Google Calendar invite is on its way to your email. If you don't see it within a few minutes, check your spam folder."}
           </p>
 
           <div className="flex flex-wrap justify-center gap-3">
@@ -228,10 +278,23 @@ export default async function BookingSuccessPage({
         <section className={cn(CARD)}>
           <h2 className="mb-2 text-lg font-bold text-rich-black sm:text-xl">What happens next?</h2>
           <ol className="list-inside list-decimal space-y-1 text-base text-rich-black/80 sm:text-lg">
-            <li>A confirmation email has been sent to you with the appointment details</li>
-            <li>A Google Calendar invite has been sent - accept it to add it to your calendar</li>
-            <li>To cancel or reschedule, use the link in the confirmation email or reply to it</li>
-            <li>I'll send you a review link after your appointment</li>
+            {edited ? (
+              <li>An email with the updated details has been sent to you.</li>
+            ) : (
+              emailSent && (
+                <li>A confirmation email has been sent to you with the appointment details.</li>
+              )
+            )}
+            <li>
+              {edited
+                ? "Your Google Calendar invite has been updated to match."
+                : "A Google Calendar invite has been sent. Accept it to add it to your calendar."}
+            </li>
+            <li>
+              To change or cancel, use {cancelToken ? "the buttons above or " : ""}the link in the{" "}
+              {emailSent ? "email" : "calendar invite"}.
+            </li>
+            <li>I'll send you a review link after your appointment.</li>
           </ol>
         </section>
 
@@ -251,9 +314,9 @@ export default async function BookingSuccessPage({
 
         <section className={cn(CARD)}>
           <h2 className="mb-2 text-lg font-bold text-rich-black sm:text-xl">Cancellation policy</h2>
-          <p className="text-base text-rich-black/80 sm:text-lg">
-            {renderEmphasised(cancellationCopy(CANCELLATION))}
-          </p>
+          <div className="space-y-3 text-base text-rich-black/80 sm:text-lg">
+            {renderParagraphs(cancellationCopy(CANCELLATION))}
+          </div>
         </section>
       </div>
     </CardPage>

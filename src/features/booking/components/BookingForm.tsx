@@ -31,6 +31,7 @@ import { useTravelSlots } from "@/features/booking/hooks/use-travel-slots";
 import {
   combineUnitAndAddress,
   isAfterHoursStart,
+  SLOT_TAKEN,
   slotSurcharge,
   splitUnitFromAddress,
   withoutAfterHoursStarts,
@@ -104,8 +105,10 @@ export interface BookingFormProps {
   showPromoCode?: boolean;
   /** Live cancellation figures; when given, a time inside the free-cancel window gets a note. */
   cancelTerms?: BookingCancelTerms;
-  /** Edit mode with the online move limit reached: the time shows but can't change. */
+  /** Edit mode with the time closed to moves (move limit or cutoff): the time shows but can't change. */
   timeLocked?: boolean;
+  /** Why the time is locked, shown above the details; defaults to the move-limit wording. */
+  timeLockedReason?: string;
 }
 
 /**
@@ -124,7 +127,8 @@ export interface BookingFormProps {
  * @param props.phoneTel - tel: URI for the call-or-text fallbacks.
  * @param props.showPromoCode - Whether to offer the promo code box.
  * @param props.cancelTerms - Live cancellation figures for the short-notice note.
- * @param props.timeLocked - Shows the booked time read-only (move limit reached).
+ * @param props.timeLocked - Shows the booked time read-only (move limit or cutoff reached).
+ * @param props.timeLockedReason - Why the time is locked; defaults to the move-limit wording.
  * @returns Booking form element
  */
 export default function BookingForm({
@@ -142,6 +146,7 @@ export default function BookingForm({
   showPromoCode = true,
   cancelTerms,
   timeLocked = false,
+  timeLockedReason,
 }: BookingFormProps): React.ReactElement {
   const router = useRouter();
   const isEditMode = Boolean(cancelToken);
@@ -342,8 +347,8 @@ export default function BookingForm({
     emailPromptRef,
     addressPromptRef,
   } = useSubmitAttention();
-  // Server returned 409: someone booked the slot first.
-  const [slotStale, setSlotStale] = useState(false);
+  // Server returned 409 slot_taken: the picked time closed since load. Holds the reason.
+  const [slotStale, setSlotStale] = useState<string | null>(null);
   const [contactHint, setContactHint] = useState<string | null>(null);
 
   // `submittingRef` blocks Enter-key spam; `idempotencyKey` is minted once per mount.
@@ -465,6 +470,7 @@ export default function BookingForm({
     setNotes("");
     setAccessNotes("");
     setMailingList(true);
+    clearQuote();
     setContactHint(null);
     setFieldErrors({});
     resetAttention();
@@ -479,7 +485,7 @@ export default function BookingForm({
     setSelectedDateKey(day.dateKey);
     clearFieldError("day");
     // Picking a different day clears the stale-slot warning if it was set.
-    setSlotStale(false);
+    setSlotStale(null);
     // Time validity is re-checked during render.
   }
 
@@ -563,7 +569,7 @@ export default function BookingForm({
       if (candidates?.length === 0) {
         // Nothing precise found: warn, then a second click submits as typed.
         setError(
-          "We couldn't find that address on the map. Double-check the spelling, or click Submit again to use it as-is.",
+          "I couldn't find that address on the map. Please check the spelling, or click Submit again to use it as it is.",
         );
         setAddressOverrideAcked(true);
         requestAttention("summary");
@@ -613,7 +619,8 @@ export default function BookingForm({
             accessNotes: accessNotes.trim() || undefined,
             website,
             idempotencyKey,
-            estimateId,
+            // A quote the inputs have moved on from isn't the one this booking is for.
+            estimateId: quoteStale ? undefined : estimateId,
             promoCode: promoCode.trim() || undefined,
             mailingList,
           };
@@ -624,12 +631,17 @@ export default function BookingForm({
         body: JSON.stringify(payload),
       });
 
-      const data = (await res.json()) as { ok?: boolean; error?: string; cancelToken?: string };
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        code?: string;
+        cancelToken?: string;
+      };
 
       if (!res.ok) {
-        if (res.status === 409) {
-          // Slot taken since page load: show the stale-slot UI.
-          setSlotStale(true);
+        // Only a closed time gets the refresh panel; other 409s (booking cancelled) say why.
+        if (res.status === 409 && data.code === SLOT_TAKEN) {
+          setSlotStale(data.error || "That time is no longer available.");
           setError(null);
         } else {
           setError(data.error || "Couldn't send your booking. Please try again.");
@@ -713,8 +725,9 @@ export default function BookingForm({
             {timeLabel ? `, ${timeLabel}` : ""}
           </p>
           <p className="border border-mustard-400 bg-mustard-50 px-4 py-3 text-base text-rich-black/80">
-            This booking has already been moved the most times allowed online, so the time can't be
-            changed here. You can still update your details below. To move it, call or text me
+            {timeLockedReason ??
+              "This booking has already been moved the most times allowed online, so the time can't be changed here."}{" "}
+            You can still update your details below. To move it, call or text me
             {phoneLink ? <> on {phoneLink}</> : ""}.
           </p>
         </section>
@@ -880,6 +893,7 @@ export default function BookingForm({
             quoteStale={quoteStale}
             quoteError={quoteError}
             duration={duration}
+            durations={durations}
             onEstimate={() => void runInlineEstimate()}
             onBookLong={() => handleDurationChange("long")}
           />
@@ -932,7 +946,7 @@ export default function BookingForm({
         ref={errorSummaryRef}
         slotStale={slotStale}
         onRefreshSlots={() => {
-          setSlotStale(false);
+          setSlotStale(null);
           router.refresh();
         }}
         showFieldErrors={attempted}

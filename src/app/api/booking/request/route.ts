@@ -9,6 +9,7 @@ import {
   isSlotFree,
   parseHourLabel,
   PHONE_INVALID_MESSAGE,
+  SLOT_TAKEN,
   splitUnitFromAddress,
   validateBookingPayloadFields,
   validateBookingRequest,
@@ -205,8 +206,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       return NextResponse.json(
         {
           ok: false,
-          error:
-            "We couldn't verify availability just now. Please try again in a moment, or contact us directly.",
+          error: "I couldn't check my availability just now. Please try again in a moment.",
         },
         { status: 503 },
       );
@@ -225,13 +225,19 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
 
     if (!validation.valid) {
-      return errorResponse(validation.error, 400);
+      // A time that has closed since the page loaded gets the form's refresh-times panel.
+      return validation.conflict
+        ? NextResponse.json(
+            { ok: false, error: validation.error, code: SLOT_TAKEN },
+            { status: 409 },
+          )
+        : errorResponse(validation.error, 400);
     }
 
     // Resolve the slot from the (already-validated) hour label + live durations.
     const startHour = parseHourLabel(timeOfDay);
     if (startHour === null) {
-      return errorResponse("Invalid time or duration", 400);
+      return errorResponse("That time isn't valid. Please pick a time from the list.", 400);
     }
     const durationMinutes = duration === "short" ? config.durations.short : config.durations.long;
 
@@ -328,7 +334,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       return NextResponse.json(
         {
           ok: false,
-          error: "Failed to create calendar event. Please try again or contact us directly.",
+          error: "I couldn't add the booking to my calendar. Please try again in a moment.",
         },
         { status: 500 },
       );
@@ -398,12 +404,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       const others = await loadBlockingBookings(now, { excludeId: booking.id });
       if (!isSlotFree(startAt, endAt, others, [], 0)) {
         console.warn(
-          `[booking/request] ${booking.id} overlaps a booking made alongside it; backing out`,
+          "[booking/request] %s overlaps a booking made alongside it; backing out",
+          booking.id,
         );
         await prisma.booking.delete({ where: { id: booking.id } });
         if (calendarEventId) await removeBookingEvent({ eventId: calendarEventId });
         return NextResponse.json(
-          { ok: false, error: "This time slot is no longer available." },
+          {
+            ok: false,
+            error: "That time has just been taken. Please pick another time.",
+            code: SLOT_TAKEN,
+          },
           { status: 409 },
         );
       }
@@ -491,7 +502,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
                 promoWindowAtBooking: activePromo ? describeRecurringWindow(activePromo) : null,
                 address: combineUnitAndAddress(booking.unit ?? "", booking.address ?? ""),
                 meetingType: booking.meetingType,
-                rescheduleCount: booking.rescheduleCount,
                 accessNotes: booking.accessNotes,
               }),
             ]
@@ -511,11 +521,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
         console.warn("[booking/request] Concurrent booking conflict", {
           activeSlotKey: startAt.toISOString(),
-          email: normalisedEmail,
           timestamp: new Date().toISOString(),
         });
         return NextResponse.json(
-          { ok: false, error: "This time slot is no longer available." },
+          {
+            ok: false,
+            error: "That time has just been taken. Please pick another time.",
+            code: SLOT_TAKEN,
+          },
           { status: 409 },
         );
       }
