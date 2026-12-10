@@ -61,6 +61,7 @@ const booking = {
   promoTitleAtBooking: "Winter <special>",
   address: "1 Queen Street & Co, Auckland",
   meetingType: "in_person" as const,
+  rescheduleCount: 0,
   ownerSummary: {
     phone: "021 000 0000",
     phoneTel: "+64210000000",

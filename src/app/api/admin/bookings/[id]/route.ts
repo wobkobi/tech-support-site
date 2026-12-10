@@ -531,6 +531,7 @@ export async function PATCH(
             : null,
           address: emailAddress,
           meetingType: updated.meetingType,
+          rescheduleCount: updated.rescheduleCount,
         },
         {
           kind: "rescheduled",

@@ -635,6 +635,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           promoWindowAtBooking: promoNow ? describeRecurringWindow(promoNow) : null,
           address: canonicalAddress ?? "",
           meetingType: nextMeetingType,
+          // Post-increment value, or the invite's SEQUENCE won't rise and clients ignore it.
+          rescheduleCount: booking.rescheduleCount + (slotMoved ? 1 : 0),
         },
         slotMoved
           ? {

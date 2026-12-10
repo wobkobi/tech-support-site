@@ -269,6 +269,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         promoTitleAtBooking: booking.promoTitleAtBooking,
         address: combineUnitAndAddress(booking.unit ?? "", booking.address ?? ""),
         meetingType: booking.meetingType,
+        rescheduleCount: booking.rescheduleCount,
       });
     }
 

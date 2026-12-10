@@ -502,6 +502,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
                 promoWindowAtBooking: activePromo ? describeRecurringWindow(activePromo) : null,
                 address: combineUnitAndAddress(booking.unit ?? "", booking.address ?? ""),
                 meetingType: booking.meetingType,
+                rescheduleCount: booking.rescheduleCount,
                 accessNotes: booking.accessNotes,
               }),
             ]

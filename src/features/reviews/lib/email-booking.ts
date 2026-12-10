@@ -1,8 +1,9 @@
 // src/features/reviews/lib/email-booking.ts
 // Booking emails: owner notifications, customer confirmations, reminders and manage links.
 
-import { parseBookingNotes } from "@/features/booking/lib/booking";
+import { buildAppointmentDescription, parseBookingNotes } from "@/features/booking/lib/booking";
 import { reminderDayPhrase } from "@/features/booking/lib/booking-reminder";
+import { buildIcs } from "@/features/booking/lib/ics";
 import type { OwnerBookingSummary } from "@/features/booking/lib/owner-booking-summary.server";
 import type { OwnerQuoteBreakdown } from "@/features/booking/lib/owner-quote";
 import {
@@ -62,6 +63,8 @@ export interface BookingNotificationData {
   address?: string | null;
   /** Null on older bookings; only an explicit "remote" suppresses the address ({@link onSiteAddress}). */
   meetingType?: "in_person" | "remote" | null;
+  /** The calendar file's SEQUENCE: it must rise on each move so the event updates, not duplicates. */
+  rescheduleCount?: number;
   /** Parking, directions and other visit details from the booking form's second box. */
   accessNotes?: string | null;
   /** Owner email only: phone, customer history and the priced quote; null or absent hides them. */
@@ -259,6 +262,43 @@ function ownerBreakdownHtml(b: OwnerQuoteBreakdown): string {
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:14px;color:#444;line-height:1.5">${rows.join("")}</table>
       <p style="margin:12px 0 0;font-size:13px;color:#888;line-height:1.5">${footnotes.join("<br>")}</p>
     </div>`;
+}
+
+/**
+ * Builds the `.ics` attachment sent with the customer's booking emails.
+ * @param booking - The booking being emailed about.
+ * @returns A Resend attachment list holding one calendar file.
+ */
+async function bookingIcsAttachment(
+  booking: BookingNotificationData,
+): Promise<Array<{ filename: string; content: Buffer }>> {
+  const siteUrl = getSiteUrl();
+  const identity = await getIdentity();
+  const isRemote = booking.meetingType === "remote";
+  const address = onSiteAddress(booking);
+
+  const ics = buildIcs({
+    uid: `booking-${booking.id}@tothepointtech.co.nz`,
+    start: booking.startAt,
+    end: booking.endAt,
+    summary: `${identity.company} appointment`,
+    description: buildAppointmentDescription({
+      company: identity.company,
+      phone: identity.phone,
+      email: identity.email,
+      isRemote,
+      userNotes: parseBookingNotes(booking.notes).userNotes,
+      accessNotes: booking.accessNotes,
+      manageUrl: `${siteUrl}/booking/edit?token=${encodeURIComponent(booking.cancelToken)}`,
+      cancelUrl: `${siteUrl}/booking/cancel?token=${encodeURIComponent(booking.cancelToken)}`,
+    }),
+    location: address || undefined,
+    url: `${siteUrl}/booking/edit?token=${encodeURIComponent(booking.cancelToken)}`,
+    sequence: booking.rescheduleCount ?? 0,
+    organiserEmail: identity.email,
+  });
+
+  return [{ filename: "appointment.ics", content: Buffer.from(ics, "utf-8") }];
 }
 
 /**
@@ -500,8 +540,7 @@ ${await buildEmailSignature(siteUrl)}
  * @param booking - The booking details.
  * @param options - Optional flags.
  * @param options.kind - "new" (default) for a fresh booking, "rescheduled" for a moved time,
- * "updated" for an edit that kept the time. No calendar file is attached: Google's invite is the
- * one calendar event, and it follows reschedules and cancels.
+ * "updated" for an edit that kept the time (no calendar file: the invite hasn't changed).
  * @param options.previousStartAt - Original start time, shown crossed-out when rescheduled.
  * @param options.lapsedPromoTitle - The offer a reschedule lost because the new time falls
  * outside its days or times, so the email says it no longer applies.
@@ -578,6 +617,8 @@ export async function sendCustomerBookingConfirmation(
     kind === "rescheduled" && previous
       ? `<p style="margin:0 0 20px;color:#666;font-size:15px"><s>${escapeHtml(previous)}</s></p>`
       : "";
+  // A second file with an unchanged SEQUENCE is ignored or added twice by calendar apps.
+  const attachments = kind === "updated" ? undefined : await bookingIcsAttachment(booking);
   const promoLine = promoPanel(booking, options?.lapsedPromoTitle);
 
   // Render the email body
@@ -624,6 +665,7 @@ ${await buildEmailSignature(siteUrl)}
       subject,
       html,
       text: htmlToText(html),
+      attachments,
     });
     if (result.error) {
       console.error("[email] Resend rejected confirmation for %s:", booking.id, result.error);
@@ -672,6 +714,7 @@ export async function sendBookingReminderEmail(booking: BookingNotificationData)
   const cancellationText = await liveCancellationCopy(booking);
   const identity = await getIdentity();
   const promoLine = promoPanel(booking);
+  const attachments = await bookingIcsAttachment(booking);
   // One hold for both the copy and the send, so "today" can't go out as "tomorrow".
   const holdUntil = await outreachHoldUntil();
   const dayPhrase = reminderDayPhrase(booking.startAt, holdUntil ?? new Date());
@@ -719,6 +762,7 @@ ${await buildEmailSignature(siteUrl)}
         subject: `Reminder: appointment ${dayPhrase} - ${start}`,
         html,
         text: htmlToText(html),
+        attachments,
       },
       booking.id,
       undefined,
