@@ -2,9 +2,10 @@
 // Admin API for listing and creating contacts.
 
 import {
-  type ContactSeed,
+  contactEmailMatch,
   findOrCreateContactByEmail,
   findOrCreateContactByPhone,
+  type ContactSeed,
 } from "@/features/contacts/lib/find-or-create";
 import {
   pushPhoneOnlyContactToGoogle,
@@ -122,7 +123,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         deletedAt: null,
         OR: byPhone
           ? [{ phone: { in: forms } }, { altPhones: { hasSome: forms } }]
-          : [{ email: { equals: email, mode: "insensitive" } }, { altEmails: { has: email } }],
+          : contactEmailMatch(email),
       },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     });

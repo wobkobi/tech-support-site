@@ -271,6 +271,18 @@ export function addDaysToDateKey(dateKey: string, n: number): string {
 }
 
 /**
+ * The Monday on or before a YYYY-MM-DD key, for Monday-first weeks. Pure date-key maths, so
+ * DST can't shift it.
+ * @param dateKey - Any day (YYYY-MM-DD).
+ * @returns The Monday's key.
+ */
+export function mondayOfDateKey(dateKey: string): string {
+  const [y = NaN, m = NaN, d = NaN] = dateKey.split("-").map(Number);
+  const weekday = new Date(Date.UTC(y, m - 1, d, 12, 0, 0)).getUTCDay();
+  return addDaysToDateKey(dateKey, -((weekday + 6) % 7));
+}
+
+/**
  * The next future instant at an NZ time on the job date's weekday, since Google only quotes
  * traffic for future departures. The offset is read on the target date, so DST keeps the hour.
  * @param hour - NZ hour, 0-23.

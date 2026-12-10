@@ -22,6 +22,7 @@ const TSX_CLI = fileURLToPath(import.meta.resolve("tsx/cli"));
 // condition and is empty under `react-server`, the condition Next builds with.
 const REACT_SERVER = new Set([
   "address-resolution",
+  "calendar-events",
   "contact-sync",
   "email-render",
   "invoice-pdf",

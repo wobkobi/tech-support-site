@@ -5,7 +5,6 @@
 import { getAvailabilityConfig } from "@/features/booking/lib/availability-config.server";
 import {
   bookingWindowEnd,
-  buildAppointmentDescription,
   combineUnitAndAddress,
   isBookingClosed,
   isSlotFree,
@@ -18,7 +17,10 @@ import {
   type StartMinute,
   type TimeOfDay,
 } from "@/features/booking/lib/booking";
-import { bookingEventSummary } from "@/features/booking/lib/booking-event.server";
+import {
+  bookingEventDetails,
+  bookingEventSummary,
+} from "@/features/booking/lib/booking-event.server";
 import { confirmationCoversReminder } from "@/features/booking/lib/booking-reminder";
 import { travelVerdictMessage } from "@/features/booking/lib/booking-travel";
 import {
@@ -55,7 +57,6 @@ import {
 } from "@/features/reviews/lib/email-booking";
 import { cancelHeldBookingEmails, outreachHoldUntil } from "@/features/reviews/lib/email-core";
 import { errorResponse } from "@/shared/lib/api-response";
-import { getIdentity } from "@/shared/lib/business-identity.server";
 import { formatDateTimeShort } from "@/shared/lib/date-format";
 import { normaliseAddress } from "@/shared/lib/normalise-address";
 import { normaliseName } from "@/shared/lib/normalise-name";
@@ -63,7 +64,6 @@ import { validatePhone } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";
 import { rateLimitOrReject } from "@/shared/lib/rate-limit";
 import { getSettings } from "@/shared/lib/settings/get-settings";
-import { getSiteUrl } from "@/shared/lib/site-url";
 import { dateKeyParts, nzDateKey, nzWallClockUtc } from "@/shared/lib/timezone-utils";
 import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
@@ -275,20 +275,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     // The customer is an attendee, so the invite gets the customer-facing description.
-    const identity = await getIdentity();
-    const siteUrl = getSiteUrl();
-    const calendarDescription = buildAppointmentDescription({
-      company: identity.company,
-      phone: identity.phone,
-      email: identity.email,
-      isRemote: meetingType === "remote",
-      userNotes: notes.trim(),
-      accessNotes: cleanAccessNotes,
-      manageUrl: `${siteUrl}/booking/edit?token=${encodeURIComponent(booking.cancelToken)}`,
-      cancelUrl: `${siteUrl}/booking/cancel?token=${encodeURIComponent(booking.cancelToken)}`,
-    });
+    const { description: calendarDescription, location: eventLocation } = await bookingEventDetails(
+      {
+        cancelToken: booking.cancelToken,
+        notes: bookingNotes,
+        accessNotes: cleanAccessNotes,
+        meetingType: meetingType === "in-person" ? "in_person" : "remote",
+        address: canonicalAddress,
+        unit: null,
+      },
+    );
     const eventSummary = bookingEventSummary(cleanName, duration, durationMinutes);
-    const eventLocation = meetingType === "in-person" && canonicalAddress ? canonicalAddress : null;
 
     // The existing event is moved or updated in place after the save, so the customer never
     // gets a "cancelled" email. Only a booking without an event gets a new one, made first so

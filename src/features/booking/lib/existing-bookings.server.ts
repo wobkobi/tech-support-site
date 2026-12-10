@@ -3,9 +3,32 @@
 // double-booking through.
 
 import type { ExistingBooking } from "@/features/booking/lib/booking";
-import { CALENDAR_CACHE_STALE_MS } from "@/features/calendar/lib/calendar-cache";
-import { fetchAllCalendarEventsStrict } from "@/features/calendar/lib/google-calendar";
+import {
+  CALENDAR_CACHE_STALE_MS,
+  writeCalendarCache,
+} from "@/features/calendar/lib/calendar-cache";
+import {
+  fetchAllCalendarEvents,
+  fetchAllCalendarEventsStrict,
+} from "@/features/calendar/lib/google-calendar";
 import { prisma } from "@/shared/lib/prisma";
+
+/** A blocking calendar event, in the shape buildAvailableDays and validateBookingRequest take. */
+export interface BlockingEvent {
+  id: string;
+  start: string;
+  end: string;
+}
+
+/**
+ * The cache ids a booking's own event holds: the event plus the synthetic travel blocks the
+ * cache refresh writes around it. A reschedule leaves them out so it can keep its slot.
+ * @param eventId - The booking's calendar event id, or null when it has none.
+ * @returns The ids to leave out (empty when there is no event).
+ */
+export function ownEventIds(eventId: string | null): Set<string> {
+  return new Set(eventId ? [eventId, `travel-before:${eventId}`, `travel-after:${eventId}`] : []);
+}
 
 /**
  * Loads confirmed bookings that have not finished yet - the only ones that can conflict.
@@ -42,7 +65,7 @@ export async function loadBlockingEvents(
   now: Date,
   windowEnd: Date,
   excludeEventId: string | null = null,
-): Promise<Array<{ id: string; start: string; end: string }>> {
+): Promise<BlockingEvent[]> {
   const [live, travel] = await Promise.all([
     fetchAllCalendarEventsStrict(now, windowEnd),
     // Travel only lives in the cache; same freshness rule as the booking grid's read.
@@ -56,11 +79,7 @@ export async function loadBlockingEvents(
     }),
   ]);
 
-  const own = new Set(
-    excludeEventId
-      ? [excludeEventId, `travel-before:${excludeEventId}`, `travel-after:${excludeEventId}`]
-      : [],
-  );
+  const own = ownEventIds(excludeEventId);
   return [
     ...live.map((e) => ({ id: e.id, start: e.start, end: e.end })),
     ...travel.map((t) => ({
@@ -69,4 +88,70 @@ export async function loadBlockingEvents(
       end: t.endAt.toISOString(),
     })),
   ].filter((e) => !own.has(e.id));
+}
+
+/**
+ * Reads Google live, writes the result to the cache in the background and returns it.
+ * @param now - Start of the window.
+ * @param windowEnd - End of the window.
+ * @returns The live events.
+ */
+async function fetchLiveAndCache(now: Date, windowEnd: Date): Promise<BlockingEvent[]> {
+  const live = await fetchAllCalendarEvents(now, windowEnd);
+  console.log(`[booking-grid] Fetched ${live.length} live calendar events`);
+  void writeCalendarCache(live, now).catch((err) =>
+    console.error("[booking-grid] Failed to populate calendar cache:", err),
+  );
+  return live.map((e) => ({ id: e.id, start: e.start, end: e.end }));
+}
+
+/**
+ * Calendar events for the booking and edit pages' slot grids: cached rows while they are
+ * inside the stale window (refreshing in the background once any has expired), and a
+ * blocking live read only when nothing usable is cached. The submit-time check reads the
+ * calendars live, so a stale row can't let a clash through.
+ * @param now - Start of the window.
+ * @param windowEnd - End of the window (bookingWindowEnd).
+ * @param options - Optional refinements.
+ * @param options.excludeEventId - A rescheduled booking's own event, left out with its travel.
+ * @returns The events, and `degraded` when nothing was cached and the live read failed, so
+ *   the page must not offer times.
+ */
+export async function loadGridEvents(
+  now: Date,
+  windowEnd: Date,
+  options: { excludeEventId?: string | null } = {},
+): Promise<{ events: BlockingEvent[]; degraded: boolean }> {
+  const own = ownEventIds(options.excludeEventId ?? null);
+  const cached = await prisma.calendarEventCache.findMany({
+    where: {
+      fetchedAt: { gt: new Date(now.getTime() - CALENDAR_CACHE_STALE_MS) },
+      endAt: { gte: now },
+    },
+    select: { eventId: true, startAt: true, endAt: true, expiresAt: true },
+  });
+
+  let events: BlockingEvent[];
+  if (cached.length > 0) {
+    // Missed cron: serve the expired rows and refresh behind them.
+    if (cached.some((e) => e.expiresAt <= now)) {
+      console.log("[booking-grid] Serving %s stale cached events; refreshing", cached.length);
+      void fetchLiveAndCache(now, windowEnd).catch((err) =>
+        console.error("[booking-grid] Background calendar refresh failed:", err),
+      );
+    }
+    events = cached.map((e) => ({
+      id: e.eventId,
+      start: e.startAt.toISOString(),
+      end: e.endAt.toISOString(),
+    }));
+  } else {
+    try {
+      events = await fetchLiveAndCache(now, windowEnd);
+    } catch (err) {
+      console.error("[booking-grid] Failed to fetch live calendar events:", err);
+      return { events: [], degraded: true };
+    }
+  }
+  return { events: events.filter((e) => !own.has(e.id)), degraded: false };
 }

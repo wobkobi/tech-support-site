@@ -2,6 +2,7 @@
 // Contact maintenance: booking backfill, duplicate merges (Google link, email, mobile), review
 // linking and conflict surfacing. Every merge folds through one helper; readers skip soft-deleted rows.
 
+import { parseBookingNotes } from "@/features/booking/lib/booking";
 import { contactRepointOps, mergedIdsAfter } from "@/features/contacts/lib/merge-links";
 import { normaliseName } from "@/shared/lib/normalise-name";
 import { isNZMobileKey, normaliseContactPhone } from "@/shared/lib/normalise-phone";
@@ -22,15 +23,6 @@ export interface ConflictEntry {
   /** Suggested phone (present when phone is a conflicting field). */
   sourcePhone: string | null;
   conflictFields: ("name" | "phone")[];
-}
-
-/**
- * Address is stored in booking notes as "Address: ...". Pulls the value or null.
- * @param notes - Raw booking notes string (may be null).
- * @returns The parsed address, or null when absent.
- */
-function parseAddressFromNotes(notes: string | null): string | null {
-  return notes?.match(/Address:\s*(.+)/i)?.[1]?.trim() ?? null;
 }
 
 /**
@@ -394,7 +386,7 @@ export async function backfillContactsFromBookings(): Promise<number> {
       name: b.name,
       email,
       phone: b.phone ?? null,
-      address: parseAddressFromNotes(b.notes),
+      address: parseBookingNotes(b.notes).address || null,
     });
   }
 
@@ -608,7 +600,7 @@ export async function enrichContactsFromBookings(): Promise<ConflictEntry[]> {
 
     const proposedPhone = normaliseContactPhone(booking.phone);
     const existingPhone = normaliseContactPhone(contact.phone);
-    const address = parseAddressFromNotes(booking.notes);
+    const address = parseBookingNotes(booking.notes).address || null;
 
     if (proposedPhone && !existingPhone && !phoneFilled.has(contact.id)) {
       phoneFilled.add(contact.id);

@@ -2,6 +2,8 @@
 // Located commitments (bookings and calendar events with an address) in start order, for
 // working out where the drive to a job starts and when you can set off.
 
+import { parseBookingNotes } from "@/features/booking/lib/booking";
+
 /** One located commitment on the timeline. */
 export interface LocatedCommitment {
   startMs: number;
@@ -26,7 +28,7 @@ export function bookingLocation(b: {
 }): string | null {
   const a = b.address?.trim();
   if (a) return a;
-  return b.notes?.match(/Address:\s*(.+)/i)?.[1]?.trim() ?? null;
+  return parseBookingNotes(b.notes).address || null;
 }
 
 /**

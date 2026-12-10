@@ -15,7 +15,6 @@ import { newBookingStartIso } from "@/features/admin/lib/new-booking-start";
 import {
   KIND_STYLES,
   LegendDot,
-  mondayOf,
   optimisticBusyEvent,
   type WeekEvent,
 } from "@/features/admin/lib/schedule-types";
@@ -26,6 +25,7 @@ import {
   NZ_TZ,
   addDaysToDateKey,
   dateKeyParts,
+  mondayOfDateKey,
   nzDateKey,
   nzWallClockUtc,
 } from "@/shared/lib/timezone-utils";
@@ -180,7 +180,7 @@ export function DayAgendaView({
 
   // Week strip: Monday-to-Sunday around the selected day, with a booking count per day.
   const weekDays = useMemo(() => {
-    const mondayKey = mondayOf(selectedDayKey);
+    const mondayKey = mondayOfDateKey(selectedDayKey);
     return Array.from({ length: 7 }, (_, i) => {
       const dayKey = addDaysToDateKey(mondayKey, i);
       const [y, m, d] = dateKeyParts(dayKey);

@@ -3,7 +3,11 @@
 // set-aside and an end-to-end FY 2026-27 estimate. Expected figures are worked in comments.
 // Run with: npm test -- tax
 
-import { getFinancialYear } from "@/features/business/lib/financial-year";
+import {
+  findFinancialYearByKey,
+  getFinancialYear,
+  listFinancialYears,
+} from "@/features/business/lib/financial-year";
 import {
   ASSET_CLASSES,
   DEFAULT_IETC,
@@ -71,6 +75,22 @@ function fy(startYear: number): TaxFy {
 /** Runs the shared helper fixtures. */
 function checkHelpers(): void {
   console.log("Helpers:");
+  const fyList = listFinancialYears(
+    new Date("2026-12-10T00:00:00Z"),
+    new Date("2025-10-01T00:00:00Z"),
+  );
+  expectEqual(
+    "?fy= exact key finds its year",
+    findFinancialYearByKey(fyList, "2025-26")?.label,
+    "FY 2025-26 (partial)",
+  );
+  expectEqual("?fy= partial key matches nothing", findFinancialYearByKey(fyList, "2"), null);
+  expectEqual("?fy= bare year matches nothing", findFinancialYearByKey(fyList, "2026"), null);
+  expectEqual(
+    "?fy= unlisted year matches nothing",
+    findFinancialYearByKey(fyList, "2019-20"),
+    null,
+  );
   expectEqual(
     "roundCents",
     [roundCents(1066.6666), roundCents(0.1 + 0.2), roundCents(-4.004)],

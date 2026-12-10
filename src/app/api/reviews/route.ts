@@ -2,6 +2,7 @@
 // API routes for reviews with verification support.
 
 import { parseObjectId, parseString } from "@/features/business/lib/validation";
+import { liveContactByEmail } from "@/features/contacts/lib/find-or-create";
 import { sendOwnerPush } from "@/features/notifications/lib/push";
 import { fillBlankContactDetails } from "@/features/reviews/lib/contact-details.server";
 import { sendOwnerReviewNotification } from "@/features/reviews/lib/email";
@@ -162,13 +163,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         try {
           const bookingEmail = booking.email.toLowerCase();
           const contact = await prisma.contact.findFirst({
-            where: {
-              OR: [
-                { email: { equals: bookingEmail, mode: "insensitive" } },
-                { altEmails: { has: bookingEmail } },
-              ],
-              deletedAt: null,
-            },
+            where: liveContactByEmail(bookingEmail),
             select: { id: true },
           });
           if (contact) autoContactId = contact.id;

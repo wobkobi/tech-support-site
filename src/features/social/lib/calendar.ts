@@ -15,6 +15,7 @@ import {
   addDaysToDateKey,
   dateKeyParts,
   DAY_NAMES,
+  mondayOfDateKey,
   nzDateKey,
   nzMinuteOfDay,
   nzWallClockUtc,
@@ -196,31 +197,12 @@ export function canMove(entry: { status: CalendarStatus; at: string }, now: Date
 }
 
 /**
- * The weekday of a date key.
- * @param key - YYYY-MM-DD.
- * @returns 0 for Sunday to 6 for Saturday.
- */
-function weekdayOfKey(key: string): number {
-  const [y, m, d] = dateKeyParts(key);
-  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-}
-
-/**
- * The Monday on or before a date.
- * @param key - YYYY-MM-DD.
- * @returns The Monday's key.
- */
-export function mondayKey(key: string): string {
-  return addDaysToDateKey(key, -((weekdayOfKey(key) + 6) % 7));
-}
-
-/**
  * The seven days of a date's week, Monday first.
  * @param key - Any day of the week.
  * @returns Seven keys.
  */
 export function weekKeys(key: string): string[] {
-  const monday = mondayKey(key);
+  const monday = mondayOfDateKey(key);
   return Array.from({ length: 7 }, (_, i) => addDaysToDateKey(monday, i));
 }
 
@@ -233,7 +215,7 @@ export function weekKeys(key: string): string[] {
 export function monthGrid(key: string): string[][] {
   const month = key.slice(0, 7);
   const weeks: string[][] = [];
-  let monday = mondayKey(`${month}-01`);
+  let monday = mondayOfDateKey(`${month}-01`);
   // The first row's Monday can fall in the month before, so the first push doesn't check it.
   while (weeks.length === 0 || monday.startsWith(month)) {
     weeks.push(weekKeys(monday));

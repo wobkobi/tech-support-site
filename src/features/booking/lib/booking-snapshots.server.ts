@@ -7,6 +7,56 @@ import { lookupPublicHoliday } from "@/features/business/lib/pricing-policy.serv
 import { lookupDriveRoundTrip } from "@/features/business/lib/travel-distance";
 import { prisma } from "@/shared/lib/prisma";
 
+/** The drive legs a booking freezes, in minutes. */
+export interface DriveLegColumns {
+  travelMinsAtBooking: number;
+  travelMinsBackAtBooking: number;
+}
+
+/**
+ * The public holiday on a booking's date, for the holiday stamp. A failed lookup is logged
+ * and reads as no holiday.
+ * @param startAt - Booking start.
+ * @param logTag - Route name for the warning log.
+ * @returns The holiday's name, or null.
+ */
+export async function lookupHolidayName(startAt: Date, logTag: string): Promise<string | null> {
+  try {
+    return (await lookupPublicHoliday(startAt))?.name ?? null;
+  } catch (err) {
+    console.warn("[%s] public-holiday lookup failed:", logTag, err);
+    return null;
+  }
+}
+
+/**
+ * Times the drive there (arriving by the start) and back (leaving at the end). A failed or
+ * unroutable lookup is logged and gives null, leaving the caller to decide what to keep.
+ * @param address - Visit address.
+ * @param startAt - Booking start.
+ * @param endAt - Booking end.
+ * @param logTag - Route name for the warning log.
+ * @returns Both legs, or null when they couldn't be timed.
+ */
+export async function snapshotDriveLegs(
+  address: string,
+  startAt: Date,
+  endAt: Date,
+  logTag: string,
+): Promise<DriveLegColumns | null> {
+  try {
+    const drive = await lookupDriveRoundTrip(address, startAt, endAt);
+    if (drive.status !== "ok") return null;
+    return {
+      travelMinsAtBooking: drive.data.there.durationMins,
+      travelMinsBackAtBooking: drive.data.back.durationMins,
+    };
+  } catch (err) {
+    console.warn("[%s] travel-time snapshot failed:", logTag, err);
+    return null;
+  }
+}
+
 /** The snapshot columns a new booking row stores. */
 export interface BookingSnapshotColumns {
   travelMinsAtBooking: number | null;
@@ -35,28 +85,19 @@ export async function lookupBookingSnapshots(params: {
   logTag: string;
 }): Promise<BookingSnapshotColumns> {
   const { startAt, endAt, address, logTag } = params;
-  const [defaults, drive, holiday] = await Promise.all([
+  const [defaults, legs, publicHolidayName] = await Promise.all([
     prisma.rateConfig.findMany({ where: { isDefault: true } }).catch((err: unknown) => {
       console.warn("[%s] RateConfig snapshot fetch failed:", logTag, err);
       return [];
     }),
-    address
-      ? lookupDriveRoundTrip(address, startAt, endAt).catch((err: unknown) => {
-          console.warn("[%s] travel-time snapshot failed:", logTag, err);
-          return null;
-        })
-      : null,
-    lookupPublicHoliday(startAt).catch((err: unknown) => {
-      console.warn("[%s] public-holiday lookup failed:", logTag, err);
-      return null;
-    }),
+    address ? snapshotDriveLegs(address, startAt, endAt, logTag) : null,
+    lookupHolidayName(startAt, logTag),
   ]);
-  const legs = drive?.status === "ok" ? drive.data : null;
   return {
-    travelMinsAtBooking: legs?.there.durationMins ?? null,
-    travelMinsBackAtBooking: legs?.back.durationMins ?? null,
+    travelMinsAtBooking: legs?.travelMinsAtBooking ?? null,
+    travelMinsBackAtBooking: legs?.travelMinsBackAtBooking ?? null,
     baseRateAtBooking: defaults.find((r) => r.ratePerHour !== null)?.ratePerHour ?? null,
     travelRatePerHourAtBooking: params.travelRatePerHour,
-    publicHolidayName: holiday?.name ?? null,
+    publicHolidayName,
   };
 }

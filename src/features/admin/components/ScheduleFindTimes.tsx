@@ -12,9 +12,8 @@ import {
   SEGMENTED_GROUP_CLS,
   segmentedButtonClass,
 } from "@/features/admin/components/ui/chip-classes";
-import { mondayOf } from "@/features/admin/lib/schedule-types";
 import { spreadEvenly } from "@/features/admin/lib/spread-evenly";
-import { addDaysToDateKey, nzTodayKey } from "@/shared/lib/timezone-utils";
+import { addDaysToDateKey, mondayOfDateKey, nzTodayKey } from "@/shared/lib/timezone-utils";
 import { useSearchParams } from "next/navigation";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
@@ -148,12 +147,12 @@ export function ScheduleFindTimes(): React.ReactElement {
   const dayParam = searchParams.get("day");
   const weekParam = searchParams.get("weekStart");
   const todayKey = nzTodayKey();
-  const thisWeekKey = mondayOf(todayKey);
+  const thisWeekKey = mondayOfDateKey(todayKey);
   const weekStartKey =
     dayParam && DATE_KEY_RE.test(dayParam)
-      ? mondayOf(dayParam)
+      ? mondayOfDateKey(dayParam)
       : weekParam && DATE_KEY_RE.test(weekParam)
-        ? mondayOf(weekParam)
+        ? mondayOfDateKey(weekParam)
         : thisWeekKey;
   const weekEndKey = addDaysToDateKey(weekStartKey, 6);
   const isThisWeek = weekStartKey === thisWeekKey;

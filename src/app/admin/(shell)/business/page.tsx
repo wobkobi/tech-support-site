@@ -16,7 +16,11 @@ import {
 } from "@/features/business/components/BusinessDashboardCards";
 import { SheetImportButton } from "@/features/business/components/SheetImportButton";
 import { TaxSummaryCard } from "@/features/business/components/tax/TaxSummaryCard";
-import { listFinancialYears } from "@/features/business/lib/financial-year";
+import {
+  findFinancialYearByKey,
+  fyKeyOf,
+  listFinancialYears,
+} from "@/features/business/lib/financial-year";
 import { NOT_A_QUOTE_FILTER } from "@/features/business/lib/invoice-status";
 import { fyMonthGroups, fyTotalGroups } from "@/features/business/lib/ledger-chart";
 import { setAsideOutlook } from "@/features/business/lib/tax";
@@ -78,7 +82,7 @@ function resolveScope(
     };
   }
   const fys = listFinancialYears(now, startDate);
-  const target = raw ? fys.find((f) => f.label.includes(raw)) : null;
+  const target = raw ? findFinancialYearByKey(fys, raw) : null;
   const fy = target ?? fys.find((f) => f.current) ?? fys[0];
   if (!fy) {
     // No FYs at all (no business start date set) - fall back to all-time.
@@ -91,9 +95,8 @@ function resolveScope(
       isCurrentFy: false,
     };
   }
-  const fyKey = fy.label.match(/(\d{4}-\d{2})/)?.[1] ?? "";
   return {
-    key: fyKey,
+    key: fyKeyOf(fy.label),
     label: fy.label,
     startISO: fy.start.toISOString(),
     endISO: fy.end.toISOString(),
@@ -254,7 +257,7 @@ export default async function BusinessPage({
   const tabs: { key: string; label: string; current: boolean }[] = [
     { key: "all", label: "All time", current: false },
     ...fyList.map((fy) => ({
-      key: fy.label.match(/(\d{4}-\d{2})/)?.[1] ?? fy.label,
+      key: fyKeyOf(fy.label),
       label: fy.label,
       current: fy.current,
     })),

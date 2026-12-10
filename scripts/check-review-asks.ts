@@ -15,6 +15,8 @@ import {
   decideReviewAsk,
   GOOGLE_ASKS_FROM,
   jobWhollyFailed,
+  lastReviewAskAt,
+  optOutCovers,
   pickReviewAskAddress,
   reviewAskClockStart,
   reviewAskDueAt,
@@ -511,6 +513,80 @@ function main(): void {
       0.5,
     ),
     true,
+  );
+
+  // Who has been asked: all three stamps, matched on id or any address (alt emails too)
+  const pat = {
+    id: "c1",
+    email: "Pat@Example.com",
+    altEmails: ["pat.work@example.com"],
+    reviewLinkSentAt: null,
+  };
+  const noStamps = { invoices: [], bookings: [] };
+  expectEqual("never asked", lastReviewAskAt(pat, noStamps), null);
+  expectEqual(
+    "own hand-sent link counts",
+    lastReviewAskAt({ ...pat, reviewLinkSentAt: new Date("2026-05-01T00:00:00Z") }, noStamps),
+    new Date("2026-05-01T00:00:00Z"),
+  );
+  expectEqual(
+    "booking under an alt email counts, case ignored",
+    lastReviewAskAt(pat, {
+      invoices: [],
+      bookings: [
+        { email: "PAT.WORK@example.com ", reviewSentAt: new Date("2026-04-01T00:00:00Z") },
+      ],
+    }),
+    new Date("2026-04-01T00:00:00Z"),
+  );
+  expectEqual(
+    "invoice tied by id counts whatever its address; latest stamp wins",
+    lastReviewAskAt(pat, {
+      invoices: [
+        {
+          contactId: "c1",
+          clientEmail: "accounts@co.nz",
+          reviewLinkSentAt: new Date("2026-06-01T00:00:00Z"),
+        },
+        {
+          contactId: null,
+          clientEmail: "pat@example.com",
+          reviewLinkSentAt: new Date("2026-03-01T00:00:00Z"),
+        },
+      ],
+      bookings: [{ email: "pat@example.com", reviewSentAt: new Date("2026-02-01T00:00:00Z") }],
+    }),
+    new Date("2026-06-01T00:00:00Z"),
+  );
+  expectEqual(
+    "someone else's invoice and booking don't count",
+    lastReviewAskAt(pat, {
+      invoices: [
+        {
+          contactId: "c2",
+          clientEmail: "sam@example.com",
+          reviewLinkSentAt: new Date("2026-06-01T00:00:00Z"),
+        },
+      ],
+      bookings: [{ email: "sam@example.com", reviewSentAt: new Date("2026-06-01T00:00:00Z") }],
+    }),
+    null,
+  );
+  const addresses = ["pat@example.com", "pat.work@example.com"];
+  expectEqual(
+    "opt-out on an alt email covers the pat",
+    optOutCovers([{ email: "Pat.Work@example.com", contactId: null }], pat, addresses),
+    true,
+  );
+  expectEqual(
+    "opt-out by id covers the pat",
+    optOutCovers([{ email: "old@example.com", contactId: "c1" }], pat, addresses),
+    true,
+  );
+  expectEqual(
+    "someone else's opt-out doesn't",
+    optOutCovers([{ email: "sam@example.com", contactId: "c2" }], pat, addresses),
+    false,
   );
 
   // Stop tokens: same secret as unsubscribe links, different purpose prefix

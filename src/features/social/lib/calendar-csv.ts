@@ -5,7 +5,6 @@
 import {
   byTime,
   CALENDAR_STATUS,
-  mondayKey,
   timeOfDay,
   type CalendarEntry,
   type CalendarView,
@@ -13,7 +12,7 @@ import {
 } from "@/features/social/lib/calendar";
 import { PLATFORM_LABEL } from "@/features/social/lib/platforms";
 import { CSV_BOM, CSV_EOL, csvText } from "@/shared/lib/csv";
-import { nzDateKey } from "@/shared/lib/timezone-utils";
+import { mondayOfDateKey, nzDateKey } from "@/shared/lib/timezone-utils";
 
 const HEADERS = ["Date", "Time", "Status", "Post", "Apps", "Schedule", "Tags", "Words"] as const;
 
@@ -57,6 +56,6 @@ export function calendarCsv(entries: readonly CalendarEntry[], ctx: ColourContex
  */
 export function calendarCsvName(view: CalendarView, key: string): string {
   if (view === "month") return `social-calendar-${key.slice(0, 7)}.csv`;
-  if (view === "week") return `social-calendar-week-of-${mondayKey(key)}.csv`;
+  if (view === "week") return `social-calendar-week-of-${mondayOfDateKey(key)}.csv`;
   return `social-calendar-${key}.csv`;
 }

@@ -2,7 +2,7 @@
 // Builds and saves the DRAFT invoice for a late cancellation or no-show, for both the
 // customer and operator cancel routes.
 
-import { combineUnitAndAddress } from "@/features/booking/lib/booking";
+import { combineUnitAndAddress, parseBookingNotes } from "@/features/booking/lib/booking";
 import { calcInvoiceTotals } from "@/features/business/lib/business";
 import { syncInvoicePdfToDrive } from "@/features/business/lib/invoice-drive-sync";
 import {
@@ -83,8 +83,7 @@ export async function createDraftCancellationInvoice(
     let travelMinsBack = booking.travelMinsBackAtBooking ?? 0;
     if (!travelMins) {
       // Pre-snapshot rows: live lookup of the notes' address, timed at now.
-      const addressMatch = booking.notes?.match(/Address:\s*(.+)/i);
-      const address = addressMatch?.[1]?.trim();
+      const address = parseBookingNotes(booking.notes).address;
       if (address) {
         try {
           const result = await lookupDriveRoundTrip(address);

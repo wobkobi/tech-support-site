@@ -4,11 +4,15 @@
 import {
   BOOKING_CONFIG,
   BOOKING_FIELD_LIMITS,
-  buildAppointmentDescription,
   combineUnitAndAddress,
   splitUnitFromAddress,
   validateEmail,
+  type JobDuration,
 } from "@/features/booking/lib/booking";
+import {
+  bookingEventDetails,
+  bookingEventSummary,
+} from "@/features/booking/lib/booking-event.server";
 import { lookupBookingSnapshots } from "@/features/booking/lib/booking-snapshots.server";
 import {
   createBookingEvent,
@@ -21,18 +25,16 @@ import { syncContactToGoogle } from "@/features/contacts/lib/google-contacts";
 import { sendCustomerBookingConfirmation } from "@/features/reviews/lib/email-booking";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
-import { getIdentity } from "@/shared/lib/business-identity.server";
 import { resolveAddress } from "@/shared/lib/normalise-address";
 import { normaliseEmail } from "@/shared/lib/normalise-email";
 import { normaliseName } from "@/shared/lib/normalise-name";
 import { validatePhone } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";
 import { getSettings } from "@/shared/lib/settings/get-settings";
-import { getSiteUrl } from "@/shared/lib/site-url";
 import { Prisma } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { revalidateTag } from "next/cache";
-import { type NextRequest, NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
 interface AdminBookingPayload {
   name?: string;
@@ -169,31 +171,30 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   bookingNotes += `Meeting type: ${address ? "In-person" : "Remote"}\n`;
   if (address) bookingNotes += `Address: ${address}\n`;
 
-  const identity = await getIdentity();
-  const siteUrl = getSiteUrl();
-  const calendarDescription = buildAppointmentDescription({
-    company: identity.company,
-    phone: identity.phone,
-    email: identity.email,
-    isRemote: !address,
-    userNotes: notes?.trim() ?? "",
-    manageUrl: `${siteUrl}/booking/edit?token=${encodeURIComponent(cancelToken)}`,
-    cancelUrl: `${siteUrl}/booking/cancel?token=${encodeURIComponent(cancelToken)}`,
-  });
+  // The settings' short length or less is a Standard booking, anything longer Extended.
+  const { availability, pricing } = await getSettings();
+  const duration: JobDuration = durationMinutes <= availability.durations.short ? "short" : "long";
 
-  // Create the calendar event
+  // Same event title and text as a public booking, from the fields the row is about to hold.
+  const eventDetails = await bookingEventDetails({
+    cancelToken,
+    notes: bookingNotes,
+    accessNotes: null,
+    meetingType: address ? "in_person" : "remote",
+    address,
+    unit: null,
+  });
   let calendarEventId: string | null = null;
   try {
-    const summary = `Tech Support: ${name} - ${durationMinutes === 60 ? "1 hour" : "2 hours"}`;
     const result = await createBookingEvent({
-      summary,
-      description: calendarDescription,
+      summary: bookingEventSummary(name, duration, durationMinutes),
+      description: eventDetails.description,
       startAt,
       endAt,
       timeZone: BOOKING_CONFIG.timeZone,
       attendeeEmail: email,
       attendeeName: name,
-      location: address ?? undefined,
+      location: eventDetails.location ?? undefined,
     });
     calendarEventId = result.eventId;
   } catch (err) {
@@ -205,7 +206,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   // Same snapshots as a public booking, so a late cancel bills the drive and rates as booked.
-  const { availability, pricing } = await getSettings();
   const snapshots = await lookupBookingSnapshots({
     startAt,
     endAt,
@@ -227,7 +227,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         unit: address ? splitUnitFromAddress(address).unit || null : null,
         // Same structured columns as the public flow, for the meeting-type and duration chips.
         meetingType: address ? "in_person" : "remote",
-        duration: durationMinutes === 60 ? "short" : "long",
+        duration,
         ...snapshots,
         notes: bookingNotes,
         startAt,

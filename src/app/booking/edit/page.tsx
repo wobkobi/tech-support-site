@@ -18,10 +18,12 @@ import {
   type TimeOfDay,
 } from "@/features/booking/lib/booking";
 import { withCustomerNotice } from "@/features/booking/lib/booking-travel.server";
-import { loadBlockingBookings } from "@/features/booking/lib/existing-bookings.server";
+import {
+  loadBlockingBookings,
+  loadGridEvents,
+} from "@/features/booking/lib/existing-bookings.server";
 import { hours } from "@/features/business/lib/pricing-policy";
 import { withDateSurcharges } from "@/features/business/lib/pricing-policy.server";
-import { fetchAllCalendarEvents } from "@/features/calendar/lib/google-calendar";
 import { Button } from "@/shared/components/Button";
 import { CARD, CardPage } from "@/shared/components/PageLayout";
 import { PhoneLink } from "@/shared/components/PhoneLink";
@@ -54,50 +56,18 @@ async function getAvailableDays(
   config: AvailabilityConfig,
 ): Promise<BookableDay[]> {
   const now = new Date();
-  const maxDate = bookingWindowEnd(now, config);
   // The booking's own event and travel would grey out the slot it already holds.
-  const own = new Set(
-    booking.calendarEventId
-      ? [
-          booking.calendarEventId,
-          `travel-before:${booking.calendarEventId}`,
-          `travel-after:${booking.calendarEventId}`,
-        ]
-      : [],
-  );
-
-  const [existing, cachedEvents, noticeConfig] = await Promise.all([
+  const [existing, calendar, noticeConfig] = await Promise.all([
     loadBlockingBookings(now, { excludeId: booking.id }),
-    prisma.calendarEventCache.findMany({
-      where: { expiresAt: { gt: now }, endAt: { gte: now } },
-      select: { eventId: true, startAt: true, endAt: true },
+    loadGridEvents(now, bookingWindowEnd(now, config), {
+      excludeEventId: booking.calendarEventId,
     }),
     withCustomerNotice(now, config),
   ]);
-
-  let calendarEvents: Array<{ id: string; start: string; end: string }>;
-
-  if (cachedEvents.length > 0) {
-    calendarEvents = cachedEvents.map((e) => ({
-      id: e.eventId,
-      start: e.startAt.toISOString(),
-      end: e.endAt.toISOString(),
-    }));
-  } else {
-    try {
-      const liveEvents = await fetchAllCalendarEvents(now, maxDate);
-      calendarEvents = liveEvents.map((e) => ({ id: e.id, start: e.start, end: e.end }));
-    } catch {
-      calendarEvents = [];
-    }
-  }
-
-  return buildAvailableDays(
-    existing,
-    calendarEvents.filter((e) => !own.has(e.id)),
-    now,
-    noticeConfig,
-  ).days;
+  // No calendar to check against: offer no new times. The page still adds the slot the
+  // booking holds, so details can be saved.
+  if (calendar.degraded) return [];
+  return buildAvailableDays(existing, calendar.events, now, noticeConfig).days;
 }
 
 /**

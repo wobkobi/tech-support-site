@@ -9,6 +9,7 @@ import { dateSurcharge } from "@/features/business/lib/pricing-policy";
 import { lookupPublicHoliday } from "@/features/business/lib/pricing-policy.server";
 import { promoForJob } from "@/features/business/lib/promos.server";
 import type { RateConfig } from "@/features/business/types/business";
+import { liveContactByEmail } from "@/features/contacts/lib/find-or-create";
 import { formatNZPhone } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";
 import { getSettings } from "@/shared/lib/settings/get-settings";
@@ -58,10 +59,7 @@ export async function loadOwnerBookingSummary(
         },
       }),
       prisma.contact.findFirst({
-        where: {
-          OR: [{ email: { equals: email, mode: "insensitive" } }, { altEmails: { has: email } }],
-          deletedAt: null,
-        },
+        where: liveContactByEmail(email),
         select: { createdAt: true },
       }),
     ]);

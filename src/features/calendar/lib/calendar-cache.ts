@@ -38,6 +38,29 @@ export const CALENDAR_CACHE_TTL_MS = 60 * 60 * 1000;
 export const CALENDAR_CACHE_STALE_MS = 2 * 60 * 60 * 1000;
 
 /**
+ * Upserts fetched calendar events into the cache, each stamped fetched `now` and expiring
+ * one TTL later.
+ * @param events - Events as read from Google.
+ * @param now - Fetch instant.
+ */
+export async function writeCalendarCache(
+  events: Pick<CalendarEvent, "id" | "calendarEmail" | "start" | "end">[],
+  now: Date,
+): Promise<void> {
+  const expiresAt = new Date(now.getTime() + CALENDAR_CACHE_TTL_MS);
+  await Promise.all(
+    events.map((e) => {
+      const row = { startAt: new Date(e.start), endAt: new Date(e.end), fetchedAt: now, expiresAt };
+      return prisma.calendarEventCache.upsert({
+        where: { eventId_calendarEmail: { eventId: e.id, calendarEmail: e.calendarEmail } },
+        create: { eventId: e.id, calendarEmail: e.calendarEmail, ...row },
+        update: row,
+      });
+    }),
+  );
+}
+
+/**
  * Rounds raw Distance Matrix minutes up with a buffer for overrun and traffic.
  * @param raw - Raw travel time in minutes from the Distance Matrix API.
  * @param bufferMin - Padding added before rounding (scheduling.travelRoundBufferMin).
@@ -272,37 +295,13 @@ export async function refreshCalendarCache(options?: {
     },
   });
 
+  await writeCalendarCache(rawEvents, now);
+  // Travel blocks below share the events' expiry.
   const cacheExpiry = new Date(now.getTime() + CALENDAR_CACHE_TTL_MS);
-  const upsertPromises = rawEvents.map((event) =>
-    prisma.calendarEventCache.upsert({
-      where: {
-        eventId_calendarEmail: {
-          eventId: event.id,
-          calendarEmail: event.calendarEmail,
-        },
-      },
-      create: {
-        eventId: event.id,
-        calendarEmail: event.calendarEmail,
-        startAt: new Date(event.start),
-        endAt: new Date(event.end),
-        fetchedAt: now,
-        expiresAt: cacheExpiry,
-      },
-      update: {
-        startAt: new Date(event.start),
-        endAt: new Date(event.end),
-        fetchedAt: now,
-        expiresAt: cacheExpiry,
-      },
-    }),
-  );
-
-  await Promise.all(upsertPromises);
 
   console.log(
     "[refreshCalendarCache] Cached %s events, deleted %s expired entries",
-    upsertPromises.length,
+    rawEvents.length,
     deleteResult.count,
   );
 

@@ -1,6 +1,6 @@
 {
   "name": "tech-support-site",
-  "version": "5.50.3",
+  "version": "5.50.4",
   "private": true,
   "type": "module",
   "scripts": {

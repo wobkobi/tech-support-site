@@ -4,6 +4,7 @@
 
 import "server-only";
 
+import { liveContactByEmail } from "@/features/contacts/lib/find-or-create";
 import type { OptOutAction } from "@/features/mailing/lib/delivery-events";
 import {
   clearMarketingUnsubscribe,
@@ -51,7 +52,7 @@ export async function optOutContact(
  */
 export async function optOutByEmail(email: string, source: EmailOptOutSource): Promise<void> {
   const contact = await prisma.contact.findFirst({
-    where: { deletedAt: null, OR: [{ email }, { altEmails: { has: email } }] },
+    where: liveContactByEmail(email),
     select: { id: true },
   });
   if (contact && (await optOutContact(contact.id, source))) return;

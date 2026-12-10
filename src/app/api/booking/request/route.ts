@@ -4,7 +4,6 @@
 import { getAvailabilityConfig } from "@/features/booking/lib/availability-config.server";
 import {
   bookingWindowEnd,
-  buildAppointmentDescription,
   combineUnitAndAddress,
   isSlotFree,
   parseHourLabel,
@@ -17,6 +16,10 @@ import {
   type StartMinute,
   type TimeOfDay,
 } from "@/features/booking/lib/booking";
+import {
+  bookingEventDetails,
+  bookingEventSummary,
+} from "@/features/booking/lib/booking-event.server";
 import { lookupBookingSnapshots } from "@/features/booking/lib/booking-snapshots.server";
 import { travelVerdictMessage } from "@/features/booking/lib/booking-travel";
 import {
@@ -46,7 +49,6 @@ import {
   sendOwnerBookingNotification,
 } from "@/features/reviews/lib/email-booking";
 import { errorResponse } from "@/shared/lib/api-response";
-import { getIdentity } from "@/shared/lib/business-identity.server";
 import { formatDateTimeShort } from "@/shared/lib/date-format";
 import { checkEmailDomain } from "@/shared/lib/email-domain.server";
 import { normaliseAddress } from "@/shared/lib/normalise-address";
@@ -56,7 +58,6 @@ import { validatePhone } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";
 import { rateLimitOrReject } from "@/shared/lib/rate-limit";
 import { getSettings } from "@/shared/lib/settings/get-settings";
-import { getSiteUrl } from "@/shared/lib/site-url";
 import { dateKeyParts, nzWallClockUtc } from "@/shared/lib/timezone-utils";
 import { Prisma, type AiEstimateCategory, type EstimateTask } from "@prisma/client";
 import { randomUUID } from "crypto";
@@ -294,34 +295,27 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       bookingNotes += `Quoted: ${formatQuotedRange(quotedLowAtBooking, quotedHighAtBooking, quotedTravelAtBooking)}\n`;
     }
 
-    // The customer is an attendee, so the invite must never carry the internal notes
-    // (quoted price, metadata).
-    const identity = await getIdentity();
-    const siteUrl = getSiteUrl();
-    const calendarDescription = buildAppointmentDescription({
-      company: identity.company,
-      phone: identity.phone,
-      email: identity.email,
-      isRemote: meetingType === "remote",
-      userNotes: notes.trim(),
+    // The same event text an edit writes, built from the fields the row is about to hold.
+    const eventDetails = await bookingEventDetails({
+      cancelToken,
+      notes: bookingNotes,
       accessNotes: cleanAccessNotes,
-      manageUrl: `${siteUrl}/booking/edit?token=${encodeURIComponent(cancelToken)}`,
-      cancelUrl: `${siteUrl}/booking/cancel?token=${encodeURIComponent(cancelToken)}`,
+      meetingType: meetingType === "in-person" ? "in_person" : "remote",
+      address: canonicalAddress,
+      unit: null,
     });
 
     let calendarEventId: string | null = null;
     try {
-      const cleanDurationLabel = `${duration === "short" ? "Standard" : "Extended"} ${durationMinutes} min`;
-      const summary = `Tech Support: ${cleanName} - ${cleanDurationLabel}`;
       const calendarResult = await createBookingEvent({
-        summary,
-        description: calendarDescription,
+        summary: bookingEventSummary(cleanName, duration, durationMinutes),
+        description: eventDetails.description,
         startAt,
         endAt,
         timeZone: config.timeZone,
         attendeeEmail: normalisedEmail,
         attendeeName: cleanName,
-        location: meetingType === "in-person" && canonicalAddress ? canonicalAddress : undefined,
+        location: eventDetails.location ?? undefined,
       });
 
       calendarEventId = calendarResult.eventId;

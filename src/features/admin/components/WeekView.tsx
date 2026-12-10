@@ -15,7 +15,6 @@ import {
   OPTIMISTIC_BUSY_PREFIX,
   formatHour,
   formatTimeRange,
-  mondayOf,
   optimisticBusyEvent,
   type WeekEvent,
   type WeekViewKind,
@@ -26,8 +25,10 @@ import {
   NZ_TZ,
   addDaysToDateKey,
   dateKeyParts,
+  mondayOfDateKey,
   nzDateKey,
   nzMidnightUtc,
+  nzMinuteOfDay,
   nzWallClockUtc,
 } from "@/shared/lib/timezone-utils";
 import { useRouter } from "next/navigation";
@@ -93,7 +94,7 @@ export function WeekView({
   // don't flicker.
   const nowMs = useNowMinute();
   const nowKey = nowMs === null ? null : nzDateKey(new Date(nowMs));
-  const nowMinute = nowMs === null ? null : nzMinuteOfDay(new Date(nowMs).toISOString());
+  const nowMinute = nowMs === null ? null : nzMinuteOfDay(new Date(nowMs));
 
   // Monday keys for the prev/next/Today buttons. Step date keys, not 168h, so a DST change
   // inside the week doesn't land on a Sunday.
@@ -102,7 +103,7 @@ export function WeekView({
     return {
       prevWeekKey: addDaysToDateKey(wsKey, -7),
       nextWeekKey: addDaysToDateKey(wsKey, 7),
-      todayWeekKey: mondayOf(nzDateKey(new Date())),
+      todayWeekKey: mondayOfDateKey(nzDateKey(new Date())),
     };
   }, [weekStartIso]);
 
@@ -559,7 +560,7 @@ function DayColumn({
 
       {day.timedEvents.map((ev) => {
         // Clamp to the grid so a cross-midnight event stops at the column's bottom edge.
-        const startMin = nzMinuteOfDay(ev.startAt);
+        const startMin = nzMinuteOfDay(new Date(ev.startAt));
         const endMin = Math.min(rangeEndMin, startMin + eventMinutes(ev));
         const top = (startMin - rangeStartMin) * PX_PER_MINUTE;
         const height = Math.max(18, (endMin - startMin) * PX_PER_MINUTE);
@@ -619,7 +620,7 @@ function visibleHourRange(timedEvents: WeekEvent[]): HourRange {
   let startHour = DAY_START_HOUR;
   let endHour = DAY_END_HOUR;
   for (const ev of timedEvents) {
-    const startMin = nzMinuteOfDay(ev.startAt);
+    const startMin = nzMinuteOfDay(new Date(ev.startAt));
     const endMin = Math.min(24 * 60, startMin + eventMinutes(ev));
     startHour = Math.min(startHour, Math.floor(startMin / 60));
     endHour = Math.max(endHour, Math.ceil(endMin / 60));
@@ -634,22 +635,4 @@ function visibleHourRange(timedEvents: WeekEvent[]): HourRange {
  */
 function eventMinutes(ev: WeekEvent): number {
   return (new Date(ev.endAt).getTime() - new Date(ev.startAt).getTime()) / 60_000;
-}
-
-/**
- * Returns the NZ wall-clock minute-of-day for an ISO timestamp.
- * @param iso - ISO 8601 timestamp.
- * @returns Minutes since NZ midnight.
- */
-function nzMinuteOfDay(iso: string): number {
-  const parts = new Intl.DateTimeFormat("en-NZ", {
-    timeZone: NZ_TZ,
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(new Date(iso));
-  const hour = Number(parts.find((p) => p.type === "hour")?.value ?? "0");
-  const minute = Number(parts.find((p) => p.type === "minute")?.value ?? "0");
-  // hour12:false can render midnight as "24" in some engines.
-  return (hour % 24) * 60 + minute;
 }

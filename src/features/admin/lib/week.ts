@@ -4,8 +4,8 @@
 import {
   addDaysToDateKey,
   dateKeyParts,
+  mondayOfDateKey,
   nzDateKey,
-  nzDateParts,
   nzMidnightUtc,
 } from "@/shared/lib/timezone-utils";
 
@@ -23,15 +23,7 @@ export function resolveWeekStart(weekStartParam: string | undefined, now: Date):
   }
 
   // Default: Monday of the current NZ week.
-  const [y, m, d] = nzDateParts(now);
-
-  // JS Date.UTC handles month/day overflow; getUTCDay on noon-UTC gives the
-  // right NZ wall-clock day for the offset-shifted construction.
-  const nzNoon = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
-  const dow = nzNoon.getUTCDay(); // 0=Sun, 1=Mon, ..., 6=Sat
-  const offsetToMonday = (dow + 6) % 7; // Mon=0, Tue=1, ..., Sun=6
-
-  return nzMidnightUtc(y, m, d - offsetToMonday);
+  return nzMidnightUtc(...dateKeyParts(mondayOfDateKey(nzDateKey(now))));
 }
 
 /**

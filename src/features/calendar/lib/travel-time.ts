@@ -1,6 +1,7 @@
 // src/features/calendar/lib/travel-time.ts
 // Calculates public-transport travel time using the Google Maps Distance Matrix API.
 
+import { distanceMatrixLeg } from "@/shared/lib/distance-matrix.server";
 import { prisma } from "@/shared/lib/prisma";
 
 /**
@@ -161,60 +162,36 @@ export async function calculateTravelMinutes(
     const key0 = routeKey(origin, destination, mode);
     if (await isKnownUnroutable(key0)) return null;
 
-    const url = new URL("https://maps.googleapis.com/maps/api/distancematrix/json");
-    url.searchParams.set("origins", origin);
-    url.searchParams.set("destinations", destination);
-    url.searchParams.set("mode", mode);
-    url.searchParams.set(timeParam, Math.floor(epochSeconds).toString());
     // best_guess, not pessimistic: travelRoundBufferMin already pads for bad runs.
-    if (mode === "driving" && timeParam === "departure_time") {
-      url.searchParams.set("traffic_model", "best_guess");
-    }
-    url.searchParams.set("key", key);
-
-    try {
-      // 8s ceiling so a hung Distance Matrix call can't block booking renders.
-      const res = await fetch(url.toString(), { signal: AbortSignal.timeout(8000) });
-      if (!res.ok) {
-        console.error(`[travel-time] Distance Matrix API HTTP error: ${res.status}`);
+    const leg = await distanceMatrixLeg({
+      origin,
+      destination,
+      apiKey: key,
+      mode,
+      time: { param: timeParam, epochSeconds },
+      trafficModel: mode === "driving" && timeParam === "departure_time" ? "best_guess" : undefined,
+    });
+    switch (leg.kind) {
+      case "ok":
+        // Traffic-aware prediction first, free-flow duration as fallback.
+        return Math.ceil((leg.trafficSeconds ?? leg.durationSeconds) / 60);
+      case "http_error":
+        console.error(`[travel-time] Distance Matrix API HTTP error: ${leg.httpStatus}`);
         return null;
-      }
-
-      const data = (await res.json()) as {
-        status: string;
-        rows: Array<{
-          elements: Array<{
-            status: string;
-            duration: { value: number }; // seconds
-            // Present for driving with a future departure_time.
-            duration_in_traffic?: { value: number };
-          }>;
-        }>;
-      };
-
-      if (data.status !== "OK") {
-        console.warn(`[travel-time] Distance Matrix API status: ${data.status}`);
+      case "api_error":
+        console.warn(`[travel-time] Distance Matrix API status: ${leg.apiStatus}`);
         return null;
-      }
-
-      const element = data.rows[0]?.elements[0];
-      if (!element || element.status !== "OK") {
-        const status = element?.status ?? "missing";
-        // ZERO_RESULTS and NOT_FOUND are address faults that never recover on
-        // retry; other element errors stay retryable.
-        console.warn("[travel-time] Element status:", status);
-        if (status === "ZERO_RESULTS" || status === "NOT_FOUND") {
+      case "element_error":
+        // ZERO_RESULTS and NOT_FOUND are address faults that never recover on retry; other
+        // element errors stay retryable.
+        console.warn("[travel-time] Element status:", leg.elementStatus);
+        if (leg.elementStatus === "ZERO_RESULTS" || leg.elementStatus === "NOT_FOUND") {
           await rememberUnroutable(key0);
         }
         return null;
-      }
-
-      // Traffic-aware prediction first, free-flow duration as fallback.
-      const seconds = element.duration_in_traffic?.value ?? element.duration.value;
-      return Math.ceil(seconds / 60);
-    } catch (error) {
-      console.error("[travel-time] Failed to calculate travel time:", error);
-      return null;
+      case "failed":
+        console.error("[travel-time] Failed to calculate travel time:", leg.error);
+        return null;
     }
   }
 

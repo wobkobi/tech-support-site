@@ -23,11 +23,18 @@ import {
   type LinkSource,
 } from "@/features/reviews/components/admin/ReviewLinkHistoryTable";
 import { SendReviewLinkForm } from "@/features/reviews/components/admin/SendReviewLinkForm";
+import { loadReviewAskIndex } from "@/features/reviews/lib/review-ask-coverage.server";
 import {
   loadRecentReviewAskOutcomes,
   loadReviewAskCandidates,
 } from "@/features/reviews/lib/review-ask-queue.server";
-import { askPersonStatus, reviewAskNoteLabel } from "@/features/reviews/lib/review-ask-rules";
+import {
+  askPersonStatus,
+  contactAddresses,
+  lastReviewAskAt,
+  optOutCovers,
+  reviewAskNoteLabel,
+} from "@/features/reviews/lib/review-ask-rules";
 import { requireAdminAuth } from "@/shared/lib/auth";
 import { formatDateShort } from "@/shared/lib/date-format";
 import { toE164NZ } from "@/shared/lib/normalise-phone";
@@ -61,79 +68,56 @@ export default async function AdminReviewsPage({
   // Soft caps against unbounded scans; swap in cursor pagination if 1000 stops being enough.
   const now = new Date();
   const { reviews: reviewSettings } = await getSettings();
-  const [reviews, sentBookings, sentInvoices, allContacts, optOuts, candidates, recentAsks] =
-    await Promise.all([
-      prisma.review.findMany({
-        orderBy: { createdAt: "desc" },
-        take: 1000,
-        select: {
-          id: true,
-          text: true,
-          firstName: true,
-          lastName: true,
-          isAnonymous: true,
-          status: true,
-          customerRef: true,
-          bookingId: true,
-          verified: true,
-          contactId: true,
-          createdAt: true,
-        },
-      }),
-      prisma.booking.findMany({
-        where: { reviewSentAt: { not: null } },
-        orderBy: { reviewSentAt: "desc" },
-        take: 1000,
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          reviewSentAt: true,
-          reviewSubmittedAt: true,
-          reviewToken: true,
-        },
-      }),
-      // Invoices whose email carried the review line (stamped on the invoice only).
-      prisma.invoice.findMany({
-        where: { reviewLinkSentAt: { not: null } },
-        orderBy: { reviewLinkSentAt: "desc" },
-        take: 1000,
-        select: { id: true, contactId: true, clientEmail: true, reviewLinkSentAt: true },
-      }),
-      // One contact read serves the picker, suppression sets and link history.
-      prisma.contact.findMany({
-        where: { deletedAt: null },
-        orderBy: { createdAt: "desc" },
-        take: 1000,
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          altEmails: true,
-          phone: true,
-          address: true,
-          reviewToken: true,
-          altReviewTokens: true,
-          reviewLinkSentAt: true,
-          reviewLinkSentMode: true,
-          reviewLinkSubmittedAt: true,
-        },
-      }),
-      // Opted-out or unsubscribed contacts show without a send button.
-      Promise.all([
-        prisma.reviewAskOptOut.findMany({ select: { email: true, contactId: true } }),
-        prisma.emailOptOut.findMany({ select: { email: true, contactId: true } }),
-      ]),
-      reviewSettings.reviewAskEnabled
-        ? loadReviewAskCandidates(now, {
-            delayDays: reviewSettings.reviewAskDelayDays,
-            gapDays: reviewSettings.reviewAskGapDays,
-          })
-        : Promise.resolve([]),
-      loadRecentReviewAskOutcomes(now, 14),
-    ]);
+  const [reviews, askIndex, allContacts, candidates, recentAsks] = await Promise.all([
+    prisma.review.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 1000,
+      select: {
+        id: true,
+        text: true,
+        firstName: true,
+        lastName: true,
+        isAnonymous: true,
+        status: true,
+        customerRef: true,
+        bookingId: true,
+        verified: true,
+        contactId: true,
+        createdAt: true,
+      },
+    }),
+    // Booking and invoice ask stamps plus both opt-out lists.
+    loadReviewAskIndex(),
+    // One contact read serves the picker, suppression sets and link history.
+    prisma.contact.findMany({
+      where: { deletedAt: null },
+      orderBy: { createdAt: "desc" },
+      take: 1000,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        altEmails: true,
+        phone: true,
+        address: true,
+        reviewToken: true,
+        altReviewTokens: true,
+        reviewLinkSentAt: true,
+        reviewLinkSentMode: true,
+        reviewLinkSubmittedAt: true,
+      },
+    }),
+    reviewSettings.reviewAskEnabled
+      ? loadReviewAskCandidates(now, {
+          delayDays: reviewSettings.reviewAskDelayDays,
+          gapDays: reviewSettings.reviewAskGapDays,
+        })
+      : Promise.resolve([]),
+    loadRecentReviewAskOutcomes(now, 14),
+  ]);
 
   type ContactRow = (typeof allContacts)[number];
+  const { bookings: sentBookings, invoices: sentInvoices } = askIndex;
 
   const contactMap = new Map(allContacts.map((c) => [c.id, c.name]));
   const contactById = new Map(allContacts.map((c) => [c.id, c]));
@@ -237,14 +221,8 @@ export default async function AdminReviewsPage({
   // "Who you can ask": matches on email and phone as well as id, so unmerged duplicates count once.
   const reviewedEmails = new Set<string>();
   const reviewedPhones = new Set<string>();
-  const bookingAskByEmail = new Map<string, Date>();
   for (const b of sentBookings) {
-    if (!b.email) continue;
-    const key = b.email.toLowerCase();
-    if (b.reviewSubmittedAt) reviewedEmails.add(key);
-    const prev = bookingAskByEmail.get(key);
-    if (b.reviewSentAt && (!prev || b.reviewSentAt > prev))
-      bookingAskByEmail.set(key, b.reviewSentAt);
+    if (b.email && b.reviewSubmittedAt) reviewedEmails.add(b.email.toLowerCase());
   }
   for (const c of allContacts) {
     if (!hasReviewed(c)) continue;
@@ -252,27 +230,10 @@ export default async function AdminReviewsPage({
     if (c.phone) reviewedPhones.add(toE164NZ(c.phone));
   }
 
-  const [reviewOptOuts, mailingOptOuts] = optOuts;
-  /**
-   * Whether an opt-out list covers a contact, by id or by any of their addresses.
-   * @param rows - Opt-out rows.
-   * @param c - Contact to test.
-   * @returns True when one of the rows is theirs.
-   */
-  function optedOut(rows: { email: string; contactId: string | null }[], c: ContactRow): boolean {
-    const emails = new Set([c.email, ...c.altEmails].flatMap((e) => (e ? [e.toLowerCase()] : [])));
-    return rows.some((o) => o.contactId === c.id || emails.has(o.email.toLowerCase()));
-  }
-
+  // Asked by any of the three routes on any address, the same rule the automatic job uses.
   const askPeople: AskPerson[] = allContacts.map((c) => {
-    const emails = [c.email, ...c.altEmails].flatMap((e) => (e ? [e.toLowerCase()] : []));
-    const stamps = [
-      askByContact.get(c.id)?.sentAt,
-      ...emails.map((e) => bookingAskByEmail.get(e)),
-    ].filter((d): d is Date => !!d);
-    const lastAskedAt = stamps.length
-      ? new Date(Math.max(...stamps.map((d) => d.getTime())))
-      : null;
+    const emails = contactAddresses(c);
+    const lastAskedAt = lastReviewAskAt(c, askIndex, emails);
     const reviewed =
       hasReviewed(c) ||
       emails.some((e) => reviewedEmails.has(e)) ||
@@ -290,8 +251,8 @@ export default async function AdminReviewsPage({
           hasPhone: !!c.phone,
           lastAskedAt,
           reviewed,
-          reviewOptOut: optedOut(reviewOptOuts, c),
-          mailingOptOut: optedOut(mailingOptOuts, c),
+          reviewOptOut: optOutCovers(askIndex.reviewOptOuts, c, emails),
+          mailingOptOut: optOutCovers(askIndex.mailingOptOuts, c, emails),
         },
         reviewSettings.reviewAskGapDays,
         now,

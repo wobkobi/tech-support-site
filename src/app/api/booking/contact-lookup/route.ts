@@ -3,6 +3,7 @@
 // their name and address. An email alone never returns anyone's details.
 
 import { parseString } from "@/features/business/lib/validation";
+import { liveContactByEmail } from "@/features/contacts/lib/find-or-create";
 import { normaliseEmail } from "@/shared/lib/normalise-email";
 import { normaliseContactPhone, validatePhone } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";
@@ -36,10 +37,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   const candidates = await prisma.contact.findMany({
-    where: {
-      OR: [{ email: { equals: email, mode: "insensitive" } }, { altEmails: { has: email } }],
-      deletedAt: null,
-    },
+    where: liveContactByEmail(email),
     select: { name: true, phone: true, altPhones: true, address: true },
   });
   const matches = candidates.filter((c) =>

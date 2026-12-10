@@ -2,6 +2,7 @@
 // Admin API route for updating individual contacts.
 
 import { UNRESOLVED_CONFLICT_FILTER } from "@/features/contacts/lib/contact-conflicts";
+import { liveContactByEmail } from "@/features/contacts/lib/find-or-create";
 import {
   deleteContactFromGoogle,
   syncContactToGoogle,
@@ -84,12 +85,8 @@ export async function PATCH(
       const dupe = await prisma.contact.findFirst({
         where: {
           id: { not: id },
-          deletedAt: null,
           // Check other contacts' primary and alt emails for a collision.
-          OR: [
-            { email: { equals: trimmedEmail, mode: "insensitive" } },
-            { altEmails: { has: trimmedEmail } },
-          ],
+          ...liveContactByEmail(trimmedEmail),
         },
         select: { id: true },
       });

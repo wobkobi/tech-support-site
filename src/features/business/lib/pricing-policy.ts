@@ -8,6 +8,7 @@ import {
   billableMins,
   formatMoneyCompact,
 } from "@/features/business/lib/business";
+import type { TravelEntry } from "@/features/business/types/business";
 import { formatDateShort } from "@/shared/lib/date-format";
 import { roundCents } from "@/shared/lib/money";
 
@@ -280,6 +281,39 @@ export function calcTravelCharge(
   minTravelCharge: number = MIN_TRAVEL_CHARGE,
 ): number {
   return breakdownTravelCharge(thereMins, backMins, travelRatePerHour, minTravelCharge).finalCost;
+}
+
+/**
+ * The automatic travel entry for a job with known drive minutes, as the calculator and the
+ * quick price page prefill it. Labelled by the job address, else by the drive time.
+ * @param input - Job and drive details.
+ * @param input.jobAddress - Visit address, or "" when unknown.
+ * @param input.there - Outbound drive minutes (above 0).
+ * @param input.back - Return drive minutes; defaults to `there`.
+ * @param input.travelRatePerHour - Live travel rate.
+ * @param input.minTravelCharge - Live travel minimum.
+ * @param input.distanceKm - One-way distance, when a lookup supplied it.
+ * @returns The travel entry.
+ */
+export function travelEntryFromMinutes(input: {
+  jobAddress: string;
+  there: number;
+  back?: number | null;
+  travelRatePerHour: number;
+  minTravelCharge: number;
+  distanceKm?: number;
+}): TravelEntry {
+  const back = input.back ?? input.there;
+  const label = input.jobAddress || `${input.there} min drive`;
+  return {
+    label,
+    cost: calcTravelCharge(input.there, back, input.travelRatePerHour, input.minTravelCharge),
+    isAuto: true,
+    destination: label,
+    durationMinsOneWay: input.there,
+    durationMinsBack: back,
+    ...(input.distanceKm !== undefined ? { distanceKmOneWay: input.distanceKm } : {}),
+  };
 }
 
 /**

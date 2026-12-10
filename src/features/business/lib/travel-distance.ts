@@ -3,6 +3,7 @@
 // at its own departure time. Never throws; returns a discriminated status.
 
 import { getIdentity } from "@/shared/lib/business-identity.server";
+import { distanceMatrixLeg } from "@/shared/lib/distance-matrix.server";
 import { getPacificAucklandOffset, nzDateParts } from "@/shared/lib/timezone-utils";
 
 /**
@@ -27,19 +28,6 @@ export function representativeDepartureTime(hour: number, now: Date = new Date()
   const dd = cursor.getUTCDate();
   const offset = getPacificAucklandOffset(yy, mm, dd);
   return new Date(Date.UTC(yy, mm - 1, dd, hour - offset, 0, 0));
-}
-
-interface DistanceMatrixElement {
-  status: string;
-  duration: { value: number; text: string };
-  distance: { value: number; text: string };
-  // Present only when the request sets departure_time.
-  duration_in_traffic?: { value: number; text: string };
-}
-
-interface DistanceMatrixResponse {
-  status: string;
-  rows: { elements: DistanceMatrixElement[] }[];
 }
 
 /** Result of a successful one-leg lookup. */
@@ -89,41 +77,33 @@ async function lookupLeg(
   apiKey: string,
   departMs: number | null,
 ): Promise<LegResult> {
-  const url = new URL("https://maps.googleapis.com/maps/api/distancematrix/json");
-  url.searchParams.set("origins", origin);
-  url.searchParams.set("destinations", destination);
-  url.searchParams.set("key", apiKey);
-  url.searchParams.set("units", "metric");
-  if (departMs !== null) {
-    url.searchParams.set("departure_time", Math.floor(departMs / 1000).toString());
-    url.searchParams.set("traffic_model", "best_guess");
-  }
-
-  try {
-    const res = await fetch(url.toString());
-    if (!res.ok) return { status: "error" };
-    const data = (await res.json()) as DistanceMatrixResponse;
-    const element = data?.rows?.[0]?.elements?.[0];
-    if (element?.status !== "OK") return { status: "no_match" };
-
-    // Google omits duration_in_traffic beyond its prediction horizon; fall back to free-flow.
-    const durationValue = element.duration_in_traffic?.value ?? element.duration?.value;
-    const distanceValue = element.distance?.value;
-    if (typeof durationValue !== "number" || typeof distanceValue !== "number") {
-      return { status: "no_match" };
-    }
-
-    return {
-      status: "ok",
-      data: {
-        durationMins: Math.round(durationValue / 60),
-        distanceKm: Math.round((distanceValue / 1000) * 10) / 10,
-      },
-    };
-  } catch (err) {
-    console.error("[travel-distance] leg lookup failed:", err);
+  const leg = await distanceMatrixLeg({
+    origin,
+    destination,
+    apiKey,
+    units: "metric",
+    ...(departMs !== null
+      ? {
+          time: { param: "departure_time" as const, epochSeconds: departMs / 1000 },
+          trafficModel: "best_guess" as const,
+        }
+      : {}),
+  });
+  if (leg.kind === "failed") {
+    console.error("[travel-distance] leg lookup failed:", leg.error);
     return { status: "error" };
   }
+  if (leg.kind === "http_error") return { status: "error" };
+  // A request-level failure has no element to read, so it reads as no match too.
+  if (leg.kind !== "ok" || leg.distanceMeters === null) return { status: "no_match" };
+  // Google omits duration_in_traffic beyond its prediction horizon; fall back to free-flow.
+  return {
+    status: "ok",
+    data: {
+      durationMins: Math.round((leg.trafficSeconds ?? leg.durationSeconds) / 60),
+      distanceKm: Math.round((leg.distanceMeters / 1000) * 10) / 10,
+    },
+  };
 }
 
 /**
