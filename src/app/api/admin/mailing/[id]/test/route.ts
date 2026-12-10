@@ -1,10 +1,10 @@
 // src/app/api/admin/mailing/[id]/test/route.ts
 // Sends the saved version of an email to the operator's own inbox.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { sendTestEmail } from "@/features/mailing/lib/send.server";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 

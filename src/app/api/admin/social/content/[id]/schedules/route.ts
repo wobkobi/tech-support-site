@@ -2,10 +2,10 @@
 // Which schedules a content item is in. Saving takes it out of the others with its lined-up
 // postings there, then fills each schedule that changed.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { setItemQueues } from "@/features/social/lib/queues.server";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { getSettings } from "@/shared/lib/settings/get-settings";
 import { NextRequest, NextResponse } from "next/server";
 

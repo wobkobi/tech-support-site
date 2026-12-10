@@ -6,6 +6,7 @@
 
 import "server-only";
 
+import { sendBatch, sendNow, type BatchMailPayload } from "@/features/email/lib/email-core";
 import { audienceOf } from "@/features/mailing/lib/audience";
 import {
   deliverByBroadcast,
@@ -31,7 +32,6 @@ import {
 } from "@/features/mailing/lib/render";
 import { marketingReady, removeFromSegment } from "@/features/mailing/lib/resend-marketing.server";
 import { signUnsubscribeToken } from "@/features/mailing/lib/unsubscribe-token.server";
-import { sendBatch, sendNow, type BatchMailPayload } from "@/features/reviews/lib/email-core";
 import { getIdentity } from "@/shared/lib/business-identity.server";
 import { formatDateTimeShort } from "@/shared/lib/date-format";
 import { prisma } from "@/shared/lib/prisma";

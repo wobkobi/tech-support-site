@@ -1,4 +1,4 @@
-// src/features/reviews/lib/email-enquiry.ts
+// src/features/email/lib/email-enquiry.ts
 // Business enquiry emails: the operator notification and the enquirer acknowledgement.
 
 import {
@@ -11,7 +11,7 @@ import {
   renderNotificationEmail,
   sendNow,
   sendOutreach,
-} from "@/features/reviews/lib/email-core";
+} from "@/features/email/lib/email-core";
 import { getIdentity } from "@/shared/lib/business-identity.server";
 import { getSiteUrl } from "@/shared/lib/site-url";
 

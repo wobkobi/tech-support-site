@@ -78,10 +78,7 @@ export interface TaskTimingConfig {
   minTaskMins: number;
 }
 
-/**
- * Fallbacks matching the settings defaults. Literals, since importing BILLING_INCREMENT_MINS
- * et al causes a circular-import TDZ with pricing-policy.
- */
+/** Fallbacks matching the settings defaults. */
 export const TASK_TIMING_FALLBACK: TaskTimingConfig = {
   snapMins: 5,
   shortTaskMins: 15,

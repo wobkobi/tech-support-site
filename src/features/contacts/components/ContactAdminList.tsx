@@ -10,7 +10,6 @@ import { StickyList } from "@/features/admin/components/ui/StickyList";
 import { useToast } from "@/features/admin/components/ui/Toast";
 import { type PageQuery, queryValue, useQuerySync } from "@/features/admin/hooks/use-query-sync";
 import { useShowMore } from "@/features/admin/hooks/use-show-more";
-import { validateEmail } from "@/features/booking/lib/booking";
 import {
   ContactCard,
   type ContactCardProps,
@@ -36,6 +35,7 @@ import {
 } from "@/features/contacts/lib/contact-sort";
 import { cn } from "@/shared/lib/cn";
 import { validatePhone } from "@/shared/lib/normalise-phone";
+import { validateEmail } from "@/shared/lib/validate-email";
 import type React from "react";
 import { useEffect, useState } from "react";
 

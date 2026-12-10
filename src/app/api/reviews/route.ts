@@ -1,7 +1,6 @@
 // src/app/api/reviews/route.ts
 // API routes for reviews with verification support.
 
-import { parseObjectId, parseString } from "@/features/business/lib/validation";
 import { liveContactByEmail } from "@/features/contacts/lib/find-or-create";
 import { sendOwnerPush } from "@/features/notifications/lib/push";
 import { fillBlankContactDetails } from "@/features/reviews/lib/contact-details.server";
@@ -9,6 +8,7 @@ import { sendOwnerReviewNotification } from "@/features/reviews/lib/email";
 import { revalidateReviewPaths } from "@/features/reviews/lib/revalidate";
 import { parseReviewName, reviewTextError } from "@/features/reviews/lib/validation";
 import { errorResponse } from "@/shared/lib/api-response";
+import { parseObjectId, parseString } from "@/shared/lib/body-parsers";
 import { normaliseEmailOrNull } from "@/shared/lib/normalise-email";
 import { normaliseContactPhone } from "@/shared/lib/normalise-phone";
 import { prisma as prismaClient } from "@/shared/lib/prisma";

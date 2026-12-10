@@ -3,7 +3,7 @@
 // domain, the same link in every email and text, rebuilt from the record each time it opens.
 
 import { generateInvoicePdf, serialiseInvoice } from "@/features/business/lib/invoice-pdf";
-import { escapeHtml } from "@/features/reviews/lib/email-core";
+import { escapeHtml } from "@/features/email/lib/email-core";
 import { getIdentity } from "@/shared/lib/business-identity.server";
 import { toE164NZ } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";

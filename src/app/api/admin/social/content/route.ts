@@ -2,13 +2,13 @@
 // Content items: list them with how often each has gone out, or make one blank or from a post,
 // preset or another item. Reading, editing and deleting one go through /api/admin/social/[id].
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { copyPostFields } from "@/features/social/lib/copy-post";
 import { toPostRow } from "@/features/social/lib/post-row";
 import { loadContentRows } from "@/features/social/lib/postings.server";
 import { defaultTargets } from "@/features/social/lib/targets";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 

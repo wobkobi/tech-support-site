@@ -4,7 +4,6 @@
 
 "use client";
 
-import { validateEmail } from "@/features/booking/lib/booking";
 import {
   CHOICE_BASE,
   CHOICE_IDLE,
@@ -18,6 +17,7 @@ import { PhoneInput } from "@/shared/components/PhoneInput";
 import { TextArea } from "@/shared/components/TextArea";
 import { cn } from "@/shared/lib/cn";
 import { normaliseEmail } from "@/shared/lib/normalise-email";
+import { validateEmail } from "@/shared/lib/validate-email";
 import type React from "react";
 import { useState } from "react";
 import { FaCircleCheck } from "react-icons/fa6";

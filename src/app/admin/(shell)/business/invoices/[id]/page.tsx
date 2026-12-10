@@ -7,6 +7,7 @@ import { InfoRow } from "@/features/admin/components/ui/InfoRow";
 import { PageHeader } from "@/features/admin/components/ui/PageHeader";
 import { StatusPill } from "@/features/admin/components/ui/StatusPill";
 import { StickyRail } from "@/features/admin/components/ui/StickyRail";
+import { InvoiceActions } from "@/features/business/components/invoice/InvoiceActions";
 import { InvoiceStatusBadge } from "@/features/business/components/invoice/InvoiceStatusBadge";
 import { InvoiceTimeline } from "@/features/business/components/invoice/InvoiceTimeline";
 import {
@@ -30,13 +31,13 @@ import { findLiveReplacement } from "@/features/business/lib/invoice-replacement
 import { invoiceShareUrl } from "@/features/business/lib/invoice-share";
 import { isInvoiceOverdue, isQuoteExpired } from "@/features/business/lib/invoice-status";
 import { bankCode, bankParticulars } from "@/features/business/lib/payment-fields";
-import { parseObjectId } from "@/features/business/lib/validation";
 import {
   jobWhollyFailed,
   reviewAskClockStart,
   reviewAskDueAt,
 } from "@/features/reviews/lib/review-ask-rules";
 import { requireAdminAuth } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { getIdentity } from "@/shared/lib/business-identity.server";
 import { cn } from "@/shared/lib/cn";
 import { formatDateShort } from "@/shared/lib/date-format";
@@ -51,7 +52,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type React from "react";
 import { Suspense } from "react";
-import { InvoiceActions } from "./InvoiceActions";
 
 export const dynamic = "force-dynamic";
 

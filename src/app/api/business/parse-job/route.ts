@@ -17,7 +17,6 @@ import {
 } from "@/features/business/lib/prompts/parse-job";
 import { canonicalTagMap, canonicaliseTag } from "@/features/business/lib/task-taxonomy";
 import { extractRangeStats } from "@/features/business/lib/time-parse";
-import { lookupDriveRoundTrip, lookupStoreRun } from "@/features/business/lib/travel-distance";
 import type {
   ParseJobQuestion,
   ParseJobResponse,
@@ -31,6 +30,7 @@ import { roundCents } from "@/shared/lib/money";
 import { prisma } from "@/shared/lib/prisma";
 import { getSettings } from "@/shared/lib/settings/get-settings";
 import { NZ_TZ, nextNzWallClockOnWeekday, timeParts } from "@/shared/lib/timezone-utils";
+import { lookupDriveRoundTrip, lookupStoreRun } from "@/shared/lib/travel-distance.server";
 import { NextRequest, NextResponse } from "next/server";
 
 /** Clarifying-question ids the calculator's form can answer (the prompt's clarify block). */

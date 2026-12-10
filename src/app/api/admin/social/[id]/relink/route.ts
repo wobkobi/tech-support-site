@@ -1,10 +1,10 @@
 // src/app/api/admin/social/[id]/relink/route.ts
 // Makes a posting edited by hand follow its content item again, copying the item over it.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { relinkPosting } from "@/features/social/lib/postings.server";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { NextRequest, NextResponse } from "next/server";
 
 /**

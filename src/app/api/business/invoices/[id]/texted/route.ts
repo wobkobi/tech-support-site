@@ -3,9 +3,9 @@
 // a draft becomes SENT and the first send stamps sentAt (starting the review-ask clock).
 
 import { syncInvoicePdfToDriveById } from "@/features/business/lib/invoice-drive-sync";
-import { parseObjectId } from "@/features/business/lib/validation";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 

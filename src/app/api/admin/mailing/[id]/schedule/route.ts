@@ -2,7 +2,6 @@
 // Schedules a draft for the publish-scheduled cron, or cancels back to a draft. Quiet-hours
 // times move to the end of them.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { audienceOf } from "@/features/mailing/lib/audience";
 import { missingSendEnv } from "@/features/mailing/lib/context.server";
 import { listProblems } from "@/features/mailing/lib/render";
@@ -10,6 +9,7 @@ import { quietHoldUntil } from "@/features/mailing/lib/send.server";
 import { parseExcludedIds } from "@/features/mailing/lib/validate";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 

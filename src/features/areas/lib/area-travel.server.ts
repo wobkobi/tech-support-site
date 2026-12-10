@@ -4,11 +4,11 @@
 
 import "server-only";
 
+import { SETTINGS_TAG } from "@/shared/lib/settings/get-settings";
 import {
   lookupDriveRoundTrip,
   representativeDepartureTime,
-} from "@/features/business/lib/travel-distance";
-import { SETTINGS_TAG } from "@/shared/lib/settings/get-settings";
+} from "@/shared/lib/travel-distance.server";
 import { unstable_cache } from "next/cache";
 
 /** Both drive legs for one suburb, in minutes. */

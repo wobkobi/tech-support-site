@@ -14,6 +14,7 @@ import {
   nzWallClockUtc,
   weekdayOf,
 } from "@/shared/lib/timezone-utils";
+import { EMAIL_MAX_LENGTH, validateEmail } from "@/shared/lib/validate-email";
 
 /**
  * Splits a notes blob into the typed free text and the trailing metadata block.
@@ -958,7 +959,7 @@ export interface BookingPayloadFields {
  */
 export const BOOKING_FIELD_LIMITS = {
   name: 100,
-  email: 320, // RFC 5321 path-length max
+  email: EMAIL_MAX_LENGTH,
   phone: 32,
   notes: 2000,
   /** Optional second box: parking, directions, access. */
@@ -966,30 +967,6 @@ export const BOOKING_FIELD_LIMITS = {
   address: 250, // includes apartment prefix
   notesMin: 10,
 } as const;
-
-/**
- * Minimal email regex rejecting "a@", "@b" and "a@b". Domain segments are dot-free so
- * there's no ReDoS backtracking. Use {@link validateEmail}.
- */
-const EMAIL_REGEX = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
-
-/**
- * Result of {@link validateEmail}; callers decide whether "empty" is allowed.
- */
-export type EmailValidationResult = "empty" | "invalid" | "too-long" | "ok";
-
-/**
- * The canonical email validator; returns a discriminator so callers pick their wording.
- * @param raw - Raw email input.
- * @returns Validation result.
- */
-export function validateEmail(raw: string): EmailValidationResult {
-  const trimmed = raw.trim();
-  if (!trimmed) return "empty";
-  if (!EMAIL_REGEX.test(trimmed)) return "invalid";
-  if (trimmed.length > BOOKING_FIELD_LIMITS.email) return "too-long";
-  return "ok";
-}
 
 /**
  * Discriminator returned by {@link checkDescription}. "no-words" is filler that

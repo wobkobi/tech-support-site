@@ -1,4 +1,4 @@
-// src/features/business/lib/google-retry.ts
+// src/shared/lib/google-retry.ts
 // Retry wrapper for googleapis calls: transient failures back off exponentially with jitter;
 // permanent errors rethrow at once.
 

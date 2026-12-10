@@ -4,9 +4,9 @@
 
 import { sendOverdueReminder } from "@/features/business/lib/invoice-reminders";
 import { isInvoiceOverdue } from "@/features/business/lib/invoice-status";
-import { parseObjectId } from "@/features/business/lib/validation";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 

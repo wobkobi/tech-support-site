@@ -2,7 +2,6 @@
 // Schedules as the admin sees them, and the parser for creating or changing one. Pure and
 // client-safe.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import {
   PLATFORM_LABEL,
   SOCIAL_PLATFORMS,
@@ -20,6 +19,7 @@ import {
   type QueueSlot,
 } from "@/features/social/lib/queue-slots";
 import { isTagColour, type TagColour } from "@/features/social/lib/tags";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import type { SocialQueue } from "@prisma/client";
 
 /** A schedule as the admin sees it. */

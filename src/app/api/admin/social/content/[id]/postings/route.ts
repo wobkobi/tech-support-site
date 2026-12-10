@@ -2,12 +2,12 @@
 // A content item's postings: list them, or make one that goes out now or at a set time.
 // Quiet hours don't apply: a post wakes nobody.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { IS_CONTENT } from "@/features/social/lib/filters";
 import { toPostRow } from "@/features/social/lib/post-row";
 import { createPosting } from "@/features/social/lib/postings.server";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 

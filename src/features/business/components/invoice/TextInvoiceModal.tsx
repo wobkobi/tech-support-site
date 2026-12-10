@@ -1,5 +1,5 @@
 "use client";
-// src/app/admin/(shell)/business/invoices/[id]/TextInvoiceModal.tsx
+// src/features/business/components/invoice/TextInvoiceModal.tsx
 // Text an invoice or quote from the operator's own phone: the server writes the message
 // (with the customer link), Messages or the clipboard carries it, and Mark as sent records
 // it like an emailed send. There's no SMS provider, so the site never sends it itself.

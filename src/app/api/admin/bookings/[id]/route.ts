@@ -25,7 +25,6 @@ import {
   type MovedBookingPromo,
 } from "@/features/business/lib/promo-redemption";
 import { bookingPromoColumns, describeRecurringWindow } from "@/features/business/lib/promo-rules";
-import { lookupDriveRoundTrip } from "@/features/business/lib/travel-distance";
 import {
   fetchAllCalendarEvents,
   patchBookingEvent,
@@ -38,8 +37,8 @@ import {
   sendCustomerBookingCancellation,
   sendCustomerBookingConfirmation,
   sendOwnerBookingNotification,
-} from "@/features/reviews/lib/email-booking";
-import { cancelHeldBookingEmails, outreachHoldUntil } from "@/features/reviews/lib/email-core";
+} from "@/features/email/lib/email-booking";
+import { cancelHeldBookingEmails, outreachHoldUntil } from "@/features/email/lib/email-core";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
 import { formatDateTimeShort } from "@/shared/lib/date-format";
@@ -51,6 +50,7 @@ import { toE164NZ } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";
 import { getSettings } from "@/shared/lib/settings/get-settings";
 import { nzDateKey } from "@/shared/lib/timezone-utils";
+import { lookupDriveRoundTrip } from "@/shared/lib/travel-distance.server";
 import { Prisma } from "@prisma/client";
 import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";

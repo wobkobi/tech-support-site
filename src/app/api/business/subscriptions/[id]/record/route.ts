@@ -3,9 +3,9 @@
 // Sheet-append failures are non-fatal (sheetSyncWarning); an already-claimed period returns 409.
 
 import { recordSubscriptionPayment } from "@/features/business/lib/subscription-recording";
-import { parseAmount, parseDate } from "@/features/business/lib/validation";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseAmount, parseDate } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 

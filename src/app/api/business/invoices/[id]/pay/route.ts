@@ -16,9 +16,9 @@ import {
   resolveSheetIdForDate,
   updateRowBySyncId,
 } from "@/features/business/lib/sheets-sync";
-import { parseObjectId } from "@/features/business/lib/validation";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { getSettings } from "@/shared/lib/settings/get-settings";
 import type { IncomeEntry } from "@prisma/client";

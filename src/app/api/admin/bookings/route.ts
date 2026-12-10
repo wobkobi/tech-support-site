@@ -6,7 +6,6 @@ import {
   BOOKING_FIELD_LIMITS,
   combineUnitAndAddress,
   splitUnitFromAddress,
-  validateEmail,
   type JobDuration,
 } from "@/features/booking/lib/booking";
 import {
@@ -22,7 +21,7 @@ import {
 import { removeBookingEvent } from "@/features/calendar/lib/pending-calendar-deletes";
 import { findOrCreateContactByEmail } from "@/features/contacts/lib/find-or-create";
 import { syncContactToGoogle } from "@/features/contacts/lib/google-contacts";
-import { sendCustomerBookingConfirmation } from "@/features/reviews/lib/email-booking";
+import { sendCustomerBookingConfirmation } from "@/features/email/lib/email-booking";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
 import { resolveAddress } from "@/shared/lib/normalise-address";
@@ -31,6 +30,7 @@ import { normaliseName } from "@/shared/lib/normalise-name";
 import { validatePhone } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";
 import { getSettings } from "@/shared/lib/settings/get-settings";
+import { validateEmail } from "@/shared/lib/validate-email";
 import { Prisma } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { revalidateTag } from "next/cache";

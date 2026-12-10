@@ -4,9 +4,9 @@
 
 import { fileTaxYear, unfileTaxYear } from "@/features/business/lib/tax/filing.server";
 import { resolveFinancialYear } from "@/features/business/lib/tax/view.server";
-import { parseAmount } from "@/features/business/lib/validation";
 import { errorResponse, isUniqueConflict, noStore } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseAmount } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import type { TaxYear } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";

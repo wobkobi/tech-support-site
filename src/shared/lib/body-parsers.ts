@@ -1,5 +1,5 @@
-// src/features/business/lib/validation.ts
-// Shared input parsers for business write routes; reject bad values before they reach Prisma.
+// src/shared/lib/body-parsers.ts
+// Request-body parsers for API write routes; reject bad values before they reach Prisma.
 
 const MAX_AMOUNT = 1_000_000_000;
 

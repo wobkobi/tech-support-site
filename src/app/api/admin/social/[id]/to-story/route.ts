@@ -2,13 +2,13 @@
 // Make a story from this: a new draft story from a post, with the tall picture the browser drew
 // from the post's design or padded from its photo. Facebook and Instagram on, Google off.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { formatTakes } from "@/features/social/lib/media";
 import { toPostRow } from "@/features/social/lib/post-row";
 import { defaultTargets } from "@/features/social/lib/targets";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
 import { isBlobImageUrl } from "@/shared/lib/blob-image";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 

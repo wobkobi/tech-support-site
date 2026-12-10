@@ -39,8 +39,6 @@ import {
   judgeMovedBookingPromo,
 } from "@/features/business/lib/promo-redemption";
 import { bookingPromoColumns, describeRecurringWindow } from "@/features/business/lib/promo-rules";
-import { lookupDriveRoundTrip } from "@/features/business/lib/travel-distance";
-import { parseString } from "@/features/business/lib/validation";
 import {
   createBookingEvent,
   isEventGone,
@@ -50,13 +48,14 @@ import {
 import { removeBookingEvent } from "@/features/calendar/lib/pending-calendar-deletes";
 import { findOrCreateContactByEmail } from "@/features/contacts/lib/find-or-create";
 import { syncContactToGoogle } from "@/features/contacts/lib/google-contacts";
-import { sendOwnerPush } from "@/features/notifications/lib/push";
 import {
   sendCustomerBookingConfirmation,
   sendOwnerBookingNotification,
-} from "@/features/reviews/lib/email-booking";
-import { cancelHeldBookingEmails, outreachHoldUntil } from "@/features/reviews/lib/email-core";
+} from "@/features/email/lib/email-booking";
+import { cancelHeldBookingEmails, outreachHoldUntil } from "@/features/email/lib/email-core";
+import { sendOwnerPush } from "@/features/notifications/lib/push";
 import { errorResponse } from "@/shared/lib/api-response";
+import { parseString } from "@/shared/lib/body-parsers";
 import { formatDateTimeShort } from "@/shared/lib/date-format";
 import { normaliseAddress } from "@/shared/lib/normalise-address";
 import { normaliseName } from "@/shared/lib/normalise-name";
@@ -65,6 +64,7 @@ import { prisma } from "@/shared/lib/prisma";
 import { rateLimitOrReject } from "@/shared/lib/rate-limit";
 import { getSettings } from "@/shared/lib/settings/get-settings";
 import { dateKeyParts, nzDateKey, nzWallClockUtc } from "@/shared/lib/timezone-utils";
+import { lookupDriveRoundTrip } from "@/shared/lib/travel-distance.server";
 import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 

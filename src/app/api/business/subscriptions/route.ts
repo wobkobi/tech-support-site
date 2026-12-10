@@ -6,9 +6,9 @@ import { VALID_FREQUENCIES } from "@/features/business/lib/constants";
 import { GST_RATE } from "@/features/business/lib/pricing-policy";
 import { expenseGstRateOn } from "@/features/business/lib/tax/gst-basis";
 import { loadGstStatus } from "@/features/business/lib/tax/load";
-import { parseAmount, parseDate, parseRate } from "@/features/business/lib/validation";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseAmount, parseDate, parseRate } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 

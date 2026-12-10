@@ -3,7 +3,7 @@
 
 import { describePromoTerms, normalisePromoCode } from "@/features/business/lib/promo-rules";
 import { resolvePromo } from "@/features/business/lib/promos.server";
-import { parseDate, parseString } from "@/features/business/lib/validation";
+import { parseDate, parseString } from "@/shared/lib/body-parsers";
 import { rateLimitOrReject } from "@/shared/lib/rate-limit";
 import { NextRequest, NextResponse } from "next/server";
 

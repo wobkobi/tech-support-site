@@ -2,7 +2,6 @@
 // One inbox message: set its thread's read and archive marks, or delete it on the app (on
 // Google, only our reply to a review).
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import {
   actionErrorResponse,
   deleteMessage,
@@ -10,6 +9,7 @@ import {
 } from "@/features/social/lib/inbox/actions.server";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { NextRequest, NextResponse } from "next/server";
 
 /** Route context. */

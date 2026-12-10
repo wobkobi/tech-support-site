@@ -55,9 +55,9 @@ import {
 import { applyTravelBlocks } from "@/features/booking/lib/booking-travel";
 import { PromoCodeField } from "@/features/business/components/PromoCodeField";
 import { normalisePromoCode } from "@/features/business/lib/promo-rules";
-import { parseObjectId } from "@/features/business/lib/validation";
 import { Notice } from "@/shared/components/Notice";
 import { PhoneLink } from "@/shared/components/PhoneLink";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { suggestEmailCorrection } from "@/shared/lib/email-typo-suggestion";
 import { normaliseEmail } from "@/shared/lib/normalise-email";
 import type { EstimatorRange } from "@/shared/lib/settings/types";

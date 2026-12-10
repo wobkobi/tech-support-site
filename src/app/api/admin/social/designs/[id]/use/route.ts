@@ -2,7 +2,6 @@
 // Hands a design's pictures to a social post (4:5 for Facebook and Instagram, 4:3 for
 // Google), updating its linked draft or starting a new one.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { placeholderProblem, usesPromo } from "@/features/social-design/lib/bound";
 import { docHash, parseDesignDoc } from "@/features/social-design/lib/doc";
 import { loadBoundState } from "@/features/social-design/lib/load-bound.server";
@@ -17,6 +16,7 @@ import { syncPostings, type PostingProblem } from "@/features/social/lib/posting
 import { defaultTargets } from "@/features/social/lib/targets";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import type { DesignRender } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";

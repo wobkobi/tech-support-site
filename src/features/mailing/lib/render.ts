@@ -2,6 +2,15 @@
 // Renders a mailing-list email to recipient HTML and text. Backs the preview, test send
 // and real send so all three match; pure, with DB data arriving in the context.
 
+import {
+  EMAIL_BUTTON_BG,
+  EMAIL_COLUMN_PX,
+  EMAIL_LINK_COLOUR,
+  escapeHtml,
+  htmlToText,
+  linkifyEscaped,
+  renderNotificationEmail,
+} from "@/features/email/lib/email-core";
 import type { CampaignAudience } from "@/features/mailing/lib/audience";
 import { type Block, parseBlocks } from "@/features/mailing/lib/blocks";
 import {
@@ -16,15 +25,6 @@ import {
   PICTURE_PLACEHOLDER_RE,
 } from "@/features/mailing/lib/body-syntax";
 import { greetableName, MERGE_TAG, splitName } from "@/features/mailing/lib/broadcast";
-import {
-  EMAIL_BUTTON_BG,
-  EMAIL_COLUMN_PX,
-  EMAIL_LINK_COLOUR,
-  escapeHtml,
-  htmlToText,
-  linkifyEscaped,
-  renderNotificationEmail,
-} from "@/features/reviews/lib/email-core";
 import { isBlobImageUrl } from "@/shared/lib/blob-image";
 import {
   FACEBOOK_PAGE_URL,

@@ -3,12 +3,12 @@
 // and Instagram messages, read by the sync. `?tab=archive`, `?filter=`, `?app=`, `?show=` and
 // `?q=` pick the list, and `?open=` the thread.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { InboxView } from "@/features/social/components/InboxView";
 import { loadInbox } from "@/features/social/lib/inbox/inbox-data.server";
 import { readInboxQuery } from "@/features/social/lib/inbox/map";
 import { aiConfigured } from "@/shared/lib/ai/json-completion";
 import { requireAdminAuth } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import type { Metadata } from "next";
 import type React from "react";

@@ -4,12 +4,6 @@
 
 import "server-only";
 
-import { splitName } from "@/features/mailing/lib/broadcast";
-import { contactMailingState, markResubscribeAsked } from "@/features/mailing/lib/opt-out.server";
-import {
-  signUnsubscribeToken,
-  unsubscribeSecret,
-} from "@/features/mailing/lib/unsubscribe-token.server";
 import {
   brandName,
   buildEmailSignature,
@@ -19,7 +13,13 @@ import {
   missingEmailEnv,
   renderNotificationEmail,
   sendOutreach,
-} from "@/features/reviews/lib/email-core";
+} from "@/features/email/lib/email-core";
+import { splitName } from "@/features/mailing/lib/broadcast";
+import { contactMailingState, markResubscribeAsked } from "@/features/mailing/lib/opt-out.server";
+import {
+  signUnsubscribeToken,
+  unsubscribeSecret,
+} from "@/features/mailing/lib/unsubscribe-token.server";
 import { getIdentity } from "@/shared/lib/business-identity.server";
 import { prisma } from "@/shared/lib/prisma";
 import { getSiteUrl } from "@/shared/lib/site-url";

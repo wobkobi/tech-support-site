@@ -2,9 +2,9 @@
 // Sends due review asks and stamps each decision, for the daily cron and "Send now". Each
 // send claims its invoice first ("sending"); a claim left by a dead run becomes "failed".
 
-import { ensureContactReviewToken } from "@/features/business/lib/contact-review-token";
 import { invoiceRecipient } from "@/features/business/lib/invoice-recipient";
 import { attachEmailIfMissing } from "@/features/contacts/lib/find-or-create";
+import { ensureContactReviewToken } from "@/features/reviews/lib/contact-review-token.server";
 import { sendReviewAsk } from "@/features/reviews/lib/email-review-ask";
 import { isRemoteInvoiceJob } from "@/features/reviews/lib/review-ask-job-type.server";
 import {

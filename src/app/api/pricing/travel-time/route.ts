@@ -2,13 +2,13 @@
 // Public travel-time endpoint: both drive legs, traffic-aware. Each request costs two
 // Distance Matrix elements; the 5/min rate limit keeps that within quota.
 
-import {
-  lookupDriveRoundTrip,
-  representativeDepartureTime,
-} from "@/features/business/lib/travel-distance";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { rateLimitOrReject } from "@/shared/lib/rate-limit";
 import { getSettings } from "@/shared/lib/settings/get-settings";
+import {
+  lookupDriveRoundTrip,
+  representativeDepartureTime,
+} from "@/shared/lib/travel-distance.server";
 import { NextRequest, NextResponse } from "next/server";
 
 /**

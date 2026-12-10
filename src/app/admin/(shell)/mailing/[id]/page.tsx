@@ -3,7 +3,6 @@
 // linked social post. `?draft=post` (from Email this too) opens Draft with AI on the post's words.
 
 import { insertDetailsOf } from "@/features/admin/lib/insertables";
-import { parseObjectId } from "@/features/business/lib/validation";
 import {
   CampaignEditor,
   type LinkedPost,
@@ -17,6 +16,7 @@ import { BLANK_TEMPLATE, type Template } from "@/features/mailing/lib/templates"
 import { postBrief } from "@/features/social/lib/to-email";
 import { aiConfigured } from "@/shared/lib/ai/json-completion";
 import { requireAdminAuth } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { canUploadImages } from "@/shared/lib/image-upload";
 import { prisma } from "@/shared/lib/prisma";
 import { quietHoursOf } from "@/shared/lib/quiet-hours";

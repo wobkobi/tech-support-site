@@ -10,7 +10,7 @@ import {
   resolveSheetIdForDate,
   updateRowBySyncId,
 } from "@/features/business/lib/sheets-sync";
-import { parseAmount } from "@/features/business/lib/validation";
+import { parseAmount } from "@/shared/lib/body-parsers";
 import { roundCents } from "@/shared/lib/money";
 import { prisma } from "@/shared/lib/prisma";
 import type { Prisma } from "@prisma/client";

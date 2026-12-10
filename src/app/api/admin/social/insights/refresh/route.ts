@@ -2,7 +2,6 @@
 // Refresh figures: reads one post's figures now, or runs the whole stats sync (account days
 // included) for Analytics. Either is turned away within 10 minutes of the last read.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import {
   loadInsightsState,
   REFRESH_EVERY_MS,
@@ -11,6 +10,7 @@ import {
 } from "@/features/social/lib/insights/sync.server";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { NextRequest, NextResponse } from "next/server";
 
 const BUSY = "Figures are being read already. Try again in a minute.";

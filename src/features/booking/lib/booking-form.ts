@@ -6,7 +6,6 @@ import {
   checkDescription,
   DESCRIPTION_NO_WORDS_MESSAGE,
   PHONE_INVALID_MESSAGE,
-  validateEmail,
   type BookableDay,
   type JobDuration,
   type StartMinute,
@@ -22,6 +21,7 @@ import {
 import { focusAndReveal } from "@/shared/lib/focus-and-reveal";
 import { isPlausibleName } from "@/shared/lib/normalise-name";
 import { validatePhone } from "@/shared/lib/normalise-phone";
+import { validateEmail } from "@/shared/lib/validate-email";
 
 /** localStorage key for the new-booking draft. Bumped when the shape changes. */
 export const DRAFT_KEY = "booking-draft-v2";

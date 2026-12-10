@@ -1,4 +1,4 @@
-// src/features/reviews/lib/email-core.ts
+// src/features/email/lib/email-core.ts
 // Shared Resend sending plus the escaping, layout and signature helpers. sendNow is for owner
 // mail and replies a customer is waiting on; sendOutreach is held past quiet hours.
 

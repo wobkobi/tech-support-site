@@ -1,4 +1,4 @@
-// src/features/business/lib/travel-distance.ts
+// src/shared/lib/travel-distance.server.ts
 // Round-trip drive distance and duration via Google Distance Matrix, each leg traffic-aware
 // at its own departure time. Never throws; returns a discriminated status.
 

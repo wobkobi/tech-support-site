@@ -14,9 +14,9 @@ import {
   releaseBookingRedemptions,
   settlePromoRedemption,
 } from "@/features/business/lib/promo-redemption";
-import { parseObjectId } from "@/features/business/lib/validation";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { getIdentity } from "@/shared/lib/business-identity.server";
 import { prisma } from "@/shared/lib/prisma";
 import { Prisma } from "@prisma/client";

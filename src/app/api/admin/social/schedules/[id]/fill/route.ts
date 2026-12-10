@@ -2,11 +2,11 @@
 // Line up posts now: fills one schedule's empty slots straight away instead of waiting for the
 // hourly fill. With redo, its lined-up postings are cleared first and picked again.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { fillQueues } from "@/features/social/lib/queue-fill.server";
 import { redoQueue } from "@/features/social/lib/queues.server";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { getSettings } from "@/shared/lib/settings/get-settings";
 import { NextRequest, NextResponse } from "next/server";

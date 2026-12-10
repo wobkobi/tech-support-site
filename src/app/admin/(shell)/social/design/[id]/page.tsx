@@ -4,7 +4,6 @@
 // out opens locked instead, offering a copy to edit.
 
 import { PageHeader } from "@/features/admin/components/ui/PageHeader";
-import { parseObjectId } from "@/features/business/lib/validation";
 import { DesignEditorLoader } from "@/features/social-design/components/DesignEditorLoader";
 import { GoneOutDesign } from "@/features/social-design/components/GoneOutDesign";
 import { toDesignRow } from "@/features/social-design/lib/design-row";
@@ -14,6 +13,7 @@ import { loadBoundValues } from "@/features/social-design/lib/load-bound.server"
 import { reviewBrief } from "@/features/social/lib/inbox/map";
 import { aiConfigured } from "@/shared/lib/ai/json-completion";
 import { requireAdminAuth } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { canUploadImages } from "@/shared/lib/image-upload";
 import { prisma } from "@/shared/lib/prisma";
 import { getSiteUrl } from "@/shared/lib/site-url";

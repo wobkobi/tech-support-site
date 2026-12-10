@@ -2,7 +2,6 @@
 // Admin single invoice. PATCH handles a contactId backfill or a content edit (VOIDED is
 // terminal; payment and voiding go through /pay and /void); DELETE removes DRAFTs only.
 
-import { validateEmail } from "@/features/booking/lib/booking";
 import {
   calcInvoiceTotals,
   isValidLineItem,
@@ -19,20 +18,16 @@ import {
   releaseInvoiceRedemptions,
   settlePromoRedemption,
 } from "@/features/business/lib/promo-redemption";
-import {
-  parseAmount,
-  parseDate,
-  parseObjectId,
-  parseString,
-} from "@/features/business/lib/validation";
 import type { LineItem } from "@/features/business/types/business";
 import { attachEmailIfMissing, rememberBilledEmail } from "@/features/contacts/lib/find-or-create";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseAmount, parseDate, parseObjectId, parseString } from "@/shared/lib/body-parsers";
 import { normaliseEmail } from "@/shared/lib/normalise-email";
 import { normaliseName } from "@/shared/lib/normalise-name";
 import { validatePhone } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";
+import { validateEmail } from "@/shared/lib/validate-email";
 import { NextRequest, NextResponse } from "next/server";
 
 /**

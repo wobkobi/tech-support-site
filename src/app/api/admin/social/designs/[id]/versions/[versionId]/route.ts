@@ -2,10 +2,10 @@
 // One saved copy of a design. The editor restores it as an ordinary edit (undoable,
 // then autosaved), so there is no restore route.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { parseDesignDoc } from "@/features/social-design/lib/doc";
 import { errorResponse, noStore, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 

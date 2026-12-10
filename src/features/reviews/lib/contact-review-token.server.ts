@@ -1,4 +1,4 @@
-// src/features/business/lib/contact-review-token.ts
+// src/features/reviews/lib/contact-review-token.server.ts
 // Per-contact review token for review-ask links, and the invoice > contact lookup.
 
 import { contactEmailMatch } from "@/features/contacts/lib/find-or-create";

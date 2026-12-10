@@ -3,9 +3,9 @@
 // drive) comes off the list and stays off across reloads, until it's put back.
 
 import { setNotATrip } from "@/features/business/lib/trips.server";
-import { parseObjectId } from "@/features/business/lib/validation";
 import { errorResponse, noStore, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { NextRequest, NextResponse } from "next/server";
 
 /**

@@ -8,12 +8,12 @@ import {
   bookingJob,
   calendarOnlyJobs,
   extendChoices,
-  isHomeLocation,
   mergeJobs,
   runningJob,
   type JobBooking,
   type JobCalendarEvent,
 } from "@/features/admin/lib/dashboard-jobs";
+import { isHomeLocation } from "@/shared/lib/address-match";
 import { expectEqual, finish } from "./lib/harness.js";
 
 const BOOKING_CAL = "booking@group.calendar.google.com";

@@ -2,7 +2,7 @@
 // Find-my-booking: emails change/cancel links for upcoming appointments. The response
 // is identical whether or not the address matched, so it can't enumerate bookers.
 
-import { sendBookingManageLinksEmail } from "@/features/reviews/lib/email-booking";
+import { sendBookingManageLinksEmail } from "@/features/email/lib/email-booking";
 import { errorResponse } from "@/shared/lib/api-response";
 import { normaliseEmail } from "@/shared/lib/normalise-email";
 import { prisma } from "@/shared/lib/prisma";

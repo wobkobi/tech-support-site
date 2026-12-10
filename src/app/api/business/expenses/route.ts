@@ -3,9 +3,9 @@
 // sent, the entry date's rate applies (0 while not GST registered).
 
 import { recordExpense } from "@/features/business/lib/expense-recording";
-import { parseAmount, parseDate, parseRate } from "@/features/business/lib/validation";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseAmount, parseDate, parseRate } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 

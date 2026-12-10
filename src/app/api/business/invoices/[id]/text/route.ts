@@ -5,10 +5,10 @@
 
 import { toInvoiceEmailPayload } from "@/features/business/lib/invoice-email-request";
 import { isInvoiceOverdue } from "@/features/business/lib/invoice-status";
-import { parseObjectId } from "@/features/business/lib/validation";
-import { buildInvoiceText } from "@/features/reviews/lib/email-invoice";
+import { buildInvoiceText } from "@/features/email/lib/email-invoice";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { getIdentity } from "@/shared/lib/business-identity.server";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";

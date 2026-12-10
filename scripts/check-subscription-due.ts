@@ -4,7 +4,7 @@
 // Run with: npm test -- subscription-due
 
 import { advanceNextDue } from "@/features/business/lib/invoice-maths";
-import { parseAmount } from "@/features/business/lib/validation";
+import { parseAmount } from "@/shared/lib/body-parsers";
 import { expectEqual, finish } from "./lib/harness.js";
 
 /**

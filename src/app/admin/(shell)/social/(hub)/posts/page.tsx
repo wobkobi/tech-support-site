@@ -2,7 +2,6 @@
 // Admin social posts page: new post, composer (`?post=<id>`) and history. Seeds presets on first
 // visit. Content items have their own tab; their postings show here as ordinary posts.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { SocialView } from "@/features/social/components/SocialView";
 import { IS_CONTENT, NOT_CONTENT } from "@/features/social/lib/filters";
 import { SOCIAL_CONTENT_PATH } from "@/features/social/lib/links";
@@ -11,6 +10,7 @@ import { toPostRow } from "@/features/social/lib/post-row";
 import { ensureStarterPostPresets } from "@/features/social/lib/presets.server";
 import { listTags } from "@/features/social/lib/tags.server";
 import { requireAdminAuth } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";

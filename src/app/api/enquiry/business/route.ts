@@ -3,18 +3,18 @@
 // the enquirer (no DB).
 // Outside /api/business/*, which is admin-guarded.
 
-import { validateEmail } from "@/features/booking/lib/booking";
 import {
   sendBusinessEnquiryAck,
   sendBusinessEnquiryNotification,
   type BusinessEnquiryData,
-} from "@/features/reviews/lib/email-enquiry";
+} from "@/features/email/lib/email-enquiry";
 import { errorResponse } from "@/shared/lib/api-response";
 import { getIdentity } from "@/shared/lib/business-identity.server";
 import { checkEmailDomain } from "@/shared/lib/email-domain.server";
 import { normaliseEmail } from "@/shared/lib/normalise-email";
 import { validatePhone } from "@/shared/lib/normalise-phone";
 import { rateLimitOrReject } from "@/shared/lib/rate-limit";
+import { validateEmail } from "@/shared/lib/validate-email";
 import { NextRequest, NextResponse } from "next/server";
 
 /** Optional select values accepted from the form; anything else is dropped. */

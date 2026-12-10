@@ -3,7 +3,6 @@
 // swaps two), or cancels back to a draft (a failed post that never went up, too). Quiet hours
 // don't apply. Cancelling or moving a schedule's posting leaves its slot empty.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { movePost, swapPosts, type MoveResult } from "@/features/social/lib/calendar-moves.server";
 import { NOT_CONTENT } from "@/features/social/lib/filters";
 import { scheduleProblems } from "@/features/social/lib/publish.server";
@@ -11,6 +10,7 @@ import { skipQueueSlot } from "@/features/social/lib/queue-fill.server";
 import { freshRun, neverWentUp } from "@/features/social/lib/targets";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 

@@ -17,9 +17,9 @@ import { chosenSurcharge, dateSurcharge } from "@/features/business/lib/pricing-
 import { getPolicy, lookupPublicHoliday } from "@/features/business/lib/pricing-policy.server";
 import { lockedInPromo } from "@/features/business/lib/promos.server";
 import { isSurchargeLine } from "@/features/business/lib/surcharge-line";
-import { parseObjectId } from "@/features/business/lib/validation";
 import type { RateConfig } from "@/features/business/types/business";
 import { requireAdminAuth } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { getIdentity } from "@/shared/lib/business-identity.server";
 import { displayNZPhone } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";

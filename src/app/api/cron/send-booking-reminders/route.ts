@@ -11,8 +11,8 @@ import {
 } from "@/features/booking/lib/booking";
 import { reminderGapCleared, reminderWindow } from "@/features/booking/lib/booking-reminder";
 import { getPolicy } from "@/features/business/lib/pricing-policy.server";
-import { sendBookingReminderEmail } from "@/features/reviews/lib/email-booking";
-import { outreachHoldUntil } from "@/features/reviews/lib/email-core";
+import { sendBookingReminderEmail } from "@/features/email/lib/email-booking";
+import { outreachHoldUntil } from "@/features/email/lib/email-core";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isCronAuthorised } from "@/shared/lib/auth";
 import { prisma } from "@/shared/lib/prisma";

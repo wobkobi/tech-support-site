@@ -8,7 +8,7 @@ import { generateInvoicePdf, serialiseInvoice } from "@/features/business/lib/in
 import {
   sendInvoiceReminderEmail,
   sendPaymentApologyEmail,
-} from "@/features/reviews/lib/email-invoice";
+} from "@/features/email/lib/email-invoice";
 import { prisma } from "@/shared/lib/prisma";
 import type { Invoice as PrismaInvoice } from "@prisma/client";
 

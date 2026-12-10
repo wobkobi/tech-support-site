@@ -11,9 +11,9 @@ import {
   summariseForBanner,
 } from "@/features/business/lib/promo-rules";
 import { findAdvertisablePromo, getActivePromo } from "@/features/business/lib/promos.server";
+import { brandName, buildEmailSignature } from "@/features/email/lib/email-core";
 import type { PromoWording } from "@/features/mailing/lib/render";
 import { unsubscribeSecret } from "@/features/mailing/lib/unsubscribe-token.server";
-import { brandName, buildEmailSignature } from "@/features/reviews/lib/email-core";
 import { getIdentity } from "@/shared/lib/business-identity.server";
 import { getSiteUrl } from "@/shared/lib/site-url";
 

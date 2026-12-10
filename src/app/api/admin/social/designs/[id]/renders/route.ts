@@ -1,7 +1,6 @@
 // src/app/api/admin/social/designs/[id]/renders/route.ts
 // Stores one size's exported picture, sent one size at a time and kept exactly as drawn.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { placeholderProblem } from "@/features/social-design/lib/bound";
 import { parseDesignDoc } from "@/features/social-design/lib/doc";
 import { FORMATS, isFormatKey } from "@/features/social-design/lib/formats";
@@ -14,6 +13,7 @@ import {
 import { RENDER_PREFIX } from "@/features/social-design/lib/pictures";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { canUploadImages } from "@/shared/lib/image-upload";
 import { jpegSize } from "@/shared/lib/jpeg-size";
 import { prisma } from "@/shared/lib/prisma";

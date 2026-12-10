@@ -2,11 +2,11 @@
 // Operator-side unsubscribe for someone who asks by phone or reply, and the email asking
 // someone who wants back on to confirm it.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { optOutContact } from "@/features/mailing/lib/opt-out.server";
 import { askToResubscribe } from "@/features/mailing/lib/resubscribe-ask.server";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { NextRequest, NextResponse } from "next/server";
 
 /**
