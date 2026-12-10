@@ -24,14 +24,13 @@ import {
 import {
   describePromoOffer,
   describeRecurringWindow,
-  getActivePromo,
-  hasActivePromoCode,
   promoDisplayRate,
   promoForRateCard,
   promoLastDay,
   promoTravelFactor,
   summariseForBanner,
-} from "@/features/business/lib/promos";
+} from "@/features/business/lib/promo-rules";
+import { getActivePromo, hasActivePromoCode } from "@/features/business/lib/promos.server";
 import { ClosingCta } from "@/shared/components/ClosingCta";
 import { Disclosure } from "@/shared/components/Disclosure";
 import { Notice } from "@/shared/components/Notice";

@@ -3,12 +3,12 @@
 // expiry, and a read against each Google API. Cached under the connection check's tag, so Check
 // again refreshes both.
 
+import { PLATFORMS } from "@/features/social/lib/adapters.server";
 import { CONNECTIONS_TAG } from "@/features/social/lib/connections.server";
-import { probeGoogle } from "@/features/social/lib/google-business";
+import { probeGoogle } from "@/features/social/lib/google-business.server";
 import { inspectToken } from "@/features/social/lib/meta-token.server";
 import type { MetaTokenInfo, Permissions } from "@/features/social/lib/permissions";
-import { PLATFORMS } from "@/features/social/lib/platforms";
-import { SOCIAL_PLATFORMS, type SocialPlatformKey } from "@/features/social/lib/validate";
+import { SOCIAL_PLATFORMS, type SocialPlatformKey } from "@/features/social/lib/platforms";
 import { revalidateTag, unstable_cache } from "next/cache";
 
 /**

@@ -88,7 +88,7 @@ import {
   surchargeOption,
   type CancellationPolicy,
 } from "@/features/business/lib/pricing-policy";
-import type { ActivePromo } from "@/features/business/lib/promos";
+import type { ActivePromo } from "@/features/business/lib/promo-rules";
 import { isHourlyTask } from "@/features/business/lib/task-timing";
 import type {
   EventPrefill,

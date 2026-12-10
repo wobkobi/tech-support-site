@@ -6,7 +6,7 @@ import { StatusPill } from "@/features/admin/components/ui/StatusPill";
 import { AppIcons } from "@/features/social/components/AppIcons";
 import type { InboxThreadRow } from "@/features/social/lib/inbox/inbox-data.server";
 import { dmAppLabel, listWhen } from "@/features/social/lib/inbox/map";
-import { PLATFORM_LABEL } from "@/features/social/lib/validate";
+import { PLATFORM_LABEL } from "@/features/social/lib/platforms";
 import { cn } from "@/shared/lib/cn";
 import Link from "next/link";
 import type React from "react";

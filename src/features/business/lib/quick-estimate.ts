@@ -15,7 +15,7 @@ import {
   promoForAppointment,
   promoForSpend,
   type ActivePromo,
-} from "@/features/business/lib/promos";
+} from "@/features/business/lib/promo-rules";
 import type { PublicRate } from "@/features/business/types/pricing";
 import type { EstimateConfidence, EstimatorRange } from "@/shared/lib/settings/types";
 

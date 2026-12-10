@@ -1,8 +1,10 @@
-// src/features/social-design/lib/load-bound.ts
+// src/features/social-design/lib/load-bound.server.ts
 // Server-side loader for bound layers' live values, read the same way the social composer reads them.
 
-import { getActivePromo } from "@/features/business/lib/promos";
-import { promoWording } from "@/features/mailing/lib/context";
+import "server-only";
+
+import { getActivePromo } from "@/features/business/lib/promos.server";
+import { promoWording } from "@/features/mailing/lib/context.server";
 import type { BoundValues } from "@/features/social-design/lib/doc";
 import { getSettings } from "@/shared/lib/settings/get-settings";
 

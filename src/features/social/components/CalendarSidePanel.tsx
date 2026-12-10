@@ -15,7 +15,7 @@ import type { CalendarDrag } from "@/features/social/components/calendar-drag";
 import type { CalendarItem, RangeStats } from "@/features/social/lib/calendar";
 import { foldText } from "@/features/social/lib/library";
 import { SOCIAL_CONTENT_PATH } from "@/features/social/lib/links";
-import { PLATFORM_LABEL, SOCIAL_PLATFORMS } from "@/features/social/lib/validate";
+import { PLATFORM_LABEL, SOCIAL_PLATFORMS } from "@/features/social/lib/platforms";
 import { cn } from "@/shared/lib/cn";
 import { useDraggable } from "@dnd-kit/core";
 import Link from "next/link";

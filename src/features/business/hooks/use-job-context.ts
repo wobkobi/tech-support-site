@@ -4,7 +4,7 @@
 // then, via /api/business/job-context.
 
 import type { DateSurcharge } from "@/features/business/lib/pricing-policy";
-import type { ActivePromo } from "@/features/business/lib/promos";
+import type { ActivePromo } from "@/features/business/lib/promo-rules";
 import { useEffect, useState } from "react";
 
 /** Inputs the job-context lookup is keyed on. */

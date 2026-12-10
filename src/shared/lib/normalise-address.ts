@@ -2,6 +2,8 @@
 // Server-side address canonicalisation via Google Geocoding, for paths that bypass Places
 // autocomplete. Normalised at write time to keep API usage near zero.
 
+import "server-only";
+
 /** Result types precise enough to overwrite a stored address with. */
 const PRECISE_TYPES = new Set(["street_address", "premise", "subpremise"]);
 const PRECISE_LOCATION_TYPES = new Set(["ROOFTOP", "RANGE_INTERPOLATED"]);

@@ -4,7 +4,7 @@
 // from its platforms first. Pictures and videos either one leaves unused are deleted from Blob.
 
 import { parseObjectId } from "@/features/business/lib/validation";
-import { deleteUnusedMedia } from "@/features/social-design/lib/picture-store";
+import { deleteUnusedMedia } from "@/features/social-design/lib/picture-store.server";
 import { MEDIA_SELECT, canTakeDown, formatOf, mediaUrlsOf } from "@/features/social/lib/media";
 import {
   hasContentFields,
@@ -12,14 +12,14 @@ import {
   parseContentPatch,
   parsePostPatch,
 } from "@/features/social/lib/parse";
+import { PLATFORM_LABEL } from "@/features/social/lib/platforms";
 import { writePostMeta } from "@/features/social/lib/post-meta.server";
 import { toPostRow } from "@/features/social/lib/post-row";
 import { deleteLinedUpPostings, syncPostings } from "@/features/social/lib/postings.server";
-import { takeDownPost } from "@/features/social/lib/publish";
+import { takeDownPost } from "@/features/social/lib/publish.server";
 import { dropFromQueues, skipQueueSlot } from "@/features/social/lib/queue-fill.server";
 import { knownTagIds } from "@/features/social/lib/tags.server";
 import { takeDownDue } from "@/features/social/lib/targets";
-import { PLATFORM_LABEL } from "@/features/social/lib/validate";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
 import { prisma } from "@/shared/lib/prisma";

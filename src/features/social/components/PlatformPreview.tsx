@@ -5,7 +5,8 @@
 
 import type { GoogleFields } from "@/features/social/lib/adapter";
 import type { SocialFormatKey } from "@/features/social/lib/media";
-import { GOOGLE_CTA_LABEL, shownRatio } from "@/features/social/lib/validate";
+import { GOOGLE_CTA_LABEL } from "@/features/social/lib/platforms";
+import { shownRatio } from "@/features/social/lib/validate";
 import { cn } from "@/shared/lib/cn";
 import React, { useState } from "react";
 import {

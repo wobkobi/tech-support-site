@@ -2,7 +2,7 @@
 // Exported design pictures for the mail Picture block's "Use a design" picker, newest
 // first, with whether each still matches its design.
 
-import { loadEmailPictures } from "@/features/social-design/lib/email-pictures";
+import { loadEmailPictures } from "@/features/social-design/lib/email-pictures.server";
 import { errorResponse, noStore, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
 import { NextRequest, NextResponse } from "next/server";

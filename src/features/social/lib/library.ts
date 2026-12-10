@@ -3,8 +3,8 @@
 
 import type { ContentListRow } from "@/features/social/lib/content-row";
 import { coverOf } from "@/features/social/lib/cover";
+import type { SocialPlatformKey } from "@/features/social/lib/platforms";
 import { captionsOf } from "@/features/social/lib/postings-core";
-import type { SocialPlatformKey } from "@/features/social/lib/validate";
 import { addDaysToDateKey, nzDateKey } from "@/shared/lib/timezone-utils";
 
 export const LIBRARY_SORTS = ["newest", "oldest", "az", "most", "longest"] as const;

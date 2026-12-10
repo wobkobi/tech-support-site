@@ -14,9 +14,9 @@ import {
 import { draftRoom, fillDraft, POST_DRAFT_KINDS } from "@/features/social-design/lib/ai-draft";
 import { toDesignRow } from "@/features/social-design/lib/design-row";
 import { goneOut } from "@/features/social-design/lib/gone-out.server";
-import { loadBoundValues } from "@/features/social-design/lib/load-bound";
-import { snapshotBeforeSave } from "@/features/social-design/lib/versions";
-import { writeDesignWords } from "@/features/social-design/lib/write-words";
+import { loadBoundValues } from "@/features/social-design/lib/load-bound.server";
+import { snapshotBeforeSave } from "@/features/social-design/lib/versions.server";
+import { writeDesignWords } from "@/features/social-design/lib/write-words.server";
 import { emailPictureStarter } from "@/features/social-design/templates/starters";
 import { aiRateLimitResponse } from "@/shared/lib/ai-rate-limit";
 import { aiConfigured, isAiRateLimitError } from "@/shared/lib/ai/json-completion";

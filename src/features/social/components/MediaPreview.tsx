@@ -8,7 +8,7 @@ import {
   SYSTEM_FONT,
   type PreviewPost,
 } from "@/features/social/components/PlatformPreview";
-import type { SocialPlatformKey } from "@/features/social/lib/validate";
+import type { SocialPlatformKey } from "@/features/social/lib/platforms";
 import { cn } from "@/shared/lib/cn";
 import type React from "react";
 import { useState } from "react";

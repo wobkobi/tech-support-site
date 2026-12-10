@@ -1,6 +1,8 @@
-// src/features/mailing/lib/presets.ts
+// src/features/mailing/lib/presets.server.ts
 // Starter presets, seeded once when the Mailing page first opens, then ordinary records.
 // V2_PRESET_KEYS seed in their own step so deleted or edited first-set presets stay put.
+
+import "server-only";
 
 import {
   starterPresets,

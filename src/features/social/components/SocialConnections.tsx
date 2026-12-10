@@ -6,8 +6,8 @@ import { AdminButton } from "@/features/admin/components/ui/AdminButton";
 import { Card, CardHeader } from "@/features/admin/components/ui/Card";
 import { StatusPill } from "@/features/admin/components/ui/StatusPill";
 import { AppIcons } from "@/features/social/components/AppIcons";
+import { PLATFORM_LABEL, SOCIAL_PLATFORMS } from "@/features/social/lib/platforms";
 import type { Connection } from "@/features/social/lib/post-display";
-import { PLATFORM_LABEL, SOCIAL_PLATFORMS } from "@/features/social/lib/validate";
 import type React from "react";
 
 /** Anchor the set-up list's Connect step links to. */

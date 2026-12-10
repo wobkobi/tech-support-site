@@ -54,7 +54,7 @@ import {
 } from "@/features/booking/lib/booking-form";
 import { applyTravelBlocks } from "@/features/booking/lib/booking-travel";
 import { PromoCodeField } from "@/features/business/components/PromoCodeField";
-import { normalisePromoCode } from "@/features/business/lib/promos";
+import { normalisePromoCode } from "@/features/business/lib/promo-rules";
 import { parseObjectId } from "@/features/business/lib/validation";
 import { Notice } from "@/shared/components/Notice";
 import { PhoneLink } from "@/shared/components/PhoneLink";

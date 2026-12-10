@@ -1,8 +1,12 @@
 // src/features/business/lib/promo-redemption.ts
 // Promo redemption bookkeeping. Never throws: bookings and invoices must not depend on it.
 
-import { lockedInPromo, resolvePromo, type ActivePromo } from "@/features/business/lib/promos";
-import { refreshPromoCacheAtBoundary } from "@/features/business/lib/promos.server";
+import type { ActivePromo } from "@/features/business/lib/promo-rules";
+import {
+  lockedInPromo,
+  refreshPromoCacheAtBoundary,
+  resolvePromo,
+} from "@/features/business/lib/promos.server";
 import { prisma } from "@/shared/lib/prisma";
 
 /** Matches a redemption no invoice has settled; Mongo's null match misses an unset field. */

@@ -2,6 +2,8 @@
 // Shared Resend sending plus the escaping, layout and signature helpers. sendNow is for owner
 // mail and replies a customer is waiting on; sendOutreach is held past quiet hours.
 
+import "server-only";
+
 import { getIdentity } from "@/shared/lib/business-identity.server";
 import { prisma } from "@/shared/lib/prisma";
 import { nextSendTime } from "@/shared/lib/quiet-hours";

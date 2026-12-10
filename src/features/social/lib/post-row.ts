@@ -2,8 +2,9 @@
 // Plain-data social post shape for the server > client boundary and the social API.
 
 import { formatOf, type MediaItem, type SocialFormatKey } from "@/features/social/lib/media";
+import { type GooglePostCta, type GooglePostType } from "@/features/social/lib/platforms";
+import { dateKey } from "@/features/social/lib/post-text";
 import { neverWentUp } from "@/features/social/lib/targets";
-import { dateKey, type GooglePostCta, type GooglePostType } from "@/features/social/lib/validate";
 import type { SocialMedia, SocialPost } from "@prisma/client";
 
 /** Post lifecycle, mirroring the SocialPostStatus enum. */

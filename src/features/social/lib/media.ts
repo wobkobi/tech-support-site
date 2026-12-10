@@ -3,7 +3,7 @@
 // pictures and videos, and when a run waiting on a platform's processing is due a check. Pure
 // and client-safe.
 
-import type { SocialPlatformKey } from "@/features/social/lib/validate";
+import type { SocialPlatformKey } from "@/features/social/lib/platforms";
 
 /** Kinds of post, mirroring the SocialFormat enum; a stored null is "feed". */
 export const SOCIAL_FORMATS = ["feed", "reel", "story", "cover"] as const;

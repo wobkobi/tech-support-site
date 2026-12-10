@@ -4,7 +4,7 @@
 
 import { AdminButton } from "@/features/admin/components/ui/AdminButton";
 import { postHref } from "@/features/social/lib/links";
-import type { PostingSource } from "@/features/social/lib/open-post";
+import type { PostingSource } from "@/features/social/lib/open-post-types";
 import type { SocialPostStatus } from "@/features/social/lib/post-row";
 import Link from "next/link";
 import type React from "react";

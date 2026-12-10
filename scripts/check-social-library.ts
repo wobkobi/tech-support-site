@@ -15,12 +15,13 @@ import {
   type LibrarySort,
 } from "@/features/social/lib/library";
 import type { SocialPostRow, SocialTargetRow } from "@/features/social/lib/post-row";
+import { hasPhoneNumber } from "@/features/social/lib/post-text";
 import {
   STARTER_CONTENT,
   planStarterImport,
   starterItemFields,
 } from "@/features/social/lib/starter-content";
-import { hasPhoneNumber, validatePost } from "@/features/social/lib/validate";
+import { validatePost } from "@/features/social/lib/validate";
 import { expect, expectEqual, finish } from "./lib/harness.js";
 
 const LINKS = {

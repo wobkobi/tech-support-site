@@ -4,7 +4,7 @@
 // wrote them, and the Instagram posting quota. GET calls only; nothing is posted or changed.
 // Run with: npm run probe:meta
 
-import { graph, GraphError, metaConfig } from "@/features/social/lib/meta-graph";
+import { graph, GraphError, metaConfig } from "@/features/social/lib/meta-graph.server";
 import { tokenInfoOf, type DebugTokenData } from "@/features/social/lib/permissions";
 
 type Outcome = "ok" | "fail" | "skip";

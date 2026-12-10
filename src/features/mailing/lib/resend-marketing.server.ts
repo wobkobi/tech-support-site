@@ -1,7 +1,9 @@
-// src/features/mailing/lib/resend-marketing.ts
+// src/features/mailing/lib/resend-marketing.server.ts
 // Resend's Marketing side (contacts, segments, imports, broadcasts) on its own full-access
 // key. Broadcasts don't count toward the transactional daily limit that booking, invoice
 // and review emails share. Every call is paced and throws with Resend's own message.
+
+import "server-only";
 
 import { Resend } from "resend";
 

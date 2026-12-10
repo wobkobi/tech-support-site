@@ -1,10 +1,12 @@
-// src/features/social-design/lib/email-pictures.ts
+// src/features/social-design/lib/email-pictures.server.ts
 // Exported design pictures an email can use: what the mail Picture block's "Use a design" picker
 // offers, and what Draft with AI may reuse instead of making a new picture.
 
+import "server-only";
+
 import { docHash, parseDesignDoc } from "@/features/social-design/lib/doc";
 import { FORMATS, isFormatKey, type FormatKey } from "@/features/social-design/lib/formats";
-import { loadBoundValues } from "@/features/social-design/lib/load-bound";
+import { loadBoundValues } from "@/features/social-design/lib/load-bound.server";
 import { autoAltText } from "@/features/social-design/lib/pictures";
 import { prisma } from "@/shared/lib/prisma";
 

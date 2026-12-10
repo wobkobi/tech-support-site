@@ -13,7 +13,7 @@ import {
 } from "@/features/booking/lib/booking";
 import { withCustomerNotice } from "@/features/booking/lib/booking-travel.server";
 import { withDateSurcharges } from "@/features/business/lib/pricing-policy.server";
-import { hasActivePromoCode } from "@/features/business/lib/promos";
+import { hasActivePromoCode } from "@/features/business/lib/promos.server";
 import {
   CALENDAR_CACHE_STALE_MS,
   CALENDAR_CACHE_TTL_MS,

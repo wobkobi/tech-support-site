@@ -35,7 +35,7 @@ import {
   type InboxQuery,
 } from "@/features/social/lib/inbox/map";
 import { SOCIAL_OVERVIEW_PATH } from "@/features/social/lib/links";
-import { PLATFORM_LABEL, SOCIAL_PLATFORMS } from "@/features/social/lib/validate";
+import { PLATFORM_LABEL, SOCIAL_PLATFORMS } from "@/features/social/lib/platforms";
 import { Notice } from "@/shared/components/Notice";
 import { cn } from "@/shared/lib/cn";
 import Link from "next/link";

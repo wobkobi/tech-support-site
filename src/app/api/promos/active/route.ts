@@ -2,7 +2,7 @@
 // Public active-promo endpoint for the estimators. Resolved live (not cached) so a
 // capped promo stops pricing estimates.
 
-import { resolvePromo } from "@/features/business/lib/promos";
+import { resolvePromo } from "@/features/business/lib/promos.server";
 import { parseDate, parseString } from "@/features/business/lib/validation";
 import { rateLimitOrReject } from "@/shared/lib/rate-limit";
 import { NextRequest, NextResponse } from "next/server";

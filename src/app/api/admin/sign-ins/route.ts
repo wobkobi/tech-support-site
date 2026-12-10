@@ -4,7 +4,7 @@
 import {
   revokeAllOtherSessions,
   revokeSession,
-} from "@/features/admin/lib/session-revocation.server";
+} from "@/shared/lib/admin-auth/session-revocation.server";
 import {
   ADMIN_SESSION_COOKIE,
   ADMIN_SESSION_MAX_AGE_SECONDS,

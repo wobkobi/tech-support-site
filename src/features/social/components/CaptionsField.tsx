@@ -6,8 +6,8 @@
 import { AdminButton } from "@/features/admin/components/ui/AdminButton";
 import { adminChipClass } from "@/features/admin/components/ui/chip-classes";
 import { ConfirmDialog } from "@/features/admin/components/ui/ConfirmDialog";
+import { charCount } from "@/features/social/lib/post-text";
 import { MAX_CAPTIONS } from "@/features/social/lib/postings-core";
-import { charCount } from "@/features/social/lib/validate";
 import type React from "react";
 import { useState } from "react";
 import { FaArrowLeft, FaArrowRight, FaPlus, FaTrash } from "react-icons/fa6";

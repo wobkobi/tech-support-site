@@ -20,7 +20,6 @@ import {
   FALLBACK_BASE_RATE,
   surchargeOption,
 } from "@/features/business/lib/pricing-policy";
-import { validateDiscount, validateKind } from "@/features/business/lib/promo-validation";
 import {
   applyPromoToHourlyRate,
   applyPromoToQuote,
@@ -35,7 +34,8 @@ import {
   summariseForBanner,
   type ActivePromo,
   type QuoteParts,
-} from "@/features/business/lib/promos";
+} from "@/features/business/lib/promo-rules";
+import { validateDiscount, validateKind } from "@/features/business/lib/promo-validation";
 import type { RateConfig } from "@/features/business/types/business";
 import { DEFAULT_SETTINGS } from "@/shared/lib/settings/defaults";
 import { expectEqual, finish } from "./lib/harness.js";

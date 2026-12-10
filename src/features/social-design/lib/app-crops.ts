@@ -3,12 +3,8 @@
 // editor overlay and the composer's crop warnings agree.
 
 import { FORMATS, type FormatKey } from "@/features/social-design/lib/formats";
-import {
-  cropOf,
-  PLATFORM_LABEL,
-  shownRatio,
-  SOCIAL_PLATFORMS,
-} from "@/features/social/lib/validate";
+import { PLATFORM_LABEL, SOCIAL_PLATFORMS } from "@/features/social/lib/platforms";
+import { cropOf, shownRatio } from "@/features/social/lib/validate";
 
 /** The part of a picture one or more apps show, in picture pixels. */
 export interface AppCrop {

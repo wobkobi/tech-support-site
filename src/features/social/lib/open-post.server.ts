@@ -1,73 +1,30 @@
-// src/features/social/lib/open-post.ts
-// Server-side loader for the composer's open post and everything around it.
+// src/features/social/lib/open-post.server.ts
+// Server-side loader for the composer's open post and everything around it. The shapes it
+// returns live in open-post-types.ts, which client components import.
 
-import { insertDetailsOf, type InsertDetails } from "@/features/admin/lib/insertables";
-import { promoWording } from "@/features/mailing/lib/context";
-import type { PromoWording } from "@/features/mailing/lib/render";
+import "server-only";
+
+import { insertDetailsOf } from "@/features/admin/lib/insertables";
+import { promoWording } from "@/features/mailing/lib/context.server";
 import { docHash, parseDesignDoc } from "@/features/social-design/lib/doc";
-import { loadBoundValues } from "@/features/social-design/lib/load-bound";
+import { loadBoundValues } from "@/features/social-design/lib/load-bound.server";
+import { PLATFORMS } from "@/features/social/lib/adapters.server";
 import {
   designEmailPicture,
   loadPostEmail,
   type EmailPicture,
-  type PostEmail,
 } from "@/features/social/lib/email-step.server";
 import { IS_CONTENT } from "@/features/social/lib/filters";
-import { loadPostStats, type PostStatsView } from "@/features/social/lib/insights/analytics.server";
-import { PLATFORMS } from "@/features/social/lib/platforms";
-import { toPostRow, type SocialPostRow } from "@/features/social/lib/post-row";
-import { SOCIAL_PLATFORMS, type SocialPlatformKey } from "@/features/social/lib/validate";
+import { loadPostStats } from "@/features/social/lib/insights/analytics.server";
+import type { OpenPost, PostDesign } from "@/features/social/lib/open-post-types";
+import { SOCIAL_PLATFORMS, type SocialPlatformKey } from "@/features/social/lib/platforms";
+import { toPostRow } from "@/features/social/lib/post-row";
 import { aiConfigured } from "@/shared/lib/ai/json-completion";
 import { canUploadImages } from "@/shared/lib/image-upload";
 import { prisma } from "@/shared/lib/prisma";
 import { getSettings } from "@/shared/lib/settings/get-settings";
-import type { HashtagsDefault, WatermarkSettings } from "@/shared/lib/settings/types";
 import { getSiteUrl } from "@/shared/lib/site-url";
 import type { SocialPost } from "@prisma/client";
-
-/** The post maker design linked to a post. */
-export interface PostDesign {
-  id: string;
-  /** The picture no longer matches the design: the design or its live values changed, or it was swapped. */
-  stale: boolean;
-}
-
-/** Write with AI's starting choices, from the brand profile. */
-export interface CaptionAiSetup {
-  hashtags: HashtagsDefault;
-  emoji: boolean;
-}
-
-/** The content item a posting was made from. */
-export interface PostingSource {
-  id: string;
-  name: string;
-}
-
-/** Everything the composer needs for one post. */
-export interface OpenPost {
-  post: SocialPostRow;
-  promo: PromoWording | null;
-  promoTitle: string | null;
-  canUpload: boolean;
-  missingEnv: Record<SocialPlatformKey, string[]>;
-  details: InsertDetails;
-  design: PostDesign | null;
-  /** Null when no AI key is set, which hides Write with AI. */
-  captionAi: CaptionAiSetup | null;
-  /** The email linked to the post, either way round. */
-  email: PostEmail | null;
-  /** Email this too was turned down, so publishing doesn't offer it. */
-  emailSkipped: boolean;
-  /** The linked design's current wide picture, which Email this too can open with. */
-  emailPicture: EmailPicture | null;
-  /** How Add my logo marks a photo, and whether new uploads get it. */
-  watermark: WatermarkSettings;
-  /** The content item a posting came from; null for other posts, or once the item is deleted. */
-  source: PostingSource | null;
-  /** Its figures once it has gone out, for the Stats card; null before. */
-  stats: PostStatsView | null;
-}
 
 /**
  * The design last linked to a post, whether the post still shows its pictures, and its wide

@@ -7,7 +7,7 @@ import { AdminButton } from "@/features/admin/components/ui/AdminButton";
 import { AdminInput } from "@/features/admin/components/ui/AdminInput";
 import { Card } from "@/features/admin/components/ui/Card";
 import { ADMIN_LABEL_CLS } from "@/features/admin/components/ui/field-classes";
-import { summariseForBanner, type ActivePromo } from "@/features/business/lib/promos";
+import { summariseForBanner, type ActivePromo } from "@/features/business/lib/promo-rules";
 import { cn } from "@/shared/lib/cn";
 import type React from "react";
 

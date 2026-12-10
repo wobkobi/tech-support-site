@@ -3,7 +3,7 @@
 // Checks the signed token, then leaves the actual change to a button press.
 
 import { followMerges } from "@/features/contacts/lib/merge-links";
-import { verifyReviewAskStopToken } from "@/features/mailing/lib/unsubscribe-token";
+import { verifyReviewAskStopToken } from "@/features/mailing/lib/unsubscribe-token.server";
 import { ReviewAskStopForm } from "@/features/reviews/components/ReviewAskStopForm";
 import { isReviewAskOptedOut } from "@/features/reviews/lib/review-ask-opt-out";
 import { CARD, CardPage } from "@/shared/components/PageLayout";

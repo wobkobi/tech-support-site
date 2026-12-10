@@ -2,8 +2,8 @@
 // Schedule maths: time slot labels, the instants a schedule's weekly slots fall on in NZ time,
 // which content item fills a slot, and what the next slots hold. Pure and client-safe.
 
+import type { SocialPlatformKey } from "@/features/social/lib/platforms";
 import { spentReason } from "@/features/social/lib/postings-core";
-import type { SocialPlatformKey } from "@/features/social/lib/validate";
 import { SLOT_MINUTE_RANGE, SLOT_MINUTE_STEP } from "@/shared/lib/settings/field-meta";
 import {
   DAY_NAMES,

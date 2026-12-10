@@ -1,8 +1,10 @@
-// src/features/social/lib/instagram.ts
+// src/features/social/lib/instagram.server.ts
 // Publishes to and deletes from Instagram. Publishing makes a container from public URLs (a JPEG,
 // several for a carousel, or a video), waits for processing, then publishes it. A container still
 // processing is saved on the target, so the cron's next pass checks it instead of uploading again.
 // Deleting needs instagram_manage_contents.
+
+import "server-only";
 
 import {
   StillProcessingError,
@@ -17,7 +19,7 @@ import {
   graph,
   isUnsure,
   metaConfig,
-} from "@/features/social/lib/meta-graph";
+} from "@/features/social/lib/meta-graph.server";
 
 // Picture containers are usually FINISHED within seconds; videos take minutes. Past these the
 // target stays pending with its container, and the cron checks on it again.

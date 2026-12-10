@@ -3,7 +3,7 @@
 // check loop over platforms instead of branching on their names.
 
 import type { SocialFormatKey } from "@/features/social/lib/media";
-import type { GooglePostCta, GooglePostType } from "@/features/social/lib/validate";
+import type { GooglePostCta, GooglePostType } from "@/features/social/lib/platforms";
 
 /**
  * Google-only post settings; the other adapters ignore them. Dates are YYYY-MM-DD, times NZ

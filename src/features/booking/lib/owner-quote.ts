@@ -9,7 +9,7 @@ import {
 } from "@/features/business/lib/business";
 import { meetingModifiers } from "@/features/business/lib/estimate-range";
 import { calcTravelCharge, type DateSurcharge } from "@/features/business/lib/pricing-policy";
-import type { ActivePromo } from "@/features/business/lib/promos";
+import type { ActivePromo } from "@/features/business/lib/promo-rules";
 import { enforceMinBillable } from "@/features/business/lib/task-timing";
 import type { RateConfig, TaskLine, TravelEntry } from "@/features/business/types/business";
 import { roundCents } from "@/shared/lib/money";

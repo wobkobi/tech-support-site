@@ -14,7 +14,7 @@ import { formatNZD } from "@/features/business/lib/business";
 import { ContactDetailActions } from "@/features/contacts/components/ContactDetailActions";
 import { loadContact360 } from "@/features/contacts/lib/contact-360";
 import { MailingListButton } from "@/features/mailing/components/MailingListButton";
-import { contactMailingState, OPT_OUT_WHY } from "@/features/mailing/lib/opt-out";
+import { contactMailingState, OPT_OUT_WHY } from "@/features/mailing/lib/opt-out.server";
 import { AllowReviewAsksButton } from "@/features/reviews/components/admin/AllowReviewAsksButton";
 import { contactReviewAskState } from "@/features/reviews/lib/review-ask-opt-out";
 import { requireAdminAuth } from "@/shared/lib/auth";

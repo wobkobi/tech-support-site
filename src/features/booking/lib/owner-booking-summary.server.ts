@@ -7,7 +7,7 @@ import { priceOwnerQuote, type OwnerQuoteBreakdown } from "@/features/booking/li
 import { formatQuotedRange } from "@/features/business/lib/estimate-range";
 import { dateSurcharge } from "@/features/business/lib/pricing-policy";
 import { lookupPublicHoliday } from "@/features/business/lib/pricing-policy.server";
-import { promoForJob } from "@/features/business/lib/promos";
+import { promoForJob } from "@/features/business/lib/promos.server";
 import type { RateConfig } from "@/features/business/types/business";
 import { formatNZPhone } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";

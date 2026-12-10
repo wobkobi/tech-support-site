@@ -28,7 +28,7 @@ import {
 } from "@/features/business/components/promo-list-helpers";
 import { formatMoneyCompact, formatNZD } from "@/features/business/lib/business";
 import { endIsoToInclusiveDate } from "@/features/business/lib/promo-form";
-import { describeRecurringWindow } from "@/features/business/lib/promos";
+import { describeRecurringWindow } from "@/features/business/lib/promo-rules";
 import { cn } from "@/shared/lib/cn";
 import { formatDateShort } from "@/shared/lib/date-format";
 import React from "react";

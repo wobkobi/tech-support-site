@@ -1,9 +1,11 @@
-// src/features/social/lib/google-business.ts
+// src/features/social/lib/google-business.server.ts
 // Publishes to and deletes from the Google Business Profile via the v4 localPosts API, using the
 // shared Google OAuth refresh token with the business.manage scope, checks which of its APIs
 // answer for the permissions grid, reads the profile's daily figures for Analytics, reads and
 // answers its reviews for the Inbox, keeps its phone, website and hours in step with Settings,
 // and copies the connected Google account's picture to it as the profile picture.
+
+import "server-only";
 
 import { withRetry } from "@/features/business/lib/google-retry";
 import { getOAuth2Client } from "@/features/calendar/lib/google-calendar";

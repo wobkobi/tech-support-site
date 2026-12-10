@@ -17,7 +17,7 @@ import {
   type MediaItem,
   type SocialFormatKey,
 } from "@/features/social/lib/media";
-import { PLATFORM_LABEL } from "@/features/social/lib/validate";
+import { PLATFORM_LABEL } from "@/features/social/lib/platforms";
 import { cn } from "@/shared/lib/cn";
 import type React from "react";
 import { useId, useRef, useState } from "react";

@@ -2,7 +2,7 @@
 // Mailing-list emails: list them, or create one - blank, from a preset, as a copy of
 // another (including "save as preset"), or from a promo via "Email this promo".
 
-import { findAdvertisablePromo } from "@/features/business/lib/promos";
+import { findAdvertisablePromo } from "@/features/business/lib/promos.server";
 import { parseObjectId } from "@/features/business/lib/validation";
 import { toCampaignRow } from "@/features/mailing/lib/campaign-row";
 import { PROMO_PRESET_KEY, starterPresets } from "@/features/mailing/lib/starter-presets";

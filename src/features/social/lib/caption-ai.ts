@@ -8,7 +8,7 @@ import {
   INSTAGRAM_MAX_CHARS,
   SOCIAL_PLATFORMS,
   type SocialPlatformKey,
-} from "@/features/social/lib/validate";
+} from "@/features/social/lib/platforms";
 import type { HashtagsDefault } from "@/shared/lib/settings/types";
 
 /** The longest brief the dialog accepts. */

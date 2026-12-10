@@ -1,7 +1,7 @@
 // src/app/api/admin/login/route.ts
 // Admin login: checks the secret against `ADMIN_SECRET` and sets a signed cookie. Rate-limited per IP.
 
-import { recordSignIn, signInSourceFrom } from "@/features/admin/lib/sign-in-log.server";
+import { recordSignIn, signInSourceFrom } from "@/shared/lib/admin-auth/sign-in-log.server";
 import {
   ADMIN_SESSION_COOKIE,
   ADMIN_SESSION_MAX_AGE_SECONDS,

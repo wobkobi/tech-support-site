@@ -1,8 +1,8 @@
 "use client";
-// src/shared/components/PromoBannerClient.tsx
+// src/features/business/components/promo/PromoBannerClient.tsx
 // Banner with 24h dismissal. Renders on first paint and sits in normal flow above the sticky header.
 
-import { summariseForBanner, type ActivePromo } from "@/features/business/lib/promos";
+import { summariseForBanner, type ActivePromo } from "@/features/business/lib/promo-rules";
 import { cn } from "@/shared/lib/cn";
 import { isPrintRoute } from "@/shared/lib/print-routes";
 import Link from "next/link";

@@ -1,15 +1,17 @@
-// src/features/mailing/lib/send.ts
+// src/features/mailing/lib/send.server.ts
 // Sends mailing-list emails: an atomic claim, one CampaignSend row per recipient (the record
 // of truth for resume and retry, re-checked against the list before each delivery), then one
 // Resend broadcast when the marketing key is set, else batches of 100 with idempotency keys
 // (which count toward the daily send limit). Nothing goes out inside quiet hours.
+
+import "server-only";
 
 import { audienceOf } from "@/features/mailing/lib/audience";
 import {
   deliverByBroadcast,
   finishBroadcasts,
   syncResendContacts,
-} from "@/features/mailing/lib/broadcast-send";
+} from "@/features/mailing/lib/broadcast-send.server";
 import {
   loadSharedRenderParts,
   mailingFrom,
@@ -17,12 +19,9 @@ import {
   oneClickUnsubscribeUrl,
   unsubscribePageUrl,
   type SharedRenderParts,
-} from "@/features/mailing/lib/context";
-import {
-  loadRecipients,
-  loadReviewTexts,
-  planPendingRefresh,
-} from "@/features/mailing/lib/recipients";
+} from "@/features/mailing/lib/context.server";
+import { planPendingRefresh } from "@/features/mailing/lib/recipients";
+import { loadRecipients, loadReviewTexts } from "@/features/mailing/lib/recipients.server";
 import {
   campaignTag,
   listProblems,
@@ -30,8 +29,8 @@ import {
   SAMPLE_REVIEW_TEXT,
   type CampaignContent,
 } from "@/features/mailing/lib/render";
-import { marketingReady, removeFromSegment } from "@/features/mailing/lib/resend-marketing";
-import { signUnsubscribeToken } from "@/features/mailing/lib/unsubscribe-token";
+import { marketingReady, removeFromSegment } from "@/features/mailing/lib/resend-marketing.server";
+import { signUnsubscribeToken } from "@/features/mailing/lib/unsubscribe-token.server";
 import { sendBatch, sendNow, type BatchMailPayload } from "@/features/reviews/lib/email-core";
 import { getIdentity } from "@/shared/lib/business-identity.server";
 import { formatDateTimeShort } from "@/shared/lib/date-format";

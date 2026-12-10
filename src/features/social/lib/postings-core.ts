@@ -2,8 +2,9 @@
 // Pure helpers for content items and their postings: the captions in turn, what a posting copies
 // from its item, and when an item has run its course. Client-safe.
 
+import { type SocialPlatformKey } from "@/features/social/lib/platforms";
+import { dateKey } from "@/features/social/lib/post-text";
 import type { TargetState } from "@/features/social/lib/targets";
-import { dateKey, type SocialPlatformKey } from "@/features/social/lib/validate";
 import { formatDateShort } from "@/shared/lib/date-format";
 import { nzDateKey } from "@/shared/lib/timezone-utils";
 import type { SocialPost } from "@prisma/client";

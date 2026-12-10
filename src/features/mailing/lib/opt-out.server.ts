@@ -1,9 +1,14 @@
-// src/features/mailing/lib/opt-out.ts
+// src/features/mailing/lib/opt-out.server.ts
 // Records and reverses mailing-list unsubscribes. Every address a contact uses is
 // opted out together, so a merged contact's second address can't keep getting emails.
 
+import "server-only";
+
 import type { OptOutAction } from "@/features/mailing/lib/delivery-events";
-import { clearMarketingUnsubscribe, marketingReady } from "@/features/mailing/lib/resend-marketing";
+import {
+  clearMarketingUnsubscribe,
+  marketingReady,
+} from "@/features/mailing/lib/resend-marketing.server";
 import { normaliseEmail } from "@/shared/lib/normalise-email";
 import { prisma } from "@/shared/lib/prisma";
 import type { EmailOptOutSource } from "@prisma/client";

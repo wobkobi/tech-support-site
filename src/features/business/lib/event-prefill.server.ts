@@ -2,7 +2,7 @@
 // Resolves booking calendar events into a job prefill: corrected times, client details, and
 // one round trip of frozen drive time.
 
-import { jobBookedAt } from "@/features/business/lib/promos";
+import { jobBookedAt } from "@/features/business/lib/promo-rules";
 import type { EventPrefill, EventPrefillSlot } from "@/features/business/types/business";
 import { fetchBookingEvent } from "@/features/calendar/lib/google-calendar";
 import { prisma } from "@/shared/lib/prisma";

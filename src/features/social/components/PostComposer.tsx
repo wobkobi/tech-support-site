@@ -48,7 +48,21 @@ import {
   type MediaItem,
   type SocialFormatKey,
 } from "@/features/social/lib/media";
-import type { CaptionAiSetup, PostDesign, PostingSource } from "@/features/social/lib/open-post";
+import type {
+  CaptionAiSetup,
+  PostDesign,
+  PostingSource,
+} from "@/features/social/lib/open-post-types";
+import {
+  FACEBOOK_MAX_CHARS,
+  GOOGLE_MAX_CHARS,
+  INSTAGRAM_MAX_CHARS,
+  PLATFORM_LABEL,
+  SOCIAL_PLATFORMS,
+  type GooglePostCta,
+  type GooglePostType,
+  type SocialPlatformKey,
+} from "@/features/social/lib/platforms";
 import { liveOn, type Connection } from "@/features/social/lib/post-display";
 import type { SocialPostRow, SocialTargetRow } from "@/features/social/lib/post-row";
 import { MAX_CAPTIONS, clampCaption, spentReason } from "@/features/social/lib/postings-core";
@@ -57,19 +71,11 @@ import type { ItemQueue } from "@/features/social/lib/queues";
 import type { SocialTagRow, TagColour } from "@/features/social/lib/tags";
 import { postBrief } from "@/features/social/lib/to-email";
 import {
-  FACEBOOK_MAX_CHARS,
-  GOOGLE_MAX_CHARS,
-  INSTAGRAM_MAX_CHARS,
-  PLATFORM_LABEL,
-  SOCIAL_PLATFORMS,
   blockingIssues,
   fillPromo,
   pictureFor,
   textFor,
   validatePost,
-  type GooglePostCta,
-  type GooglePostType,
-  type SocialPlatformKey,
 } from "@/features/social/lib/validate";
 import {
   captureFrame,

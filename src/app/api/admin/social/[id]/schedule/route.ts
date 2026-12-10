@@ -6,7 +6,7 @@
 import { parseObjectId } from "@/features/business/lib/validation";
 import { movePost, swapPosts, type MoveResult } from "@/features/social/lib/calendar-moves.server";
 import { NOT_CONTENT } from "@/features/social/lib/filters";
-import { scheduleProblems } from "@/features/social/lib/publish";
+import { scheduleProblems } from "@/features/social/lib/publish.server";
 import { skipQueueSlot } from "@/features/social/lib/queue-fill.server";
 import { freshRun, neverWentUp } from "@/features/social/lib/targets";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";

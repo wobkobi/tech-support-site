@@ -21,11 +21,17 @@ const TSX_CLI = fileURLToPath(import.meta.resolve("tsx/cli"));
 // These import a module behind `server-only`, which throws under the default export
 // condition and is empty under `react-server`, the condition Next builds with.
 const REACT_SERVER = new Set([
+  "address-resolution",
+  "contact-sync",
   "email-render",
   "invoice-pdf",
   "invoice-text",
   "mailing",
+  "promo-limits",
+  "review-asks",
   "social",
+  "social-media",
+  "social-publish",
   "tax-load",
 ]);
 

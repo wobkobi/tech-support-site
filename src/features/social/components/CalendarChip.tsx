@@ -15,8 +15,8 @@ import {
 } from "@/features/social/lib/calendar";
 import { postHref } from "@/features/social/lib/links";
 import { FORMAT_LABEL, type SocialFormatKey } from "@/features/social/lib/media";
+import { PLATFORM_LABEL } from "@/features/social/lib/platforms";
 import { TAG_COLOURS } from "@/features/social/lib/tags";
-import { PLATFORM_LABEL } from "@/features/social/lib/validate";
 import { cn } from "@/shared/lib/cn";
 import { useDraggable, type DraggableAttributes } from "@dnd-kit/core";
 import Link from "next/link";

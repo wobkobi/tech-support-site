@@ -1,5 +1,7 @@
-// src/features/social/lib/presets.ts
+// src/features/social/lib/presets.server.ts
 // Starter social presets, seeded once on first Social page open; afterwards ordinary records.
+
+import "server-only";
 
 import { defaultTargets } from "@/features/social/lib/targets";
 import { prisma } from "@/shared/lib/prisma";

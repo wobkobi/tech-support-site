@@ -7,7 +7,7 @@ import { parseObjectId } from "@/features/business/lib/validation";
 import { DesignList } from "@/features/social-design/components/DesignList";
 import { toDesignSummary } from "@/features/social-design/lib/design-row";
 import { goneOut } from "@/features/social-design/lib/gone-out.server";
-import { ensureStarterTemplates } from "@/features/social-design/templates/seed";
+import { ensureStarterTemplates } from "@/features/social-design/templates/seed.server";
 import { requireAdminAuth } from "@/shared/lib/auth";
 import { prisma } from "@/shared/lib/prisma";
 import type { Metadata } from "next";

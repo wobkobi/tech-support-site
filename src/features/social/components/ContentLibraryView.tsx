@@ -46,10 +46,10 @@ import {
   type LibrarySummary,
 } from "@/features/social/lib/library";
 import { postHref } from "@/features/social/lib/links";
+import { PLATFORM_LABEL, SOCIAL_PLATFORMS } from "@/features/social/lib/platforms";
 import type { SocialPostRow } from "@/features/social/lib/post-row";
 import { captionsOf } from "@/features/social/lib/postings-core";
 import { TAG_COLOURS, type SocialTagRow } from "@/features/social/lib/tags";
-import { PLATFORM_LABEL, SOCIAL_PLATFORMS } from "@/features/social/lib/validate";
 import { cn } from "@/shared/lib/cn";
 import { formatDateTimeShort } from "@/shared/lib/date-format";
 import Link from "next/link";

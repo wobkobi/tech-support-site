@@ -1,5 +1,5 @@
 // src/features/mailing/lib/starter-presets.ts
-// The starter mailing presets' wording. Kept apart from the seeding in presets.ts so the
+// The starter mailing presets' wording. Kept apart from the seeding in presets.server.ts so the
 // checks can read it without loading the database client.
 
 import { GOOGLE_BUSINESS_PROFILE_URL } from "@/shared/lib/business-profiles";

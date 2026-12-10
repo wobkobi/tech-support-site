@@ -10,7 +10,7 @@ import { GoneOutDesign } from "@/features/social-design/components/GoneOutDesign
 import { toDesignRow } from "@/features/social-design/lib/design-row";
 import { docHash } from "@/features/social-design/lib/doc";
 import { designGoneOut } from "@/features/social-design/lib/gone-out.server";
-import { loadBoundValues } from "@/features/social-design/lib/load-bound";
+import { loadBoundValues } from "@/features/social-design/lib/load-bound.server";
 import { reviewBrief } from "@/features/social/lib/inbox/map";
 import { aiConfigured } from "@/shared/lib/ai/json-completion";
 import { requireAdminAuth } from "@/shared/lib/auth";

@@ -1,6 +1,8 @@
-// src/features/social-design/lib/picture-store.ts
+// src/features/social-design/lib/picture-store.server.ts
 // Server-side writes for a design's exported pictures: swapping one size's picture without
 // disturbing the editor's save guard, and deleting exports and videos nothing uses any more.
+
+import "server-only";
 
 import { isRenderUrl } from "@/features/social-design/lib/pictures";
 import { isVideoFile } from "@/features/social/lib/media";

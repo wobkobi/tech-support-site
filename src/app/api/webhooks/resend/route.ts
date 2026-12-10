@@ -4,13 +4,13 @@
 // copy that never arrived marks its row; an unsubscribe on Resend's side opts the reader out.
 
 import { flagBouncedBookings } from "@/features/booking/lib/bounced-booking.server";
-import { recordBroadcastFailure } from "@/features/mailing/lib/broadcast-send";
+import { recordBroadcastFailure } from "@/features/mailing/lib/broadcast-send.server";
 import {
   broadcastFailureFor,
   contactUnsubscribeFor,
   optOutActionFor,
 } from "@/features/mailing/lib/delivery-events";
-import { optOutByEmail, optOutForDelivery } from "@/features/mailing/lib/opt-out";
+import { optOutByEmail, optOutForDelivery } from "@/features/mailing/lib/opt-out.server";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";

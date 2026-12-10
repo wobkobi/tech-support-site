@@ -3,7 +3,7 @@
 // Quiet hours don't apply: a post wakes nobody.
 
 import { parseObjectId } from "@/features/business/lib/validation";
-import { publishPost, retryFailed } from "@/features/social/lib/publish";
+import { publishPost, retryFailed } from "@/features/social/lib/publish.server";
 import { skipQueueSlot } from "@/features/social/lib/queue-fill.server";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";

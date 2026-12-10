@@ -6,7 +6,8 @@
 
 import { dateSurcharge, type DateSurcharge } from "@/features/business/lib/pricing-policy";
 import { lookupPublicHoliday } from "@/features/business/lib/pricing-policy.server";
-import { promoForJob, type ActivePromo } from "@/features/business/lib/promos";
+import { type ActivePromo } from "@/features/business/lib/promo-rules";
+import { promoForJob } from "@/features/business/lib/promos.server";
 import { parseObjectId } from "@/features/business/lib/validation";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";

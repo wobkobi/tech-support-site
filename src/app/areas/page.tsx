@@ -9,11 +9,11 @@ import { formatMoneyCompact } from "@/features/business/lib/business-format";
 import { travelCopy, unsuccessfulShareLabel } from "@/features/business/lib/pricing-policy";
 import { getPolicy, getPublicPricing } from "@/features/business/lib/pricing-policy.server";
 import {
-  getActivePromo,
   promoDisplayRate,
   promoForRateCard,
   promoTravelFactor,
-} from "@/features/business/lib/promos";
+} from "@/features/business/lib/promo-rules";
+import { getActivePromo } from "@/features/business/lib/promos.server";
 import { ClosingCta } from "@/shared/components/ClosingCta";
 import { PageHead } from "@/shared/components/PageHead";
 import { PageShell } from "@/shared/components/PageLayout";

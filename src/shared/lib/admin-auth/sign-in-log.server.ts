@@ -1,4 +1,4 @@
-// src/features/admin/lib/sign-in-log.server.ts
+// src/shared/lib/admin-auth/sign-in-log.server.ts
 // Admin sign-in log: every form attempt with where it came from, and each successful one tracked
 // as a session (last seen, signed out) for the Sign-ins page. Logging never blocks or fails auth.
 

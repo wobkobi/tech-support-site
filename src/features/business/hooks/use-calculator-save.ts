@@ -20,7 +20,7 @@ import {
 } from "@/features/business/lib/business";
 import { clearDraft } from "@/features/business/lib/calculator-draft";
 import { INCOME_METHODS } from "@/features/business/lib/constants";
-import type { ActivePromo } from "@/features/business/lib/promos";
+import type { ActivePromo } from "@/features/business/lib/promo-rules";
 import type { AutoTripResult } from "@/features/business/lib/trips";
 import type {
   EventPrefill,

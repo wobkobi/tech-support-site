@@ -1,14 +1,15 @@
 // src/app/api/admin/social/route.ts
 // Social posts: list them, or create one blank, as a copy, from a promo or from a mailing email.
 
-import { findAdvertisablePromo, promoLastDay } from "@/features/business/lib/promos";
+import { promoLastDay } from "@/features/business/lib/promo-rules";
+import { findAdvertisablePromo } from "@/features/business/lib/promos.server";
 import { parseObjectId } from "@/features/business/lib/validation";
 import { copyPostFields } from "@/features/social/lib/copy-post";
 import { NOT_CONTENT } from "@/features/social/lib/filters";
 import { postFromEmail } from "@/features/social/lib/from-email";
 import { FORMAT_LABEL, formatOf, formatTakes } from "@/features/social/lib/media";
 import { toPostRow } from "@/features/social/lib/post-row";
-import { PROMO_POST_PRESET_KEY, starterPostPresets } from "@/features/social/lib/presets";
+import { PROMO_POST_PRESET_KEY, starterPostPresets } from "@/features/social/lib/presets.server";
 import { defaultTargets } from "@/features/social/lib/targets";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";

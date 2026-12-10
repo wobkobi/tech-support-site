@@ -28,7 +28,12 @@ import {
   type Skips,
 } from "@/features/social/lib/insights/metrics";
 import type { SocialFormatKey } from "@/features/social/lib/media";
-import { accountVisible, graph, GraphError, metaConfig } from "@/features/social/lib/meta-graph";
+import {
+  accountVisible,
+  graph,
+  GraphError,
+  metaConfig,
+} from "@/features/social/lib/meta-graph.server";
 import { addDaysToDateKey, dateKeyParts, nzMidnightUtc } from "@/shared/lib/timezone-utils";
 
 /** A problem that ends this app's run: a bad token or a rate limit. */

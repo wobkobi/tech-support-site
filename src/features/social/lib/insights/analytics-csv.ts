@@ -11,7 +11,7 @@ import {
   type DayFigures,
 } from "@/features/social/lib/insights/metrics";
 import { FORMAT_LABEL } from "@/features/social/lib/media";
-import { PLATFORM_LABEL, type SocialPlatformKey } from "@/features/social/lib/validate";
+import { PLATFORM_LABEL, type SocialPlatformKey } from "@/features/social/lib/platforms";
 import { CSV_BOM, CSV_EOL, csvText } from "@/shared/lib/csv";
 import { nzDateKey } from "@/shared/lib/timezone-utils";
 

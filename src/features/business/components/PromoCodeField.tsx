@@ -3,8 +3,8 @@
 // Promo code entry shared by every surface, so they agree on "applied" and rejection wording.
 
 import { FIELD_INPUT, FIELD_LABEL } from "@/features/booking/lib/form-styles";
-import type { ActivePromo } from "@/features/business/lib/promos";
-import { normalisePromoCode } from "@/features/business/lib/promos";
+import type { ActivePromo } from "@/features/business/lib/promo-rules";
+import { normalisePromoCode } from "@/features/business/lib/promo-rules";
 import { Button } from "@/shared/components/Button";
 import { cn } from "@/shared/lib/cn";
 import type React from "react";

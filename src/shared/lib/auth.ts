@@ -1,8 +1,8 @@
 // src/shared/lib/auth.ts
 // Admin auth: browser sessions via a signed cookie (admin-session.ts); scripts and cron pass the header.
 
-import { isSessionRevoked } from "@/features/admin/lib/session-revocation.server";
-import { touchSession } from "@/features/admin/lib/sign-in-log.server";
+import { isSessionRevoked } from "@/shared/lib/admin-auth/session-revocation.server";
+import { touchSession } from "@/shared/lib/admin-auth/sign-in-log.server";
 import { checkAdminSecretHeader, isOverAuthFailLimit } from "@/shared/lib/admin-secret";
 import { ADMIN_SESSION_COOKIE, verifySessionCookieValue } from "@/shared/lib/admin-session";
 import { getClientIp } from "@/shared/lib/rate-limit";

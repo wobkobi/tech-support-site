@@ -7,9 +7,9 @@ import { DESIGN_KINDS, toDesignRow, toKind } from "@/features/social-design/lib/
 import { MAX_DOC_BYTES, parseDesignDoc, type DesignDoc } from "@/features/social-design/lib/doc";
 import { onlyAddsSizes } from "@/features/social-design/lib/editor-ops";
 import { designGoneOut, GONE_OUT_ERROR } from "@/features/social-design/lib/gone-out.server";
-import { loadBoundValues } from "@/features/social-design/lib/load-bound";
-import { deleteUnusedMedia } from "@/features/social-design/lib/picture-store";
-import { snapshotBeforeSave } from "@/features/social-design/lib/versions";
+import { loadBoundValues } from "@/features/social-design/lib/load-bound.server";
+import { deleteUnusedMedia } from "@/features/social-design/lib/picture-store.server";
+import { snapshotBeforeSave } from "@/features/social-design/lib/versions.server";
 import { errorResponse, isRecordNotFound, noStore, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
 import { prisma } from "@/shared/lib/prisma";

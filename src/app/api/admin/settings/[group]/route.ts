@@ -3,7 +3,7 @@
 // WARNs reject unless confirmed. A Business or Availability save also updates the Google
 // Business Profile's phone, website and hours.
 
-import { syncProfileDetails } from "@/features/social/lib/google-business";
+import { syncProfileDetails } from "@/features/social/lib/google-business.server";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
 import { asSettingsGroup } from "@/shared/lib/settings/defaults";

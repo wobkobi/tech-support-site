@@ -2,6 +2,8 @@
 // Cross-instance run lock for long jobs (sheet import, contacts sync), backed by a Setting row
 // since cron and a manual click can land on different machines.
 
+import "server-only";
+
 import { prisma } from "@/shared/lib/prisma";
 
 /** A lock older than this is treated as left behind by a crashed run and stolen. */

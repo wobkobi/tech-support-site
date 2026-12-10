@@ -3,14 +3,14 @@
 // are NZ YYYY-MM-DD keys, so a grid never slips a day across daylight saving.
 
 import type { SocialFormatKey } from "@/features/social/lib/media";
-import type { SocialPostStatus } from "@/features/social/lib/post-row";
-import { minuteLabel } from "@/features/social/lib/queue-slots";
-import type { TagColour } from "@/features/social/lib/tags";
 import {
   PLATFORM_LABEL,
   SOCIAL_PLATFORMS,
   type SocialPlatformKey,
-} from "@/features/social/lib/validate";
+} from "@/features/social/lib/platforms";
+import type { SocialPostStatus } from "@/features/social/lib/post-row";
+import { minuteLabel } from "@/features/social/lib/queue-slots";
+import type { TagColour } from "@/features/social/lib/tags";
 import {
   addDaysToDateKey,
   dateKeyParts,

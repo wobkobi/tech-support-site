@@ -3,8 +3,9 @@
 // published post's figures at set ages, carrying on next run when its time runs out. The
 // sync-social cron and the Refresh buttons share one run lock, so they never read at once.
 
+import { PLATFORMS } from "@/features/social/lib/adapters.server";
 import { NOT_CONTENT } from "@/features/social/lib/filters";
-import { readDailyMetrics } from "@/features/social/lib/google-business";
+import { readDailyMetrics } from "@/features/social/lib/google-business.server";
 import {
   MetaStop,
   readFacebookDays,
@@ -28,8 +29,7 @@ import {
   type Skips,
 } from "@/features/social/lib/insights/metrics";
 import { formatOf, type SocialFormatKey } from "@/features/social/lib/media";
-import { PLATFORMS } from "@/features/social/lib/platforms";
-import { SOCIAL_PLATFORMS, type SocialPlatformKey } from "@/features/social/lib/validate";
+import { SOCIAL_PLATFORMS, type SocialPlatformKey } from "@/features/social/lib/platforms";
 import { prisma } from "@/shared/lib/prisma";
 import { acquireRunLock, releaseRunLock } from "@/shared/lib/run-lock";
 import { nzDateKey } from "@/shared/lib/timezone-utils";

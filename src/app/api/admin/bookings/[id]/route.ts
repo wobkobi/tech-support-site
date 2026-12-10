@@ -24,7 +24,7 @@ import {
   releaseBookingRedemptions,
   type MovedBookingPromo,
 } from "@/features/business/lib/promo-redemption";
-import { bookingPromoColumns, describeRecurringWindow } from "@/features/business/lib/promos";
+import { bookingPromoColumns, describeRecurringWindow } from "@/features/business/lib/promo-rules";
 import { lookupDriveRoundTrip } from "@/features/business/lib/travel-distance";
 import {
   fetchAllCalendarEvents,

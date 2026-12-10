@@ -1,17 +1,18 @@
-// src/features/mailing/lib/context.ts
+// src/features/mailing/lib/context.server.ts
 // Server-side inputs for the mailing renderer: brand, signature, promo wording, and which
 // env vars are missing. Built once per send or preview, not once per recipient.
+
+import "server-only";
 
 import {
   describePromoOffer,
   describeRecurringWindow,
-  findAdvertisablePromo,
   formatPromoEnd,
-  getActivePromo,
   summariseForBanner,
-} from "@/features/business/lib/promos";
+} from "@/features/business/lib/promo-rules";
+import { findAdvertisablePromo, getActivePromo } from "@/features/business/lib/promos.server";
 import type { PromoWording } from "@/features/mailing/lib/render";
-import { unsubscribeSecret } from "@/features/mailing/lib/unsubscribe-token";
+import { unsubscribeSecret } from "@/features/mailing/lib/unsubscribe-token.server";
 import { brandName, buildEmailSignature } from "@/features/reviews/lib/email-core";
 import { getIdentity } from "@/shared/lib/business-identity.server";
 import { getSiteUrl } from "@/shared/lib/site-url";

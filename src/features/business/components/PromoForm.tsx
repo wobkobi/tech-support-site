@@ -22,7 +22,7 @@ import {
   type PromoType,
 } from "@/features/business/lib/promo-form";
 import type { LockedDelta } from "@/features/business/lib/promo-locked-rates";
-import { summariseForBanner } from "@/features/business/lib/promos";
+import { summariseForBanner } from "@/features/business/lib/promo-rules";
 import { cn } from "@/shared/lib/cn";
 import React, { useId } from "react";
 

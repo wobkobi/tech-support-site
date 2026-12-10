@@ -11,7 +11,7 @@ import {
   type CalendarView,
   type ColourContext,
 } from "@/features/social/lib/calendar";
-import { PLATFORM_LABEL } from "@/features/social/lib/validate";
+import { PLATFORM_LABEL } from "@/features/social/lib/platforms";
 import { CSV_BOM, CSV_EOL, csvText } from "@/shared/lib/csv";
 import { nzDateKey } from "@/shared/lib/timezone-utils";
 

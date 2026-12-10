@@ -11,8 +11,8 @@ import {
   facebookAlt,
   facebookCaption,
   reelFinishParams,
-} from "@/features/social/lib/facebook";
-import { instagramContainers } from "@/features/social/lib/instagram";
+} from "@/features/social/lib/facebook.server";
+import { instagramContainers } from "@/features/social/lib/instagram.server";
 import {
   CONTAINER_TTL_MS,
   canTakeDown,

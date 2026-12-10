@@ -12,13 +12,13 @@ import {
   type DraftSource,
   type PlannedPicture,
 } from "@/features/mailing/lib/ai-draft";
-import { promoWording } from "@/features/mailing/lib/context";
+import { promoWording } from "@/features/mailing/lib/context.server";
 import { emailLinkTargets } from "@/features/mailing/lib/insertables";
 import { PLACEHOLDERS } from "@/features/mailing/lib/render";
 import {
   loadEmailPictures,
   type DesignPictures,
-} from "@/features/social-design/lib/email-pictures";
+} from "@/features/social-design/lib/email-pictures.server";
 import { aiRateLimitResponse } from "@/shared/lib/ai-rate-limit";
 import { brandRules } from "@/shared/lib/ai/brand-rules";
 import { loadBusinessFacts, type BusinessFacts } from "@/shared/lib/ai/business-facts";
