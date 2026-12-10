@@ -13,7 +13,6 @@ import {
   dropMinute,
   entriesByDay,
   legendOf,
-  mondayKey,
   monthGrid,
   onDay,
   rangeStats,
@@ -33,6 +32,7 @@ import { calendarCsv, calendarCsvName } from "@/features/social/lib/calendar-csv
 import { calendarHref } from "@/features/social/lib/links";
 import { POST_STATUS_PILL } from "@/features/social/lib/post-display";
 import type { SocialPostStatus } from "@/features/social/lib/post-row";
+import { mondayOfDateKey } from "@/shared/lib/timezone-utils";
 import { expect, expectEqual, finish } from "./lib/harness.js";
 
 const Q1 = "6650a1b2c3d4e5f6a7b8c9e1";
@@ -86,12 +86,13 @@ function checkDays(): void {
   expectEqual("Nov 2026 (starts Sunday) takes 6 rows", monthGrid("2026-11-05").length, 6);
   expect(
     "every row is a Monday-first week",
-    [...oct, ...feb28].every((row) => row.length === 7 && mondayKey(row[0]!) === row[0]),
+    [...oct, ...feb28].every((row) => row.length === 7 && mondayOfDateKey(row[0]!) === row[0]),
   );
 
-  expectEqual("Monday of a Thursday", mondayKey("2026-10-22"), "2026-10-19");
-  expectEqual("Monday of a Monday", mondayKey("2026-10-19"), "2026-10-19");
-  expectEqual("Monday of a Sunday", mondayKey("2026-10-25"), "2026-10-19");
+  expectEqual("Monday of a Thursday", mondayOfDateKey("2026-10-22"), "2026-10-19");
+  expectEqual("Monday of a Monday", mondayOfDateKey("2026-10-19"), "2026-10-19");
+  expectEqual("Monday of a Sunday", mondayOfDateKey("2026-10-25"), "2026-10-19");
+  expectEqual("Monday across a DST change", mondayOfDateKey("2026-04-05"), "2026-03-30");
   expectEqual("week across a year end", weekKeys("2027-01-01")[0], "2026-12-28");
 
   expectEqual("month view days", viewDays("month", "2026-10-22"), {

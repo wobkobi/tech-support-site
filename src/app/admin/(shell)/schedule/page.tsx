@@ -9,7 +9,7 @@ import { ScheduleFindTimes } from "@/features/admin/components/ScheduleFindTimes
 import { WeekView } from "@/features/admin/components/WeekView";
 import { PageHeader } from "@/features/admin/components/ui/PageHeader";
 import { scheduleEventsToken } from "@/features/admin/lib/schedule-token";
-import { mondayOf, type WeekEvent, type WeekViewKind } from "@/features/admin/lib/schedule-types";
+import { type WeekEvent, type WeekViewKind } from "@/features/admin/lib/schedule-types";
 import { addDays, resolveWeekStart } from "@/features/admin/lib/week";
 import { holidayTakenOn } from "@/features/business/lib/holiday-calendar";
 import { lookupPublicHolidaysForKeys } from "@/features/business/lib/pricing-policy.server";
@@ -18,7 +18,7 @@ import { Notice } from "@/shared/components/Notice";
 import { requireAdminAuth } from "@/shared/lib/auth";
 import { prisma } from "@/shared/lib/prisma";
 import { getSettings } from "@/shared/lib/settings/get-settings";
-import { nzDateKey } from "@/shared/lib/timezone-utils";
+import { mondayOfDateKey, nzDateKey } from "@/shared/lib/timezone-utils";
 import type { Metadata } from "next";
 import type React from "react";
 import { Suspense } from "react";
@@ -56,7 +56,8 @@ export default async function AdminSchedulePage({
 
   const now = new Date();
   // Prefer ?day=, then ?weekStart=, then today's week.
-  const resolvedWeekStartParam = day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? mondayOf(day) : weekStart;
+  const resolvedWeekStartParam =
+    day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? mondayOfDateKey(day) : weekStart;
   const weekStartDate = resolveWeekStart(resolvedWeekStartParam, now);
   // Prefetch BUFFER_WEEKS either side.
   const bufferStartDate = addDays(weekStartDate, -BUFFER_DAYS_BEFORE);

@@ -4,7 +4,11 @@
 
 import "server-only";
 
-import { fyKeyOf, type FinancialYear } from "@/features/business/lib/financial-year";
+import {
+  findFinancialYearByKey,
+  fyKeyOf,
+  type FinancialYear,
+} from "@/features/business/lib/financial-year";
 import {
   loadAllFys,
   loadTaxInputsWithRecord,
@@ -23,9 +27,6 @@ import {
 import { computeTaxYear } from "@/features/business/lib/tax/tax-year";
 import type { TaxYearInput, TaxYearResult } from "@/features/business/lib/tax/types";
 import { prisma } from "@/shared/lib/prisma";
-
-/** FY keys look like "2025-26". */
-const FY_KEY_PATTERN = /^\d{4}-\d{2}$/;
 
 /** One year as the Tax page and CSV see it. */
 export interface TaxYearView {
@@ -58,9 +59,7 @@ export async function resolveFinancialYear(
   fyKey: string,
   now: Date,
 ): Promise<FinancialYear | null> {
-  if (!FY_KEY_PATTERN.test(fyKey)) return null;
-  const fys = await loadAllFys(now);
-  return fys.find((fy) => fyKeyOf(fy.label) === fyKey) ?? null;
+  return findFinancialYearByKey(await loadAllFys(now), fyKey);
 }
 
 /**

@@ -10,7 +10,7 @@ import {
   storedPhoneForms,
 } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";
-import type { Contact } from "@prisma/client";
+import type { Contact, Prisma } from "@prisma/client";
 
 /**
  * Fields used when creating a Contact. The helpers normalise the match key
@@ -28,6 +28,28 @@ export interface ContactSeed {
   googleContactId?: string | null;
   /** Business the person invoices under; stored only when a row is created. */
   company?: string | null;
+}
+
+/**
+ * Where-branches that match a contact on its primary or any alternate email, for an OR.
+ * The primary compares case-insensitively (older rows can carry capitals); alternates are
+ * stored normalised, and a scalar list only matches exactly.
+ * @param email - Address to match (normalised here).
+ * @returns The two OR branches.
+ */
+export function contactEmailMatch(email: string): Prisma.ContactWhereInput[] {
+  const e = normaliseEmail(email);
+  return [{ email: { equals: e, mode: "insensitive" } }, { altEmails: { has: e } }];
+}
+
+/**
+ * Where-filter for a live (not soft-deleted) contact using this address as its primary or
+ * an alternate email.
+ * @param email - Address to match (normalised here).
+ * @returns The Prisma where-input.
+ */
+export function liveContactByEmail(email: string): Prisma.ContactWhereInput {
+  return { deletedAt: null, OR: contactEmailMatch(email) };
 }
 
 export interface FindOrCreateResult {
@@ -51,13 +73,7 @@ export async function findOrCreateContactByEmail(
 ): Promise<FindOrCreateResult> {
   const normalisedEmail = normaliseEmail(email);
   const existing = await prisma.contact.findFirst({
-    where: {
-      OR: [
-        { email: { equals: normalisedEmail, mode: "insensitive" } },
-        { altEmails: { has: normalisedEmail } },
-      ],
-      deletedAt: null,
-    },
+    where: liveContactByEmail(normalisedEmail),
   });
   if (existing) return { contact: existing, created: false };
   const googleContactId = seed.googleContactId?.trim();
@@ -134,12 +150,8 @@ export async function attachEmailIfMissing(
     if (!contact || contact.email?.trim()) return false;
     const owner = await prisma.contact.findFirst({
       where: {
+        ...liveContactByEmail(normalisedEmail),
         id: { not: contactId },
-        deletedAt: null,
-        OR: [
-          { email: { equals: normalisedEmail, mode: "insensitive" } },
-          { altEmails: { has: normalisedEmail } },
-        ],
       },
       select: { id: true },
     });
@@ -181,12 +193,8 @@ export async function rememberBilledEmail(
     if (known.includes(normalisedEmail)) return false;
     const owner = await prisma.contact.findFirst({
       where: {
+        ...liveContactByEmail(normalisedEmail),
         id: { not: contactId },
-        deletedAt: null,
-        OR: [
-          { email: { equals: normalisedEmail, mode: "insensitive" } },
-          { altEmails: { has: normalisedEmail } },
-        ],
       },
       select: { id: true },
     });

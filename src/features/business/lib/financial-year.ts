@@ -93,6 +93,21 @@ export function fyKeyOf(label: string): string {
   return label.match(/(\d{4}-\d{2})/)?.[1] ?? label;
 }
 
+/** An FY key as `?fy=` and the ledger filters carry it, e.g. "2025-26". */
+export const FY_KEY_PATTERN = /^\d{4}-\d{2}$/;
+
+/**
+ * The listed year whose key is exactly `fyKey`. A partial or malformed key ("2", "2025")
+ * matches nothing rather than the first label containing it.
+ * @param fys - Years from {@link listFinancialYears}.
+ * @param fyKey - Key like "2025-26".
+ * @returns The year, or null when the key is malformed or not listed.
+ */
+export function findFinancialYearByKey(fys: FinancialYear[], fyKey: string): FinancialYear | null {
+  if (!FY_KEY_PATTERN.test(fyKey)) return null;
+  return fys.find((fy) => fyKeyOf(fy.label) === fyKey) ?? null;
+}
+
 /**
  * The NZ FY code an invoice or quote number carries, e.g. "202627" for the year from 1 April 2026.
  * Reads the NZ month: Vercel runs on UTC, which still says March for half of NZ 1 April.

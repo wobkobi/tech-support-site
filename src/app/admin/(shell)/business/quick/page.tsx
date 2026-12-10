@@ -9,7 +9,7 @@ import {
   type QuickPrefill,
 } from "@/features/business/components/QuickPriceView";
 import { buildEventPrefill } from "@/features/business/lib/event-prefill.server";
-import { calcTravelCharge, dateSurcharge } from "@/features/business/lib/pricing-policy";
+import { dateSurcharge, travelEntryFromMinutes } from "@/features/business/lib/pricing-policy";
 import { getPolicy, lookupPublicHoliday } from "@/features/business/lib/pricing-policy.server";
 import { promoForJob } from "@/features/business/lib/promos.server";
 import { lookupDriveRoundTrip } from "@/features/business/lib/travel-distance";
@@ -133,16 +133,14 @@ async function travelForPrefill(
     distanceKm = result.data.there.distanceKm;
   }
   if (there <= 0) return null;
-  const label = prefill.jobAddress || `${there} min drive`;
-  return {
-    label,
-    cost: calcTravelCharge(there, back, travelRatePerHour, minTravelCharge),
-    isAuto: true,
-    destination: label,
-    durationMinsOneWay: there,
-    durationMinsBack: back,
-    distanceKmOneWay: distanceKm,
-  };
+  return travelEntryFromMinutes({
+    jobAddress: prefill.jobAddress,
+    there,
+    back,
+    travelRatePerHour,
+    minTravelCharge,
+    distanceKm,
+  });
 }
 
 /**

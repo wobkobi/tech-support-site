@@ -3,7 +3,10 @@
 // latest-wins via `lastSyncedAt` + `lastGoogleEtag`, recording a `ContactConflict` when both changed.
 
 import { getOAuth2Client } from "@/features/calendar/lib/google-calendar";
-import { findOrCreateContactByEmail } from "@/features/contacts/lib/find-or-create";
+import {
+  contactEmailMatch,
+  findOrCreateContactByEmail,
+} from "@/features/contacts/lib/find-or-create";
 import { mergeEmails } from "@/features/contacts/lib/merge-emails";
 import { addressCovers, resolveAddress } from "@/shared/lib/normalise-address";
 import { normaliseName } from "@/shared/lib/normalise-name";
@@ -273,11 +276,7 @@ export async function importGoogleContactByEmail(
       const live = await prisma.contact.findFirst({
         where: {
           deletedAt: null,
-          OR: [
-            { googleContactId: resourceName },
-            { email: { equals: needle, mode: "insensitive" } },
-            { altEmails: { has: needle } },
-          ],
+          OR: [{ googleContactId: resourceName }, ...contactEmailMatch(needle)],
         },
         select: { id: true },
       });

@@ -137,6 +137,61 @@ export function contactAddresses(contact: ReviewAskContactAddresses): string[] {
   return [...new Set(all)];
 }
 
+/** The three places a review ask is stamped, as rows the matchers below read. */
+export interface ReviewAskStamps {
+  /** Invoice emails that carried the review line (stamped on the invoice, never the contact). */
+  invoices: { contactId: string | null; clientEmail: string; reviewLinkSentAt: Date | null }[];
+  /** Booking review links (manual resends, older cron sends). */
+  bookings: { email: string; reviewSentAt: Date | null }[];
+}
+
+/** A contact as the ask matchers read it; `reviewLinkSentAt` is the hand-sent link stamp. */
+export interface ReviewAskPerson extends ReviewAskContactAddresses {
+  id: string;
+  reviewLinkSentAt: Date | null;
+}
+
+/**
+ * Latest review ask to a person across all three stamps: their own hand-sent link, any
+ * invoice tied to them by id or address, and any booking under one of their addresses.
+ * @param person - The contact.
+ * @param stamps - Stamped invoice and booking rows.
+ * @param addresses - Addresses to match; defaults to {@link contactAddresses}.
+ * @returns Latest ask, or null when never asked.
+ */
+export function lastReviewAskAt(
+  person: ReviewAskPerson,
+  stamps: ReviewAskStamps,
+  addresses: string[] = contactAddresses(person),
+): Date | null {
+  const asks = [
+    person.reviewLinkSentAt,
+    ...stamps.invoices
+      .filter((i) => i.contactId === person.id || addresses.includes(normaliseEmail(i.clientEmail)))
+      .map((i) => i.reviewLinkSentAt),
+    ...stamps.bookings
+      .filter((b) => addresses.includes(normaliseEmail(b.email)))
+      .map((b) => b.reviewSentAt),
+  ].flatMap((d) => (d ? [d.getTime()] : []));
+  return asks.length ? new Date(Math.max(...asks)) : null;
+}
+
+/**
+ * Whether an opt-out list (review asks or mailing) covers a person, by id or any address.
+ * @param rows - Opt-out rows.
+ * @param person - The contact's id and addresses.
+ * @param person.id - Contact id.
+ * @param addresses - Addresses to match (from {@link contactAddresses}).
+ * @returns True when one of the rows is theirs.
+ */
+export function optOutCovers(
+  rows: { email: string; contactId: string | null }[],
+  person: { id: string },
+  addresses: string[],
+): boolean {
+  return rows.some((r) => r.contactId === person.id || addresses.includes(normaliseEmail(r.email)));
+}
+
 /**
  * The invoice's address when it belongs to the contact, else the contact's primary
  * (invoices can carry a company accounts or stale address). A contact with no address on

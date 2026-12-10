@@ -14,6 +14,7 @@ import {
   type ActivePromo,
   type PromoContext,
 } from "@/features/business/lib/promo-rules";
+import { contactEmailMatch } from "@/features/contacts/lib/find-or-create";
 import { normaliseEmail } from "@/shared/lib/normalise-email";
 import { prisma } from "@/shared/lib/prisma";
 import type { Prisma, Promo } from "@prisma/client";
@@ -189,14 +190,7 @@ async function resolveCustomer(context: PromoContext): Promise<CustomerIdentity>
     .findFirst({
       where: {
         deletedAt: null,
-        ...(context.contactId
-          ? { id: context.contactId }
-          : {
-              OR: [
-                { email: { equals: email, mode: "insensitive" } },
-                { altEmails: { has: email } },
-              ],
-            }),
+        ...(context.contactId ? { id: context.contactId } : { OR: contactEmailMatch(email) }),
       },
       select: { id: true, email: true, altEmails: true },
     })

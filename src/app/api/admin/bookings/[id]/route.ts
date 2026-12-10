@@ -33,6 +33,7 @@ import {
   SCHEDULE_CALENDAR_TAG,
 } from "@/features/calendar/lib/google-calendar";
 import { removeBookingEvent } from "@/features/calendar/lib/pending-calendar-deletes";
+import { liveContactByEmail } from "@/features/contacts/lib/find-or-create";
 import {
   sendCustomerBookingCancellation,
   sendCustomerBookingConfirmation,
@@ -448,13 +449,7 @@ export async function PATCH(
     const contact = booking.email
       ? await prisma.contact
           .findFirst({
-            where: {
-              OR: [
-                { email: { equals: booking.email, mode: "insensitive" } },
-                { altEmails: { has: booking.email.toLowerCase() } },
-              ],
-              deletedAt: null,
-            },
+            where: liveContactByEmail(booking.email),
             select: { id: true },
           })
           .catch(() => null)
@@ -584,15 +579,7 @@ export async function PATCH(
   }
 
   // Sync the live contact matched by primary or alt email, case-insensitively.
-  const contactEmailMatch = booking.email
-    ? {
-        OR: [
-          { email: { equals: booking.email, mode: "insensitive" as const } },
-          { altEmails: { has: booking.email.toLowerCase() } },
-        ],
-        deletedAt: null,
-      }
-    : null;
+  const contactEmailMatch = booking.email ? liveContactByEmail(booking.email) : null;
 
   if (canonicalAddress !== undefined && contactEmailMatch) {
     try {

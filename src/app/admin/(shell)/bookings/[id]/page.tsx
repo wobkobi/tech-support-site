@@ -18,6 +18,7 @@ import { InvoiceStatusBadge } from "@/features/business/components/invoice/Invoi
 import { formatMins, formatNZD } from "@/features/business/lib/business";
 import { formatQuotedRange } from "@/features/business/lib/estimate-range";
 import { nzTimeLabel } from "@/features/calendar/lib/running-late";
+import { liveContactByEmail } from "@/features/contacts/lib/find-or-create";
 import { Notice } from "@/shared/components/Notice";
 import { requireAdminAuth } from "@/shared/lib/auth";
 import { cn } from "@/shared/lib/cn";
@@ -131,13 +132,7 @@ export default async function BookingDetailPage({
       booking.email
         ? prisma.contact
             .findFirst({
-              where: {
-                OR: [
-                  { email: { equals: booking.email, mode: "insensitive" } },
-                  { altEmails: { has: booking.email.toLowerCase() } },
-                ],
-                deletedAt: null,
-              },
+              where: liveContactByEmail(booking.email),
               select: { id: true, name: true, email: true, phone: true },
             })
             .catch(() => null)

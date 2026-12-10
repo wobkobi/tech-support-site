@@ -2,7 +2,7 @@
 // Shared types, styles and formatters for the week grid and day agenda.
 
 import { cn } from "@/shared/lib/cn";
-import { NZ_TZ, dateKeyParts } from "@/shared/lib/timezone-utils";
+import { NZ_TZ } from "@/shared/lib/timezone-utils";
 import type React from "react";
 
 export type WeekViewKind = "booking" | "work" | "personal" | "travel";
@@ -56,23 +56,6 @@ export function optimisticBusyEvent(dayKey: string): WeekEvent {
     location: null,
     isAllDay: true,
   };
-}
-
-/**
- * Monday's NZ date key for the week containing `dayKey`. Pure UTC date maths, so DST
- * can't shift it.
- * @param dayKey - Any NZ YYYY-MM-DD.
- * @returns Monday-of-week NZ date key.
- */
-export function mondayOf(dayKey: string): string {
-  const [y, m, d] = dateKeyParts(dayKey);
-  const utc = new Date(Date.UTC(y, m - 1, d));
-  const back = (utc.getUTCDay() + 6) % 7;
-  const monday = new Date(Date.UTC(y, m - 1, d - back));
-  const my = monday.getUTCFullYear();
-  const mm = String(monday.getUTCMonth() + 1).padStart(2, "0");
-  const md = String(monday.getUTCDate()).padStart(2, "0");
-  return `${my}-${mm}-${md}`;
 }
 
 /** Tailwind classes per event kind. Keep colours in sync with the legend. */

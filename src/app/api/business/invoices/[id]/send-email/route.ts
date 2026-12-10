@@ -10,7 +10,7 @@ import {
 } from "@/features/business/lib/invoice-email-request";
 import { generateInvoicePdf, serialiseInvoice } from "@/features/business/lib/invoice-pdf";
 import { parseObjectId } from "@/features/business/lib/validation";
-import { attachEmailIfMissing } from "@/features/contacts/lib/find-or-create";
+import { attachEmailIfMissing, liveContactByEmail } from "@/features/contacts/lib/find-or-create";
 import { sendInvoiceEmail } from "@/features/reviews/lib/email-invoice";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
@@ -40,13 +40,7 @@ async function promoteContactEmail(
       ? await prisma.contact.findFirst({ where: { id: contactId, deletedAt: null }, select })
       : oldEmail
         ? await prisma.contact.findFirst({
-            where: {
-              deletedAt: null,
-              OR: [
-                { email: { equals: oldEmail, mode: "insensitive" } },
-                { altEmails: { has: oldEmail } },
-              ],
-            },
+            where: liveContactByEmail(oldEmail),
             select,
           })
         : null;

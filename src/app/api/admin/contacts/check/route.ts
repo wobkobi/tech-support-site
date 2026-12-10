@@ -3,7 +3,7 @@
 // is re-checked against Google; `linkedContactId` is the contact matched by Google link.
 // With no email, that link or a match on the mobile is the whole answer.
 
-import { findContactByPhone } from "@/features/contacts/lib/find-or-create";
+import { findContactByPhone, liveContactByEmail } from "@/features/contacts/lib/find-or-create";
 import { importGoogleContactByEmail } from "@/features/contacts/lib/google-contacts";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
@@ -62,10 +62,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   const hit = await prisma.contact.findFirst({
-    where: {
-      OR: [{ email: { equals: email, mode: "insensitive" } }, { altEmails: { has: email } }],
-      deletedAt: null,
-    },
+    where: liveContactByEmail(email),
     select: { id: true },
   });
   if (hit) return NextResponse.json({ ok: true, exists: true, contactId: hit.id, linkedContactId });

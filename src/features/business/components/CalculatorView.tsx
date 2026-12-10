@@ -83,9 +83,9 @@ import type { ReissuePrefill } from "@/features/business/lib/invoice-reissue";
 import { isBusinessModifier } from "@/features/business/lib/job-modifiers";
 import { fitTasksToWindow } from "@/features/business/lib/parse-hydrate";
 import {
-  calcTravelCharge,
   chosenSurcharge,
   surchargeOption,
+  travelEntryFromMinutes,
   type CancellationPolicy,
 } from "@/features/business/lib/pricing-policy";
 import type { ActivePromo } from "@/features/business/lib/promo-rules";
@@ -223,17 +223,14 @@ export function CalculatorView({
   // TravelBlock, since a fresh lookup on a past job would quote tomorrow's traffic.
   const [travelEntries, setTravelEntries] = useState<TravelEntry[]>(() => {
     if (!eventPrefill?.travelMinsThere || eventPrefill.travelMinsThere <= 0) return [];
-    const there = eventPrefill.travelMinsThere;
-    const back = eventPrefill.travelMinsBack ?? there;
     return [
-      {
-        label: eventPrefill.jobAddress || `${there} min drive`,
-        cost: calcTravelCharge(there, back, pricing.travelRatePerHour, pricing.minTravelCharge),
-        isAuto: true,
-        destination: eventPrefill.jobAddress || `${there} min drive`,
-        durationMinsOneWay: there,
-        durationMinsBack: back,
-      },
+      travelEntryFromMinutes({
+        jobAddress: eventPrefill.jobAddress,
+        there: eventPrefill.travelMinsThere,
+        back: eventPrefill.travelMinsBack,
+        travelRatePerHour: pricing.travelRatePerHour,
+        minTravelCharge: pricing.minTravelCharge,
+      }),
     ];
   });
   // Tasks, parts, and notes

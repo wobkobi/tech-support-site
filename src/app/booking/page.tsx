@@ -9,16 +9,14 @@ import {
   buildAvailableDays,
   hourLabel,
   type BookableDay,
-  type ExistingBooking,
 } from "@/features/booking/lib/booking";
 import { withCustomerNotice } from "@/features/booking/lib/booking-travel.server";
+import {
+  loadBlockingBookings,
+  loadGridEvents,
+} from "@/features/booking/lib/existing-bookings.server";
 import { withDateSurcharges } from "@/features/business/lib/pricing-policy.server";
 import { hasActivePromoCode } from "@/features/business/lib/promos.server";
-import {
-  CALENDAR_CACHE_STALE_MS,
-  CALENDAR_CACHE_TTL_MS,
-} from "@/features/calendar/lib/calendar-cache";
-import { fetchAllCalendarEvents } from "@/features/calendar/lib/google-calendar";
 import { BreadcrumbJsonLd } from "@/shared/components/BreadcrumbJsonLd";
 import { Notice } from "@/shared/components/Notice";
 import { CARD, CardPage } from "@/shared/components/PageLayout";
@@ -27,7 +25,6 @@ import { PixelEvent } from "@/shared/components/PixelEvent";
 import { getIdentity } from "@/shared/lib/business-identity.server";
 import { cn } from "@/shared/lib/cn";
 import { pageOpenGraph } from "@/shared/lib/open-graph";
-import { prisma } from "@/shared/lib/prisma";
 import { getSettings } from "@/shared/lib/settings/get-settings";
 import { nzMinuteOfDay } from "@/shared/lib/timezone-utils";
 import type { Metadata } from "next";
@@ -49,107 +46,6 @@ export const metadata: Metadata = {
 
 // Slots are time-sensitive; ISR can serve stale pages indefinitely on low-traffic routes.
 export const dynamic = "force-dynamic";
-
-interface CalendarFetchResult {
-  events: Array<{ id: string; start: string; end: string }>;
-  /** True when cache was empty AND live fetch failed; UI should hide slots. */
-  degraded: boolean;
-}
-
-/**
- * Fetch live calendar events and repopulate the cache in the background.
- * @param now - Current date
- * @param maxDate - Maximum booking date
- * @returns Live events from the Google Calendar API.
- */
-async function fetchLiveAndCache(
-  now: Date,
-  maxDate: Date,
-): Promise<Array<{ id: string; start: string; end: string }>> {
-  const liveEvents = await fetchAllCalendarEvents(now, maxDate);
-  console.log(`[booking/page] Fetched ${liveEvents.length} live calendar events`);
-
-  const cacheExpiry = new Date(now.getTime() + CALENDAR_CACHE_TTL_MS);
-  void Promise.all(
-    liveEvents.map((e) =>
-      prisma.calendarEventCache.upsert({
-        where: { eventId_calendarEmail: { eventId: e.id, calendarEmail: e.calendarEmail } },
-        create: {
-          eventId: e.id,
-          calendarEmail: e.calendarEmail,
-          startAt: new Date(e.start),
-          endAt: new Date(e.end),
-          fetchedAt: now,
-          expiresAt: cacheExpiry,
-        },
-        update: {
-          startAt: new Date(e.start),
-          endAt: new Date(e.end),
-          fetchedAt: now,
-          expiresAt: cacheExpiry,
-        },
-      }),
-    ),
-  ).catch((err) => console.error("[booking/page] Failed to populate calendar cache:", err));
-
-  return liveEvents.map((e) => ({ id: e.id, start: e.start, end: e.end }));
-}
-
-/**
- * Get calendar events: fresh cache, then stale-while-revalidate, blocking on the live
- * API only when nothing usable is cached.
- * @param now - Current date
- * @param maxDate - Maximum booking date
- * @returns Events plus a `degraded` flag for the no-data state.
- */
-async function getCalendarEvents(now: Date, maxDate: Date): Promise<CalendarFetchResult> {
-  // One read covers fresh and stale rows; expiresAt decides which path below. The
-  // submit-time check reads the calendars live, so a stale row can't let a clash through.
-  const cachedEvents = await prisma.calendarEventCache.findMany({
-    where: {
-      fetchedAt: { gt: new Date(now.getTime() - CALENDAR_CACHE_STALE_MS) },
-      endAt: { gte: now },
-    },
-    select: {
-      eventId: true,
-      startAt: true,
-      endAt: true,
-      expiresAt: true,
-    },
-  });
-
-  if (cachedEvents.length > 0) {
-    const hasExpired = cachedEvents.some((e) => e.expiresAt <= now);
-    if (hasExpired) {
-      // Missed cron: serve the expired rows, refresh in the background.
-      console.log(
-        "[booking/page] Serving %s stale cached calendar events; refreshing in background",
-        cachedEvents.length,
-      );
-      void fetchLiveAndCache(now, maxDate).catch((err) =>
-        console.error("[booking/page] Background calendar refresh failed:", err),
-      );
-    } else {
-      console.log(`[booking/page] Using ${cachedEvents.length} cached calendar events`);
-    }
-    return {
-      events: cachedEvents.map((e) => ({
-        id: e.eventId,
-        start: e.startAt.toISOString(),
-        end: e.endAt.toISOString(),
-      })),
-      degraded: false,
-    };
-  }
-
-  // Nothing usable cached - block on the live API.
-  try {
-    return { events: await fetchLiveAndCache(now, maxDate), degraded: false };
-  } catch (error) {
-    console.error("[booking/page] Failed to fetch live calendar events:", error);
-    return { events: [], degraded: true };
-  }
-}
 
 /**
  * Fetch available days server-side with calendar blocking.
@@ -187,33 +83,12 @@ async function getAvailableDays(): Promise<{
 
   // Load blocking bookings and calendar events
   const [existingBookings, calendar, noticeConfig] = await Promise.all([
-    prisma.booking.findMany({
-      where: {
-        status: "confirmed",
-        endAt: { gte: now },
-      },
-      select: {
-        id: true,
-        startAt: true,
-        endAt: true,
-        bufferBeforeMin: true,
-        bufferAfterMin: true,
-      },
-    }),
-    getCalendarEvents(now, maxDate),
+    loadBlockingBookings(now),
+    loadGridEvents(now, maxDate),
     withCustomerNotice(now, config),
   ]);
 
-  // Build the bookable-day grid
-  const existingForSlots: ExistingBooking[] = existingBookings.map((b) => ({
-    id: b.id,
-    startAt: b.startAt,
-    endAt: b.endAt,
-    bufferBeforeMin: b.bufferBeforeMin,
-    bufferAfterMin: b.bufferAfterMin,
-  }));
-
-  const built = buildAvailableDays(existingForSlots, calendar.events, now, noticeConfig);
+  const built = buildAvailableDays(existingBookings, calendar.events, now, noticeConfig);
   return {
     days: built.days,
     degraded: calendar.degraded,

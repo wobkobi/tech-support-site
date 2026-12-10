@@ -1,6 +1,8 @@
 // src/features/business/lib/contact-review-token.ts
 // Per-contact review token for review-ask links, and the invoice > contact lookup.
 
+import { contactEmailMatch } from "@/features/contacts/lib/find-or-create";
+import { normaliseEmail } from "@/shared/lib/normalise-email";
 import { prisma } from "@/shared/lib/prisma";
 import { randomUUID } from "crypto";
 
@@ -46,12 +48,10 @@ export async function findInvoiceContact({
   contactId: string | null | undefined;
   clientEmail: string | null | undefined;
 }): Promise<{ id: string; email: string | null; altEmails: string[] } | null> {
-  const email = clientEmail?.trim().toLowerCase();
+  const email = normaliseEmail(clientEmail);
   const or = [
     ...(contactId ? [{ id: contactId }] : []),
-    ...(email
-      ? [{ email: { equals: email, mode: "insensitive" as const } }, { altEmails: { has: email } }]
-      : []),
+    ...(email ? contactEmailMatch(email) : []),
   ];
   if (or.length === 0) return null;
   return prisma.contact.findFirst({

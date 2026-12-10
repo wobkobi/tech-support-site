@@ -10,6 +10,8 @@ import {
   decideReviewAsk,
   hadGoogleAsk,
   jobWhollyFailed,
+  lastReviewAskAt,
+  optOutCovers,
   pickReviewAskAddress,
   reviewAskClockStart,
   reviewAskDueAt,
@@ -210,41 +212,7 @@ export async function loadReviewAskCandidates(
     }),
   ]);
 
-  /**
-   * Whether an opt-out list covers this contact.
-   * @param rows - Opt-out rows.
-   * @param id - Contact id.
-   * @param addresses - The contact's addresses.
-   * @returns True when any row matches the id or an address.
-   */
-  const optedOut = (
-    rows: Array<{ email: string; contactId: string | null }>,
-    id: string,
-    addresses: string[],
-  ): boolean => rows.some((r) => r.contactId === id || addresses.includes(normaliseEmail(r.email)));
-
-  /**
-   * The latest of the three "asked for a review" stamps for a contact.
-   * @param contact - The contact, with its own stamp.
-   * @param addresses - The contact's addresses.
-   * @returns Latest ask, or null when never asked.
-   */
-  const lastAsked = (contact: (typeof contacts)[number], addresses: string[]): Date | null => {
-    const stamps: Date[] = [];
-    if (contact.reviewLinkSentAt) stamps.push(contact.reviewLinkSentAt);
-    for (const i of askedInvoices) {
-      if (
-        i.reviewLinkSentAt &&
-        (i.contactId === contact.id || addresses.includes(normaliseEmail(i.clientEmail)))
-      )
-        stamps.push(i.reviewLinkSentAt);
-    }
-    for (const b of askedBookings) {
-      if (b.reviewSentAt && addresses.includes(normaliseEmail(b.email)))
-        stamps.push(b.reviewSentAt);
-    }
-    return stamps.length ? new Date(Math.max(...stamps.map((d) => d.getTime()))) : null;
-  };
+  const stamps = { invoices: askedInvoices, bookings: askedBookings };
 
   const failFactor = (await getSettings()).pricing.unsuccessfulWorkFactor;
   const candidates: ReviewAskCandidate[] = [];
@@ -259,9 +227,9 @@ export async function loadReviewAskCandidates(
         unsuccessful: jobWhollyFailed(inv, failFactor),
         hasContact: !!contact,
         address,
-        reviewOptOut: contact ? optedOut(reviewOptOuts, contact.id, addresses) : false,
-        mailingOptOut: contact ? optedOut(mailingOptOuts, contact.id, addresses) : false,
-        lastAskedAt: contact ? lastAsked(contact, addresses) : null,
+        reviewOptOut: contact ? optOutCovers(reviewOptOuts, contact, addresses) : false,
+        mailingOptOut: contact ? optOutCovers(mailingOptOuts, contact, addresses) : false,
+        lastAskedAt: contact ? lastReviewAskAt(contact, stamps, addresses) : null,
       },
       timing,
       now,

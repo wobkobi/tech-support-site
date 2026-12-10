@@ -25,8 +25,13 @@ import {
   getCachedScheduleEvents,
   type CalendarEvent,
 } from "@/features/calendar/lib/google-calendar";
+import { loadReviewAskIndex } from "@/features/reviews/lib/review-ask-coverage.server";
+import {
+  contactAddresses,
+  lastReviewAskAt,
+  optOutCovers,
+} from "@/features/reviews/lib/review-ask-rules";
 import { formatDateTimeShort } from "@/shared/lib/date-format";
-import { toE164NZ } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";
 import { getSettings } from "@/shared/lib/settings/get-settings";
 import { nzDateKey, nzDateParts, nzMidnightUtc } from "@/shared/lib/timezone-utils";
@@ -187,9 +192,8 @@ export async function loadDashboardData(now: Date): Promise<DashboardData> {
     pendingReviews,
     recentContacts,
     pastConfirmedBookings,
-    contactsWithReviewSent,
-    unsentContacts,
-    bookingsWithReviewSent,
+    reviewAskContacts,
+    reviewAsks,
     todaysBookings,
     monthIncome,
     unpaidInvoices,
@@ -197,8 +201,6 @@ export async function loadDashboardData(now: Date): Promise<DashboardData> {
     recentInvoices,
     latestCacheEntry,
     retainerContacts,
-    invoicesWithReviewSent,
-    reviewAskOptOuts,
     chartIncome,
     chartExpenses,
     gst,
@@ -247,23 +249,21 @@ export async function loadDashboardData(now: Date): Promise<DashboardData> {
       take: 10,
       select: { id: true, name: true, email: true, startAt: true, reviewSentAt: true },
     }),
+    // Review-link suggestions: every live contact, filtered against the ask index below.
     prisma.contact.findMany({
-      where: { reviewLinkSentAt: { not: null }, deletedAt: null },
-      select: { email: true, phone: true },
-    }),
-    // Suggestion candidates: contacts never stamped as sent (isSet covers pre-field rows).
-    prisma.contact.findMany({
-      where: {
-        deletedAt: null,
-        OR: [{ reviewLinkSentAt: null }, { reviewLinkSentAt: { isSet: false } }],
-      },
+      where: { deletedAt: null },
       orderBy: { name: "asc" },
-      select: { id: true, name: true, email: true, phone: true, address: true },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        altEmails: true,
+        phone: true,
+        address: true,
+        reviewLinkSentAt: true,
+      },
     }),
-    prisma.booking.findMany({
-      where: { reviewSentAt: { not: null } },
-      select: { email: true, phone: true },
-    }),
+    loadReviewAskIndex(),
     // Today's confirmed and completed bookings, so a finished job still counts toward "Jobs
     // today"; calendar-only jobs join them.
     prisma.booking.findMany({
@@ -325,16 +325,6 @@ export async function loadDashboardData(now: Date): Promise<DashboardData> {
       orderBy: { name: "asc" },
       select: { id: true, name: true, retainerTier: true, retainerPrice: true },
     }),
-    // Review asks sent from an invoice (automatic or Send now) count as asked too.
-    prisma.invoice.findMany({
-      where: { reviewLinkSentAt: { not: null } },
-      select: { contactId: true, clientEmail: true },
-    }),
-    // Anyone who stopped review asks, or unsubscribed from email, isn't suggested.
-    Promise.all([
-      prisma.reviewAskOptOut.findMany({ select: { email: true, contactId: true } }),
-      prisma.emailOptOut.findMany({ select: { email: true, contactId: true } }),
-    ]).then(([a, b]) => [...a, ...b]),
     // Chart series: income and expense rows for its 12 months, bucketed per NZ month below.
     prisma.incomeEntry.findMany({
       where: { date: { gte: chartStart } },
@@ -376,26 +366,14 @@ export async function loadDashboardData(now: Date): Promise<DashboardData> {
   }
 
   // --- Review-link coverage ---
-  const sentEmails = new Set<string>([
-    ...contactsWithReviewSent.flatMap((c) => (c.email ? [c.email.toLowerCase()] : [])),
-    ...bookingsWithReviewSent.flatMap((b) => (b.email ? [b.email.toLowerCase()] : [])),
-    ...invoicesWithReviewSent.flatMap((i) => (i.clientEmail ? [i.clientEmail.toLowerCase()] : [])),
-    ...reviewAskOptOuts.map((o) => o.email.toLowerCase()),
-  ]);
-  const skipIds = new Set<string>([
-    ...invoicesWithReviewSent.flatMap((i) => (i.contactId ? [i.contactId] : [])),
-    ...reviewAskOptOuts.flatMap((o) => (o.contactId ? [o.contactId] : [])),
-  ]);
-  const sentPhones = new Set<string>([
-    ...contactsWithReviewSent.flatMap((c) => (c.phone ? [toE164NZ(c.phone)] : [])),
-    ...bookingsWithReviewSent.flatMap((b) => (b.phone ? [toE164NZ(b.phone)] : [])),
-  ]);
-  // An unsent contact sharing an email/phone with any sent record is already covered.
-  const contactsWithoutReviewLinks = unsentContacts.filter((c) => {
-    if (skipIds.has(c.id)) return false;
-    if (c.email && sentEmails.has(c.email.toLowerCase())) return false;
-    if (c.phone && sentPhones.has(toE164NZ(c.phone))) return false;
-    return true;
+  // Suggest only contacts never asked by any route (link, invoice or booking, on any of their
+  // addresses) who haven't stopped review asks or unsubscribed from email.
+  const contactsWithoutReviewLinks: ReviewLinkCandidate[] = reviewAskContacts.flatMap((c) => {
+    const addresses = contactAddresses(c);
+    if (lastReviewAskAt(c, reviewAsks, addresses)) return [];
+    if (optOutCovers(reviewAsks.reviewOptOuts, c, addresses)) return [];
+    if (optOutCovers(reviewAsks.mailingOptOuts, c, addresses)) return [];
+    return [{ id: c.id, name: c.name, email: c.email, phone: c.phone, address: c.address }];
   });
 
   // --- Derived KPIs for the dashboard sections ---
