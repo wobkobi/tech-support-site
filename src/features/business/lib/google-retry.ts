@@ -84,7 +84,11 @@ export async function withRetry<T>(fn: () => Promise<T>, opts: RetryOpts = {}): 
       const backoff = baseMs * 2 ** attempt + Math.random() * 250;
       const delay = Math.max(backoff, retryAfterMs(err) ?? 0);
       console.warn(
-        `[${label}] transient error (attempt ${attempt + 1}/${retries + 1}), retrying in ${Math.round(delay)}ms:`,
+        "[%s] transient error (attempt %s/%s), retrying in %sms:",
+        label,
+        attempt + 1,
+        retries + 1,
+        Math.round(delay),
         httpStatus(err) ?? (err as { code?: unknown })?.code ?? String(err),
       );
       await new Promise((resolve) => setTimeout(resolve, delay));

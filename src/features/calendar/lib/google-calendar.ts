@@ -595,7 +595,7 @@ export async function fetchAllCalendarEventsDetailed(
         console.log(`[calendar] ${calendarId}: ${processedEvents.length} events`);
         return processedEvents;
       } catch (error) {
-        console.error(`[calendar] Failed to fetch events from ${calendarId}:`, error);
+        console.error("[calendar] Failed to fetch events from %s:", calendarId, error);
         return null;
       }
     }),
@@ -616,7 +616,9 @@ export async function fetchAllCalendarEventsDetailed(
   }
 
   console.log(
-    `[calendar] Total: ${allEvents.length} events across ${calendarIds.length} calendars`,
+    "[calendar] Total: %s events across %s calendars",
+    allEvents.length,
+    calendarIds.length,
   );
   return { events: allEvents, failedCalendarIds };
 }

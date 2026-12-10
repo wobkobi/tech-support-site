@@ -37,7 +37,7 @@ export async function POST(
     });
     return NextResponse.json({ ok: true });
   } catch (err) {
-    console.error(`[api/admin/contacts/${id}/clear-review-link] failed:`, err);
+    console.error("[api/admin/contacts/%s/clear-review-link] failed:", id, err);
     return errorResponse("Failed to clear review link.", 500);
   }
 }

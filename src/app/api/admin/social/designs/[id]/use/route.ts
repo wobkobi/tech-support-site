@@ -131,7 +131,7 @@ export async function POST(request: NextRequest, { params }: Ctx): Promise<NextR
 
   await writeKeepingUpdatedAt(id, () => ({ postId }));
   await snapshotBeforeSave(id, true).catch((error: unknown) =>
-    console.error(`[social-design] ${id} version copy failed:`, error),
+    console.error("[social-design] %s version copy failed:", id, error),
   );
   if (linked) await deleteUnusedMedia(mediaUrlsOf(linked));
   return okResponse({

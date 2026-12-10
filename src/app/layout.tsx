@@ -1,6 +1,7 @@
 // src/app/layout.tsx
 // Root layout for the App Router. Injects global styles, metadata, and JSON-LD.
 
+import { formatMoneyCompact } from "@/features/business/lib/business-format";
 import { getPublicPricing, publicRateCard } from "@/features/business/lib/pricing-policy.server";
 import { GoogleTag } from "@/shared/components/GoogleTag";
 import { MetaPixel } from "@/shared/components/MetaPixel";
@@ -137,7 +138,9 @@ export default async function RootLayout({
   const hourly = publicRateCard(pricing, null).map((line) => line.price);
   const [minRate, maxRate] = [Math.min(...hourly), Math.max(...hourly)];
   const priceRange =
-    minRate === maxRate ? `NZ$${minRate} per hour` : `NZ$${minRate}-${maxRate} per hour`;
+    minRate === maxRate
+      ? `NZ${formatMoneyCompact(minRate)} per hour`
+      : `NZ${formatMoneyCompact(minRate)}-${formatMoneyCompact(maxRate)} per hour`;
   const openingHoursSpecification = advertisedHours(identity, availability).map(
     ({ day, open, close }) => ({
       "@type": "OpeningHoursSpecification",

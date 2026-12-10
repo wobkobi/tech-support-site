@@ -40,7 +40,7 @@ export async function sendOverdueReminder(invoice: PrismaInvoice): Promise<Remin
   try {
     pdfBytes = await generateInvoicePdf(serialiseInvoice(invoice));
   } catch (err) {
-    console.error(`[invoice-reminders] PDF generation failed for ${invoice.number}:`, err);
+    console.error("[invoice-reminders] PDF generation failed for %s:", invoice.number, err);
     return { ok: false, error: "PDF generation failed" };
   }
 
@@ -67,7 +67,7 @@ export async function sendOverdueReminder(invoice: PrismaInvoice): Promise<Remin
       reminderNumber,
     });
   } catch (err) {
-    console.error(`[invoice-reminders] Reminder send threw for ${invoice.number}:`, err);
+    console.error("[invoice-reminders] Reminder send threw for %s:", invoice.number, err);
   }
   if (!accepted) {
     await prisma.invoice
@@ -79,7 +79,7 @@ export async function sendOverdueReminder(invoice: PrismaInvoice): Promise<Remin
         },
       })
       .catch((err: unknown) =>
-        console.error(`[invoice-reminders] Couldn't release the claim on ${invoice.number}:`, err),
+        console.error("[invoice-reminders] Couldn't release the claim on %s:", invoice.number, err),
       );
     return { ok: false, error: "Email send failed" };
   }

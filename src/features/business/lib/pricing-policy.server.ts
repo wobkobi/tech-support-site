@@ -297,7 +297,10 @@ export const getPublicPricing = cache(async (): Promise<PublicPricing> => {
         publicLabel,
         kind: "delta",
         effectiveRate: roundCents(baseRate + row.hourlyDelta),
-        deltaDescription: row.hourlyDelta > 0 ? `+$${row.hourlyDelta}` : `-$${-row.hourlyDelta}`,
+        deltaDescription:
+          row.hourlyDelta > 0
+            ? `+${formatMoneyCompact(row.hourlyDelta)}`
+            : `-${formatMoneyCompact(-row.hourlyDelta)}`,
         description: MODIFIER_DESCRIPTIONS[row.label] ?? "",
         shortPhrase: MODIFIER_SHORT_PHRASES[row.label] ?? publicLabel.toLowerCase(),
         rateSentence: MODIFIER_RATE_SENTENCES[row.label] ?? `${publicLabel}: ${RATE_SLOT}.`,

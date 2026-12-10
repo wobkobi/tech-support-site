@@ -37,17 +37,26 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
     for (const r of result.rearmed) {
       console.log(
-        `[cron/reconcile-booking-times] ${r.bookingId} (${r.name}) re-armed: ${r.stamps.join("+")}`,
+        "[cron/reconcile-booking-times] %s re-armed: %s",
+        r.bookingId,
+        r.stamps.join("+"),
       );
     }
     for (const gone of result.missing) {
       console.warn(
-        `[cron/reconcile-booking-times] ${gone.bookingId} (${gone.name}) has no calendar event - emails paused`,
+        "[cron/reconcile-booking-times] %s has no calendar event - emails paused",
+        gone.bookingId,
       );
     }
 
     console.log(
-      `[cron/reconcile-booking-times] done: checked=${result.checked} corrected=${result.drifted.length} rearmed=${result.rearmed.length} missing=${result.missing.length} restored=${result.restored} unreadable=${result.unreadable}`,
+      "[cron/reconcile-booking-times] done: checked=%s corrected=%s rearmed=%s missing=%s restored=%s unreadable=%s",
+      result.checked,
+      result.drifted.length,
+      result.rearmed.length,
+      result.missing.length,
+      result.restored,
+      result.unreadable,
     );
 
     // Its own failure mustn't hide the reconcile result above.
@@ -60,7 +69,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       calendarDeletes.cleared + calendarDeletes.failed + calendarDeletes.abandoned > 0
     ) {
       console.log(
-        `[cron/reconcile-booking-times] calendar deletes: cleared=${calendarDeletes.cleared} failed=${calendarDeletes.failed} abandoned=${calendarDeletes.abandoned}`,
+        "[cron/reconcile-booking-times] calendar deletes: cleared=%s failed=%s abandoned=%s",
+        calendarDeletes.cleared,
+        calendarDeletes.failed,
+        calendarDeletes.abandoned,
       );
     }
 

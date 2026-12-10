@@ -55,7 +55,8 @@ export function validateEnv(): void {
 
   if (missingRecommended.length > 0) {
     console.warn(
-      `[env] Recommended vars not set (related features will be disabled): ${missingRecommended.join(", ")}`,
+      "[env] Recommended vars not set (related features will be disabled): %s",
+      missingRecommended.join(", "),
     );
   }
 

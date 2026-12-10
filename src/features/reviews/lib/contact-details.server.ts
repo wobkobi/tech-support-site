@@ -33,6 +33,6 @@ export async function fillBlankContactDetails(
       await prisma.contact.update({ where: { id: contactId }, data });
     }
   } catch (err) {
-    console.warn(`[reviews] Couldn't save the review's contact details on ${contactId}:`, err);
+    console.warn("[reviews] Couldn't save the review's contact details on %s:", contactId, err);
   }
 }

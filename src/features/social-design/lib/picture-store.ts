@@ -63,7 +63,7 @@ export async function deleteUnusedMedia(urls: (string | null | undefined)[]): Pr
       ]);
       if (posts === 0 && designs === 0 && emails === 0) await del(url);
     } catch (error) {
-      console.error(`[social-design] couldn't clean up ${url}:`, error);
+      console.error("[social-design] couldn't clean up %s:", url, error);
     }
   }
 }

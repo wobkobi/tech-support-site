@@ -43,6 +43,7 @@ import { isAdminRequest } from "@/shared/lib/auth";
 import { getIdentity } from "@/shared/lib/business-identity.server";
 import { parseDateKey } from "@/shared/lib/date-format";
 import { normaliseEmail } from "@/shared/lib/normalise-email";
+import { normaliseName } from "@/shared/lib/normalise-name";
 import { validatePhone } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";
 import { Prisma } from "@prisma/client";
@@ -67,7 +68,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const contactIds = [...new Set(rows.map((r) => r.contactId).filter((id) => id !== null))];
   const contacts = contactIds.length
     ? await prisma.contact.findMany({
-        where: { id: { in: contactIds } },
+        where: { id: { in: contactIds }, deletedAt: null },
         select: { id: true, name: true, company: true },
       })
     : [];
@@ -322,7 +323,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           number: alloc.number,
           isQuote: isQuote === true ? true : null,
           quoteValidUntil: quoteValidValue,
-          clientName,
+          clientName: normaliseName(clientName),
           clientEmail: emailValue,
           clientPhone: phone.e164 || null,
           issueDate: issueDateValue,

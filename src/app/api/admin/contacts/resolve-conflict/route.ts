@@ -4,6 +4,7 @@
 import { splitName } from "@/features/contacts/lib/split-name";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { normaliseName } from "@/shared/lib/normalise-name";
 import { normaliseContactPhone } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";
 import { Prisma } from "@prisma/client";
@@ -49,11 +50,31 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const normalisedPhone =
     phone !== undefined ? normaliseContactPhone(phone) || phone.trim() || null : null;
 
-  const contactUpdate: Record<string, string | null> = {};
-  if (name !== undefined) contactUpdate.name = name.trim();
+  const cleanName = name !== undefined ? normaliseName(name) : undefined;
+
+  const contactUpdate: Prisma.ContactUpdateInput = {};
+  if (name !== undefined) contactUpdate.name = cleanName ?? "";
   if (phone !== undefined) contactUpdate.phone = normalisedPhone;
 
   try {
+    // A replaced main number is often still live (home vs mobile), so keep it in altPhones;
+    // that also stops the same conflict being raised again from older bookings.
+    if (phone !== undefined) {
+      const current = await prisma.contact.findUnique({
+        where: { id: contactId },
+        select: { phone: true, altPhones: true },
+      });
+      if (!current) return errorResponse("Contact not found.", 404);
+      const oldKey = normaliseContactPhone(current.phone);
+      const newKey = normaliseContactPhone(normalisedPhone);
+      if (oldKey && oldKey !== newKey) {
+        const alts = new Set(current.altPhones.map((p) => normaliseContactPhone(p) ?? p));
+        alts.add(oldKey);
+        if (newKey) alts.delete(newKey);
+        contactUpdate.altPhones = { set: [...alts] };
+      }
+    }
+
     // Contact and source move together.
     const writes: Prisma.PrismaPromise<unknown>[] = [
       prisma.contact.update({ where: { id: contactId }, data: contactUpdate }),
@@ -61,15 +82,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     if (source === "Booking") {
       const bookingUpdate: Record<string, string | null> = {};
-      if (name !== undefined) bookingUpdate.name = name.trim();
+      if (name !== undefined) bookingUpdate.name = cleanName ?? "";
       if (phone !== undefined) bookingUpdate.phone = normalisedPhone;
       if (Object.keys(bookingUpdate).length > 0) {
         writes.push(prisma.booking.update({ where: { id: sourceId }, data: bookingUpdate }));
       }
     } else if (source === "Review") {
       // Reviews store name as firstName/lastName - only name conflicts arise from Reviews.
-      if (name !== undefined) {
-        const { givenName, familyName } = splitName(name);
+      if (cleanName !== undefined) {
+        const { givenName, familyName } = splitName(cleanName);
         writes.push(
           prisma.review.update({
             where: { id: sourceId },

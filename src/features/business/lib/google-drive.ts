@@ -77,7 +77,7 @@ async function ensureAnyoneWithLinkReader(fileId: string): Promise<void> {
       sendNotificationEmail: false,
     });
   } catch (err) {
-    console.warn(`[drive] Failed to set anyone-with-link reader on ${fileId}:`, err);
+    console.warn("[drive] Failed to set anyone-with-link reader on %s:", fileId, err);
   }
 }
 
@@ -118,7 +118,10 @@ export async function uploadInvoicePdf(
             : null;
       if (status !== 404 && status !== 410) throw err;
       console.warn(
-        `[drive] File ${existingFileId} (${invoiceNumber}) is gone (${status}); creating new file:`,
+        "[drive] File %s (%s) is gone (%s); creating new file:",
+        existingFileId,
+        invoiceNumber,
+        status,
         err,
       );
     }

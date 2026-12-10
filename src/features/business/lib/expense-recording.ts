@@ -78,7 +78,8 @@ export async function recordExpense(data: RecordExpenseInput): Promise<RecordExp
     const spreadsheetId = await resolveSheetIdForDate(entry.date);
     if (!spreadsheetId) {
       console.warn(
-        `[expenses] No sheet found for ${entry.date.toISOString()} - cron self-heal will append later`,
+        "[expenses] No sheet found for %s - cron self-heal will append later",
+        entry.date.toISOString(),
       );
       sheetSyncWarning = true;
     } else {
@@ -92,7 +93,7 @@ export async function recordExpense(data: RecordExpenseInput): Promise<RecordExp
       await prisma.expenseEntry.update({ where: { id: entry.id }, data: { sheetRowKey } });
     }
   } catch (err) {
-    console.error(`[expenses] Failed to append to sheet for entry ${entry.id}:`, err);
+    console.error("[expenses] Failed to append to sheet for entry %s:", entry.id, err);
     sheetSyncWarning = true;
   }
 

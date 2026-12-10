@@ -1051,7 +1051,9 @@ export async function runSheetsImport(dryRun: boolean): Promise<ImportResult> {
         result.deletions = { status: "applied", rows: removed.map((r) => reportRow(r)), held };
         if (removed.length > 0) {
           console.info(
-            `[sheets-import] Removed ${removed.length} row(s) deleted in the Sheet: ${removed.map(describeLedgerRow).join("; ")}`,
+            "[sheets-import] Removed %s row(s) deleted in the Sheet: %s",
+            removed.length,
+            removed.map(describeLedgerRow).join("; "),
           );
         }
         await notifyDeletionOutcome(plan, removed);
@@ -1067,7 +1069,7 @@ export async function runSheetsImport(dryRun: boolean): Promise<ImportResult> {
 
     if (warnings.length > 0) {
       result.warnings = warnings;
-      console.warn(`[sheets-import] ${warnings.length} warnings:`, warnings);
+      console.warn("[sheets-import] %s warnings:", warnings.length, warnings);
     }
     return result;
   } finally {

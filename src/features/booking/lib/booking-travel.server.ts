@@ -104,9 +104,7 @@ async function priceLeg(leg: TravelLeg): Promise<number | null> {
     },
   );
   if (minutes === null) {
-    console.warn(
-      `[booking-travel] Couldn't price "${leg.origin}" > "${leg.destination}"; leaving the time open`,
-    );
+    console.warn("[booking-travel] Couldn't price a leg; leaving the time open");
     return null;
   }
   if (priceCache.size >= PRICE_CACHE_MAX) {

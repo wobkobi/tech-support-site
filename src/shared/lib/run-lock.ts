@@ -42,7 +42,7 @@ export async function releaseRunLock(key: string): Promise<void> {
   try {
     await prisma.setting.deleteMany({ where: { key } });
   } catch (err) {
-    console.warn(`[run-lock] Failed to release ${key}:`, err);
+    console.warn("[run-lock] Failed to release %s:", key, err);
   }
 }
 

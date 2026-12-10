@@ -283,7 +283,7 @@ async function releaseAlert(
       })
     : prisma.runningLateAlert.deleteMany({ where: { key, sentAt } });
   await release.catch((err: unknown) =>
-    console.error(`[travel-alerts] release ${key} failed`, err),
+    console.error("[travel-alerts] release %s failed", key, err),
   );
 }
 

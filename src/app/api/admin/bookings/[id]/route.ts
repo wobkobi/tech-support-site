@@ -43,6 +43,9 @@ import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
 import { formatDateTimeShort } from "@/shared/lib/date-format";
 import { isPastEditWindow } from "@/shared/lib/edit-window";
+import { resolveAddress } from "@/shared/lib/normalise-address";
+import { normaliseEmail } from "@/shared/lib/normalise-email";
+import { normaliseName } from "@/shared/lib/normalise-name";
 import { toE164NZ } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";
 import { getSettings } from "@/shared/lib/settings/get-settings";
@@ -183,8 +186,8 @@ export async function PATCH(
   // Sparse update: only fields present in the body get written.
   const data: Record<string, unknown> = {};
 
-  if (body.name !== undefined) data.name = body.name.trim();
-  if (body.email !== undefined) data.email = body.email.trim();
+  if (body.name !== undefined) data.name = normaliseName(body.name);
+  if (body.email !== undefined) data.email = normaliseEmail(body.email);
   if (body.phone !== undefined) data.phone = toE164NZ(body.phone) || null;
   if (body.notes !== undefined) data.notes = body.notes;
   if (body.accessNotes !== undefined) {
@@ -192,15 +195,20 @@ export async function PATCH(
   }
   // The columns are what the detail page, its Maps button and the emails read; the unit has
   // its own, or the emails print it twice ("12/12/160 Kepa Rd").
+  // Canonicalise like the public flow; a failed lookup keeps the typed text.
+  let canonicalAddress: string | undefined;
   if (body.address !== undefined) {
-    const { unit, rest } = splitUnitFromAddress(body.address);
+    const typed = body.address.trim();
+    const resolution = typed ? await resolveAddress(typed) : null;
+    canonicalAddress = resolution?.status === "resolved" ? resolution.address : typed;
+    const { unit, rest } = splitUnitFromAddress(canonicalAddress);
     data.address = rest || null;
     data.unit = unit || null;
   }
 
-  if (body.address !== undefined && body.notes === undefined) {
+  if (canonicalAddress !== undefined && body.notes === undefined) {
     const currentNotes = booking.notes ?? "";
-    const newAddress = body.address.trim();
+    const newAddress = canonicalAddress;
     if (/^Address:\s*/im.test(currentNotes)) {
       data.notes = currentNotes.replace(/^(Address:\s*).*$/im, newAddress ? `$1${newAddress}` : "");
     } else if (newAddress) {
@@ -247,6 +255,7 @@ export async function PATCH(
     if (live && !body.force) {
       const conflict = await findScheduleConflict(id, booking.calendarEventId, startAt, endAt);
       if (conflict) {
+        // use-booking-actions matches the "That overlaps " prefix to offer "Save anyway".
         return errorResponse(`That overlaps ${conflict}.`, 409);
       }
     }
@@ -522,7 +531,6 @@ export async function PATCH(
             : null,
           address: emailAddress,
           meetingType: updated.meetingType,
-          rescheduleCount: updated.rescheduleCount,
         },
         {
           kind: "rescheduled",
@@ -584,11 +592,11 @@ export async function PATCH(
       }
     : null;
 
-  if (body.address !== undefined && contactEmailMatch) {
+  if (canonicalAddress !== undefined && contactEmailMatch) {
     try {
       await prisma.contact.updateMany({
         where: contactEmailMatch,
-        data: { address: body.address.trim() || null },
+        data: { address: canonicalAddress || null },
       });
     } catch (err) {
       console.error("[admin/bookings] Failed to update contact address:", err);

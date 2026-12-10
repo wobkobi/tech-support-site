@@ -34,7 +34,7 @@ export async function POST(
     if (stamped.count === 0) return errorResponse("That contact has no review link.", 404);
     return NextResponse.json({ ok: true });
   } catch (err) {
-    console.error(`[api/admin/contacts/${id}/review-link-texted] failed:`, err);
+    console.error("[api/admin/contacts/%s/review-link-texted] failed:", id, err);
     return errorResponse("Couldn't record the text.", 500);
   }
 }

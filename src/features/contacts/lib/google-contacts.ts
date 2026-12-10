@@ -6,6 +6,7 @@ import { getOAuth2Client } from "@/features/calendar/lib/google-calendar";
 import { findOrCreateContactByEmail } from "@/features/contacts/lib/find-or-create";
 import { mergeEmails } from "@/features/contacts/lib/merge-emails";
 import { addressCovers, resolveAddress } from "@/shared/lib/normalise-address";
+import { normaliseName } from "@/shared/lib/normalise-name";
 import { isNZMobileKey, normaliseContactPhone, toE164NZ } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";
 import { people as googlePeople, type people_v1 } from "@googleapis/people";
@@ -202,7 +203,7 @@ async function tidyRepeatedAddresses(
     );
     return updated.data.etag ?? etag;
   } catch (err) {
-    console.error(`[google-contacts] Couldn't tidy ${resourceName}'s repeated address:`, err);
+    console.error("[google-contacts] Couldn't tidy %s's repeated address:", resourceName, err);
     return etag;
   }
 }
@@ -219,7 +220,7 @@ export async function deleteContactFromGoogle(resourceName: string): Promise<boo
     return true;
   } catch (err) {
     if (googleErrorStatus(err) === 404) return true;
-    console.error(`[google-contacts] deleteContactFromGoogle failed for ${resourceName}:`, err);
+    console.error("[google-contacts] deleteContactFromGoogle failed for %s:", resourceName, err);
     return false;
   }
 }
@@ -312,8 +313,8 @@ export async function importGoogleContactByEmail(
     }
     return { found: true, contactId: contact.id };
   } catch (err) {
-    // Not interpolated: the address comes from a query string and arg 1 is a format string.
-    console.error("[google-contacts] importGoogleContactByEmail failed for %s:", needle, err);
+    // The address is left out of the log: it is customer PII.
+    console.error("[google-contacts] importGoogleContactByEmail failed:", err);
     return { found: false, failed: true };
   }
 }
@@ -435,11 +436,14 @@ export async function importFromGoogleContacts(): Promise<number> {
         const rawPhone = person.phoneNumbers?.[0]?.value?.trim() ?? null;
         const phone = rawPhone ? toE164NZ(rawPhone) || rawPhone : null;
         const normPhone = normaliseContactPhone(rawPhone);
-        const name =
-          person.names?.[0]?.displayName?.trim() ??
-          person.names?.[0]?.givenName?.trim() ??
-          person.organizations?.[0]?.name?.trim() ??
+        // Normalised like every site write, so a stored "John Smith" doesn't read as renamed
+        // from Google's "john smith" on each import.
+        const rawName =
+          person.names?.[0]?.displayName ??
+          person.names?.[0]?.givenName ??
+          person.organizations?.[0]?.name ??
           null;
+        const name = rawName === null ? null : normaliseName(rawName);
         const address = person.addresses?.[0]?.formattedValue?.trim() ?? null;
         const company = person.organizations?.[0]?.name?.trim() || null;
         const email = emailEntry ?? (normPhone ? (emailByMobileKey.get(normPhone) ?? null) : null);
@@ -565,7 +569,8 @@ export async function importFromGoogleContacts(): Promise<number> {
           count++;
         } catch (importError) {
           console.error(
-            `[google-contacts] Failed to import contact (resource ${resourceName}):`,
+            "[google-contacts] Failed to import contact (resource %s):",
+            resourceName,
             importError,
           );
         }
@@ -783,7 +788,7 @@ export async function pushPhoneOnlyContactToGoogle(contactId: string): Promise<C
     }
     return await createGoogleContact(people, contact);
   } catch (err) {
-    console.error(`[google-contacts] pushPhoneOnlyContactToGoogle failed for ${contactId}:`, err);
+    console.error("[google-contacts] pushPhoneOnlyContactToGoogle failed for %s:", contactId, err);
     return failureOutcome(err);
   }
 }
@@ -842,7 +847,7 @@ export async function syncContactToGoogle(contactId: string): Promise<ContactSyn
         // Only a 404 means they're gone. Searching and creating after a rate limit or an
         // outage made a second Google contact for someone Google still had.
         if (googleErrorStatus(err) !== 404) {
-          console.error(`[google-contacts] Couldn't read ${stored}:`, err);
+          console.error("[google-contacts] Couldn't read %s:", stored, err);
           return failureOutcome(err);
         }
         console.warn(`[google-contacts] ${stored} is gone from Google, searching by email`);
@@ -884,7 +889,8 @@ export async function syncContactToGoogle(contactId: string): Promise<ContactSyn
       !contact.lastSyncedAt || contact.updatedAt.getTime() > contact.lastSyncedAt.getTime();
     const googleChanged = !contact.lastGoogleEtag || currentEtag !== contact.lastGoogleEtag;
 
-    const googleName = googlePerson.names?.[0]?.displayName?.trim() || null;
+    // Normalised before the compare, so a case-only difference is a noop, not a pull or conflict.
+    const googleName = normaliseName(googlePerson.names?.[0]?.displayName ?? "") || null;
     const googleEmailList = (googlePerson.emailAddresses ?? [])
       .map((e) => e.value?.trim())
       .filter((v): v is string => !!v);
@@ -978,7 +984,7 @@ export async function syncContactToGoogle(contactId: string): Promise<ContactSyn
         // Refresh etag from the response - the write above changed it.
         googlePerson.etag = updated.data.etag ?? currentEtag;
       } catch (err) {
-        console.error(`[google-contacts] updateContact failed for ${target}:`, err);
+        console.error("[google-contacts] updateContact failed for %s:", target, err);
         pushError = err ?? new Error("updateContact failed");
       }
     }
@@ -1048,7 +1054,7 @@ export async function syncContactToGoogle(contactId: string): Promise<ContactSyn
     }
     return pushOk ? "synced" : failureOutcome(pushError);
   } catch (error) {
-    console.error(`[google-contacts] syncContactToGoogle failed for ${contactId}:`, error);
+    console.error("[google-contacts] syncContactToGoogle failed for %s:", contactId, error);
     return "failed";
   }
 }

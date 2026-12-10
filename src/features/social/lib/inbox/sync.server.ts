@@ -168,7 +168,7 @@ export async function syncComments(
         delete state.errors[platform];
       } catch (error) {
         const message = readableError(error);
-        console.error(`[inbox/sync] ${platform} failed:`, message);
+        console.error("[inbox/sync] %s failed:", platform, message);
         result[platform] = message;
         state.errors[platform] = message;
       }
@@ -187,7 +187,7 @@ export async function syncComments(
         delete state.messageErrors[messaging];
       } catch (error) {
         const message = readableError(error);
-        console.error(`[inbox/sync] ${platform} messages failed:`, message);
+        console.error("[inbox/sync] %s messages failed:", platform, message);
         result[`${messaging}:messages`] = message;
         state.messageErrors[messaging] = message;
       }

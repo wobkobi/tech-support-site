@@ -68,7 +68,7 @@ export async function POST(
   try {
     pdfBytes = await generateInvoicePdf(serialiseInvoice(updated));
   } catch (err) {
-    console.error(`[invoice-void] PDF generation failed for ${updated.number}:`, err);
+    console.error("[invoice-void] PDF generation failed for %s:", updated.number, err);
   }
 
   let notified = false;

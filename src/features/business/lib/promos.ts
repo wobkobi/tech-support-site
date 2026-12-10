@@ -3,6 +3,7 @@
 // publish cron's refreshPromoCacheAtBoundary (promos.server.ts, since client components import
 // this) bust the tag.
 
+import { formatMoneyCompact } from "@/features/business/lib/business-format";
 import {
   lockedDeltaShift,
   type LiveDelta,
@@ -945,7 +946,7 @@ export function describePromoDiscount(promo: ActivePromo): string {
       .sort((a, b) => a.minSpend - b.minSpend)
       .map(
         (tier) =>
-          `${describePromoDiscount({ ...promo, ...tier, tiers: [] })} over $${tier.minSpend}`,
+          `${describePromoDiscount({ ...promo, ...tier, tiers: [] })} over ${formatMoneyCompact(tier.minSpend)}`,
       )
       .join(", ");
   }
@@ -956,10 +957,10 @@ export function describePromoDiscount(promo: ActivePromo): string {
       : `${formatPercent(1 - promo.travelPercent)} off travel`;
   }
   if (promo.discountType === "fixed_amount" && promo.fixedAmount !== null) {
-    return `$${promo.fixedAmount} off`;
+    return `${formatMoneyCompact(promo.fixedAmount)} off`;
   }
   if (promo.flatHourlyRate !== null) {
-    return `$${promo.flatHourlyRate}/hr`;
+    return `${formatMoneyCompact(promo.flatHourlyRate)}/hr`;
   }
   if (promo.percentDiscount !== null) {
     return `${formatPercent(promo.percentDiscount)} off`;
@@ -1043,7 +1044,9 @@ export function describeRecurringWindow(window: RecurringWindow): string | null 
 function describeOfferCore(promo: ActivePromo): string {
   // Untiered only: a tiered promo already names a floor per band.
   const floor =
-    promo.minSpend != null && promo.tiers.length === 0 ? ` on jobs over $${promo.minSpend}` : "";
+    promo.minSpend != null && promo.tiers.length === 0
+      ? ` on jobs over ${formatMoneyCompact(promo.minSpend)}`
+      : "";
   const audience = promo.newCustomersOnly ? " for new customers" : "";
   return `${describePromoDiscount(promo)}${audience}${floor}`;
 }

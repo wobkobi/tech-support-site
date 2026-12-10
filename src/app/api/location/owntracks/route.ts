@@ -121,7 +121,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if (await claimCheck(now, comms.phoneCheckGapMin * 60_000)) {
       const result = await runRunningLateCheck("live", now, "location");
       console.log(
-        `[owntracks] check: checked=${result.checked} alerted=${result.alerted} failed=${result.failed}`,
+        "[owntracks] check: checked=%s alerted=%s failed=%s",
+        result.checked,
+        result.alerted,
+        result.failed,
       );
     }
   } catch (error) {

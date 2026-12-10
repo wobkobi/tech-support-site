@@ -62,7 +62,7 @@ async function promoteContactEmail(
       data: { email: newEmail, altEmails: { set: altEmails } },
     });
   } catch (err) {
-    console.error(`[invoice-email] Could not add ${newEmail} to the contact:`, err);
+    console.error("[invoice-email] Could not add the new email to the contact", contactId, err);
   }
 }
 
@@ -110,7 +110,7 @@ export async function POST(
   try {
     pdfBytes = await generateInvoicePdf(serialiseInvoice(sending));
   } catch (err) {
-    console.error(`[invoice-email] PDF generation failed for ${invoice.number}:`, err);
+    console.error("[invoice-email] PDF generation failed for %s:", invoice.number, err);
     return errorResponse("PDF generation failed", 500);
   }
 

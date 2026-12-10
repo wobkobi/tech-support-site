@@ -254,7 +254,9 @@ export async function refreshCalendarCache(options?: {
     console.log(`[refreshCalendarCache] Fetched ${rawEvents.length} calendar events`);
     if (failedCalendarIds.length > 0) {
       console.warn(
-        `[refreshCalendarCache] ${failedCalendarIds.length} calendar(s) failed to fetch (${failedCalendarIds.join(", ")}); their travel blocks are preserved this run`,
+        "[refreshCalendarCache] %s calendar(s) failed to fetch (%s); their travel blocks are preserved this run",
+        failedCalendarIds.length,
+        failedCalendarIds.join(", "),
       );
     }
   } catch (error) {
@@ -299,7 +301,9 @@ export async function refreshCalendarCache(options?: {
   await Promise.all(upsertPromises);
 
   console.log(
-    `[refreshCalendarCache] Cached ${upsertPromises.length} events, deleted ${deleteResult.count} expired entries`,
+    "[refreshCalendarCache] Cached %s events, deleted %s expired entries",
+    upsertPromises.length,
+    deleteResult.count,
   );
 
   // Travel blocks. Origin is the base address setting, else the HOME_ADDRESS env.
@@ -324,7 +328,11 @@ export async function refreshCalendarCache(options?: {
     console.log(`[travel] Total raw events: ${rawEvents.length}`);
     for (const e of rawEvents) {
       console.log(
-        `[travel]   event id=${e.id} cal=${e.calendarEmail} start=${e.start} location=${e.location ?? "(none)"}`,
+        "[travel]   event id=%s cal=%s start=%s location=%s",
+        e.id,
+        e.calendarEmail,
+        e.start,
+        e.location ?? "(none)",
       );
     }
   }
@@ -340,7 +348,8 @@ export async function refreshCalendarCache(options?: {
 
   if (isDev) {
     console.log(
-      `[travel] Eligible events (has location/summary, future): ${eligibleEvents.length}`,
+      "[travel] Eligible events (has location/summary, future): %s",
+      eligibleEvents.length,
     );
     for (const e of eligibleEvents) {
       console.log(
@@ -555,7 +564,8 @@ export async function refreshCalendarCache(options?: {
           if (existing.beforeEventId == null) {
             backfilledBeforeId = beforeId;
             console.log(
-              `[refreshCalendarCache] Backfilled missing beforeEventId cache for event ${event.id}`,
+              "[refreshCalendarCache] Backfilled missing beforeEventId cache for event %s",
+              event.id,
             );
           }
         } catch (err) {
@@ -586,7 +596,8 @@ export async function refreshCalendarCache(options?: {
           if (existing.afterEventId == null) {
             backfilledAfterId = afterId;
             console.log(
-              `[refreshCalendarCache] Backfilled missing afterEventId cache for event ${event.id}`,
+              "[refreshCalendarCache] Backfilled missing afterEventId cache for event %s",
+              event.id,
             );
           }
         } catch (err) {
@@ -638,12 +649,19 @@ export async function refreshCalendarCache(options?: {
     // Up to three parallel lookups; home > next only with a chaining candidate, for dwell.
     if (isDev && reuseRawToMinutes === null) {
       console.log(
-        `[travel] Calculating travel-to: ${effectiveOrigin} → ${eventLocation} (${travelMode})`,
+        "[travel] Calculating travel-to: %s → %s (%s)",
+        effectiveOrigin,
+        eventLocation,
+        travelMode,
       );
     }
     if (isDev && reuseRawBackMinutes === null) {
       console.log(
-        `[travel] Calculating travel-back: ${eventLocation} → ${effectiveBackDestination} (depart ${departureForBack.toISOString()}, ${travelMode})`,
+        "[travel] Calculating travel-back: %s → %s (depart %s, %s)",
+        eventLocation,
+        effectiveBackDestination,
+        departureForBack.toISOString(),
+        travelMode,
       );
     }
     if (isDev && chained) {
@@ -677,7 +695,8 @@ export async function refreshCalendarCache(options?: {
       console.log(`[travel] Travel-back result: ${rawTravelBackMinutes ?? "null (skipping)"} min`);
       if (chained) {
         console.log(
-          `[travel] Home → next result: ${rawHomeToNextMinutes ?? "null (skipping)"} min`,
+          "[travel] Home → next result: %s min",
+          rawHomeToNextMinutes ?? "null (skipping)",
         );
       }
     }
@@ -720,7 +739,10 @@ export async function refreshCalendarCache(options?: {
       const travelToStart = new Date(eventStart.getTime() - roundedTo * 60 * 1000);
       if (isDev) {
         console.log(
-          `[travel] Blocking travel-to (${travelToStart.toISOString()} → ${eventStart.toISOString()}) [${roundedTo} min]`,
+          "[travel] Blocking travel-to (%s → %s) [%s min]",
+          travelToStart.toISOString(),
+          eventStart.toISOString(),
+          roundedTo,
         );
       }
       try {
@@ -753,7 +775,10 @@ export async function refreshCalendarCache(options?: {
       const travelBackEnd = new Date(departureForBack.getTime() + roundedBack * 60 * 1000);
       if (isDev) {
         console.log(
-          `[travel] Blocking travel-back (${departureForBack.toISOString()} → ${travelBackEnd.toISOString()}) [${roundedBack} min]`,
+          "[travel] Blocking travel-back (%s → %s) [%s min]",
+          departureForBack.toISOString(),
+          travelBackEnd.toISOString(),
+          roundedBack,
         );
       }
       try {
@@ -882,7 +907,9 @@ export async function refreshCalendarCache(options?: {
         where: { id: { in: agedOutBlocks.map((b) => b.id) } },
       });
       console.log(
-        `[refreshCalendarCache] Purged ${purged.count} travel blocks older than ${TRAVEL_RETENTION_DAYS} days`,
+        "[refreshCalendarCache] Purged %s travel blocks older than %s days",
+        purged.count,
+        TRAVEL_RETENTION_DAYS,
       );
     } catch (err) {
       console.error("[refreshCalendarCache] Failed to purge aged-out TravelBlocks:", err);

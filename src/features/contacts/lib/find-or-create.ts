@@ -2,7 +2,8 @@
 // Find-or-create helpers for Contact rows by email or phone.
 // Email is not `@unique`, so prisma.contact.upsert can't be used; find + conditional create replaces it.
 
-import { normaliseEmail } from "@/shared/lib/normalise-email";
+import { normaliseEmail, normaliseEmailOrNull } from "@/shared/lib/normalise-email";
+import { normaliseName } from "@/shared/lib/normalise-name";
 import {
   isNZMobileKey,
   normaliseContactPhone,
@@ -96,7 +97,7 @@ export async function findOrCreateContactByEmail(
   }
   const contact = await prisma.contact.create({
     data: {
-      name: seed.name,
+      name: normaliseName(seed.name) || seed.name,
       email: normalisedEmail,
       phone: seed.phone ?? null,
       address: seed.address ?? null,
@@ -149,7 +150,7 @@ export async function attachEmailIfMissing(
     });
     return true;
   } catch (err) {
-    console.error("[contacts] Could not attach email to contact", normalisedEmail, contactId, err);
+    console.error("[contacts] Could not attach email to contact", contactId, err);
     return false;
   }
 }
@@ -240,8 +241,8 @@ export async function findOrCreateContactByPhone(
   if (existing) return { contact: existing, created: false };
   const contact = await prisma.contact.create({
     data: {
-      name: seed.name,
-      email: seed.email ?? null,
+      name: normaliseName(seed.name) || seed.name,
+      email: normaliseEmailOrNull(seed.email),
       phone: normalisedPhone,
       address: seed.address ?? null,
       addressUnverified: seed.addressUnverified ?? false,

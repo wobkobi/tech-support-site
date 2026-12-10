@@ -150,7 +150,7 @@ export async function sendOwnerPush(input: OwnerPushInput): Promise<OwnerPushRes
           }
           // Non-fatal: the device stays, and a stale lastSeenAt shows it in the device list.
           result.failed++;
-          console.error(`[push] send failed (${statusCode ?? "no status"})`, err);
+          console.error("[push] send failed (%s)", statusCode ?? "no status", err);
         }
       }),
     );

@@ -2,6 +2,7 @@
 // Client-safe price-band maths and formatting shared by the pricing wizard, booking-form
 // estimate and admin booking views: a point estimate becomes a confidence-scaled low/high band.
 
+import { formatMoneyCompact } from "@/features/business/lib/business-format";
 import { roundCents } from "@/shared/lib/money";
 import type { EstimateConfidence, EstimatorRange } from "@/shared/lib/settings/types";
 
@@ -83,7 +84,17 @@ export function priceRangeFor(
  */
 export function formatQuotedRange(low: number, high: number, travel: number | null): string {
   if (travel && travel > 0) {
-    return `$${low - travel} - $${high - travel} + $${travel} travel`;
+    return `${quotedMoney(low - travel)} - ${quotedMoney(high - travel)} + ${quotedMoney(travel)} travel`;
   }
-  return `$${low} - $${high}`;
+  return `${quotedMoney(low)} - ${quotedMoney(high)}`;
+}
+
+/**
+ * One amount in a quoted range. A promo can leave cents on travel, so the labour subtraction
+ * needs roundCents or it shows float noise ($60.00000000000001).
+ * @param n - Dollar amount.
+ * @returns "$65" or "$7.50".
+ */
+function quotedMoney(n: number): string {
+  return formatMoneyCompact(roundCents(n));
 }

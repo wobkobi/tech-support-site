@@ -10,6 +10,7 @@ import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
 import { resolveAddress } from "@/shared/lib/normalise-address";
 import { normaliseEmail, normaliseEmailOrNull } from "@/shared/lib/normalise-email";
+import { normaliseName } from "@/shared/lib/normalise-name";
 import { isValidPhone, normalisePhone, toE164NZ } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
@@ -119,7 +120,7 @@ export async function PATCH(
   }
 
   const updateData: Record<string, string | number | boolean | Date | string[] | null> = {};
-  if (body.name !== undefined) updateData.name = body.name.trim();
+  if (body.name !== undefined) updateData.name = normaliseName(body.name);
   if (body.email !== undefined) updateData.email = normaliseEmailOrNull(body.email);
   if (body.phone !== undefined) updateData.phone = toE164NZ(body.phone) || null;
   // Canonicalise like import and booking do; a failed lookup keeps the typed text.
@@ -165,7 +166,7 @@ export async function PATCH(
   try {
     await syncContactToGoogle(id);
   } catch (syncError) {
-    console.error(`[api/admin/contacts/${id}] Google sync failed (non-fatal):`, syncError);
+    console.error("[api/admin/contacts/%s] Google sync failed (non-fatal):", id, syncError);
   }
 
   return NextResponse.json({ ok: true, contact });
