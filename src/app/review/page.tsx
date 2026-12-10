@@ -73,6 +73,8 @@ export default async function ReviewPage({
     firstName: string | null;
     lastName: string | null;
     isAnonymous: boolean;
+    status: "pending" | "approved";
+    verified: boolean;
   } | null = null;
 
   // Check Booking and Contact in parallel; the contact match includes merged-in alt
@@ -84,6 +86,15 @@ export default async function ReviewPage({
       email: true,
       phone: true,
       reviewLinkSubmittedAt: true,
+    } as const;
+    const reviewSelect = {
+      id: true,
+      text: true,
+      firstName: true,
+      lastName: true,
+      isAnonymous: true,
+      status: true,
+      verified: true,
     } as const;
     const [booking, liveContact, maybeExistingReview] = await Promise.all([
       prisma.booking.findFirst({
@@ -100,7 +111,7 @@ export default async function ReviewPage({
       // Fetch speculatively - only used if the token maps to an already-reviewed source
       prisma.review.findFirst({
         where: { customerRef: token },
-        select: { id: true, text: true, firstName: true, lastName: true, isAnonymous: true },
+        select: reviewSelect,
       }),
     ]);
     // Fallback: a soft-deleted contact's unmerged token still renders.
@@ -130,7 +141,7 @@ export default async function ReviewPage({
         (await prisma.review.findFirst({
           where: { contactId: contact.id },
           orderBy: { createdAt: "desc" },
-          select: { id: true, text: true, firstName: true, lastName: true, isAnonymous: true },
+          select: reviewSelect,
         }));
       alreadyReviewed = !!contact.reviewLinkSubmittedAt || !!contactReview;
       if (alreadyReviewed) existingReview = contactReview;
@@ -140,6 +151,9 @@ export default async function ReviewPage({
   // as "jo@x.nz", which would then be published as the reviewer's name.
   if (prefillName && (prefillName.includes("@") || !prefillName.trim())) prefillName = null;
   const greeting = `Hi ${prefillName ?? "there"}!`;
+  // Mirrors PATCH: only a live, verified review stays up through an edit when auto-approve is on.
+  const editStaysLive =
+    existingReview?.status === "approved" && existingReview.verified && reviews.autoApproveVerified;
 
   return (
     <CardPage maxWidth="56rem">
@@ -198,7 +212,6 @@ export default async function ReviewPage({
                   prefillPhone={prefillPhone ?? undefined}
                   phone={identity.phone}
                   phoneTel={identity.phoneTel}
-                  googleReviewUrl={googleUrl}
                 />
               </div>
             </details>
@@ -214,7 +227,9 @@ export default async function ReviewPage({
               </h1>
               <p className="text-base text-rich-black/80">
                 {alreadyReviewed
-                  ? `${greeting} You can update your review any time using this link.`
+                  ? `${greeting} You can update your review any time using this link.${
+                      editStaysLive ? "" : " I check edits before they show on the site."
+                    }`
                   : `${greeting} Thanks for choosing To the Point Tech. I'd love to hear about your experience.`}
               </p>
             </section>

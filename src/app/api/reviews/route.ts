@@ -6,7 +6,7 @@ import { sendOwnerPush } from "@/features/notifications/lib/push";
 import { fillBlankContactDetails } from "@/features/reviews/lib/contact-details.server";
 import { sendOwnerReviewNotification } from "@/features/reviews/lib/email";
 import { revalidateReviewPaths } from "@/features/reviews/lib/revalidate";
-import { reviewTextError } from "@/features/reviews/lib/validation";
+import { parseReviewName, reviewTextError } from "@/features/reviews/lib/validation";
 import { errorResponse } from "@/shared/lib/api-response";
 import { normaliseEmailOrNull } from "@/shared/lib/normalise-email";
 import { normaliseContactPhone } from "@/shared/lib/normalise-phone";
@@ -56,8 +56,10 @@ export function createReviewsHandlers(prisma = prismaClient): {
 export const GET = createReviewsHandlers().GET;
 
 /**
- * POST /api/reviews - submit a review, optionally verified by a booking or contact token.
- * @param request - Review text, optional names, and optional verification fields.
+ * POST /api/reviews - submit a review through a personal review link. The booking or contact
+ * token must resolve to a live record; anything else is refused with a 403 before any owner
+ * email or push goes out.
+ * @param request - Review text, optional names, and the link's verification fields.
  * @returns `{ ok, id, verified, status }` (201), or an error.
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
@@ -66,24 +68,32 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   const prisma = prismaClient;
   try {
+    // Fields are typed unknown: the body is untrusted, and each is checked below.
     const body = (await request.json()) as {
-      text?: string;
-      firstName?: string;
-      lastName?: string;
-      isAnonymous?: boolean;
-      bookingId?: string;
-      contactId?: string;
-      reviewToken?: string;
-      contactEmail?: string;
-      contactPhone?: string;
+      text?: unknown;
+      firstName?: unknown;
+      lastName?: unknown;
+      isAnonymous?: unknown;
+      bookingId?: unknown;
+      contactId?: unknown;
+      reviewToken?: unknown;
+      contactEmail?: unknown;
+      contactPhone?: unknown;
     };
 
-    const text = body.text?.trim() ?? "";
-    const textErr = reviewTextError(text);
+    const textErr = reviewTextError(body.text);
     if (textErr) return errorResponse(textErr, 400);
+    const text = (body.text as string).trim();
 
-    const firstName = body.firstName?.trim() || null;
-    const lastName = body.lastName?.trim() || null;
+    const first = parseReviewName(body.firstName, "First name");
+    if (first.error !== null) return errorResponse(first.error, 400);
+    const last = parseReviewName(body.lastName, "Last name");
+    if (last.error !== null) return errorResponse(last.error, 400);
+    const firstName = first.name || null;
+    const lastName = last.name || null;
+    if (body.isAnonymous !== undefined && typeof body.isAnonymous !== "boolean") {
+      return errorResponse("Invalid anonymous setting.", 400);
+    }
     const isAnonymous = body.isAnonymous ?? false;
 
     if (!isAnonymous && !firstName) {
@@ -97,8 +107,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const { reviews: reviewSettings, comms } = await getSettings();
 
     let verified = false;
-    let bookingId = null;
-    let customerRef = null;
+    let bookingId: string | null = null;
+    let customerRef: string | null = null;
     let autoContactId: string | null = null;
     // Undoes the "reviewed" stamp if the review then can't be saved, so the link still
     // offers the form rather than an empty "edit your review".
@@ -165,12 +175,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         } catch {
           // best-effort
         }
-      } else {
-        // Booking gone: keep the token so the review stays identifiable.
-        customerRef = claimedToken;
-        console.warn(
-          `[reviews] booking-token submission matched no booking (bookingId=${claimedBookingId}); review kept with customerRef.`,
-        );
       }
     }
 
@@ -180,11 +184,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         where: {
           id: claimedContactId,
           OR: [{ reviewToken: claimedToken }, { altReviewTokens: { has: claimedToken } }],
+          deletedAt: null,
         },
-        select: { id: true, deletedAt: true },
+        select: { id: true },
       });
 
-      if (contact && !contact.deletedAt) {
+      if (contact) {
         // One review per contact; edits go through PATCH.
         const existing = await prisma.review.findFirst({
           where: { contactId: contact.id },
@@ -211,17 +216,25 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         verified = true;
         customerRef = claimedToken;
         autoContactId = contact.id;
-      } else if (contact) {
-        // Contact soft-deleted: keep the token for re-linking, but not verified.
-        customerRef = claimedToken;
-        console.warn(
-          `[reviews] contact-token submission matched a soft-deleted contact (contactId=${claimedContactId}); review kept with customerRef for later re-link.`,
-        );
       }
     }
 
+    // No live booking or contact behind the link: refuse, so nothing is saved and the owner
+    // isn't emailed or pushed. Matches the /review page, which shows no form without a link.
+    if (!verified) {
+      console.warn(
+        "[reviews] submission refused: no live booking or contact for the token (bookingId=%s, contactId=%s).",
+        claimedBookingId,
+        claimedContactId,
+      );
+      return errorResponse(
+        "I couldn't match this review to your review link. Please open the link from your email again, or get in touch and I'll send you a fresh one.",
+        403,
+      );
+    }
+
     // Verified reviews auto-approve only when the operator opts in.
-    const status = verified && reviewSettings.autoApproveVerified ? "approved" : "pending";
+    const status = reviewSettings.autoApproveVerified ? "approved" : "pending";
 
     let review;
     try {
@@ -248,8 +261,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     // Shared helper covers every review surface, including the home-page marquee.
     revalidateReviewPaths();
 
-    const contactEmail = normaliseEmailOrNull(body.contactEmail);
-    const contactPhone = normaliseContactPhone(body.contactPhone);
+    const contactEmail = normaliseEmailOrNull(
+      typeof body.contactEmail === "string" ? body.contactEmail : null,
+    );
+    const contactPhone = normaliseContactPhone(
+      typeof body.contactPhone === "string" ? body.contactPhone : null,
+    );
     if (autoContactId) {
       await fillBlankContactDetails(autoContactId, { email: contactEmail, phone: contactPhone });
     }

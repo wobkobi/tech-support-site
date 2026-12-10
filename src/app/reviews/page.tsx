@@ -12,6 +12,7 @@ import { getIdentity } from "@/shared/lib/business-identity.server";
 import { GOOGLE_BUSINESS_PROFILE_URL } from "@/shared/lib/business-profiles";
 import { pageOpenGraph } from "@/shared/lib/open-graph";
 import { prisma } from "@/shared/lib/prisma";
+import { getSettings } from "@/shared/lib/settings/get-settings";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type React from "react";
@@ -37,7 +38,7 @@ export const revalidate = 86400;
  * @returns Reviews page element.
  */
 export default async function ReviewsPage(): Promise<React.ReactElement> {
-  const [rows, identity] = await Promise.all([
+  const [rows, identity, { reviews: reviewSettings }] = await Promise.all([
     prisma.review.findMany({
       orderBy: { createdAt: "desc" },
       select: {
@@ -51,7 +52,9 @@ export default async function ReviewsPage(): Promise<React.ReactElement> {
       where: { status: "approved" },
     }),
     getIdentity(),
+    getSettings(),
   ]);
+  const googleReviewUrl = reviewSettings.googleReviewUrl.trim() || null;
 
   const normalisedRows: PublicReview[] = rows.map((r) => ({
     ...r,
@@ -88,19 +91,48 @@ export default async function ReviewsPage(): Promise<React.ReactElement> {
         <Section aria-labelledby="no-reviews-heading">
           <SectionHeading title="No reviews yet" id="no-reviews-heading" />
           <p>
-            Be the first!{" "}
-            <Link href="/booking" className={TEXT_LINK}>
-              Book an appointment
-            </Link>{" "}
-            and you'll get a review link after your visit.
+            {googleReviewUrl ? (
+              <>
+                Had an appointment with me? Be the first to{" "}
+                <a
+                  href={googleReviewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={TEXT_LINK}
+                >
+                  leave a review on Google
+                </a>
+                .
+              </>
+            ) : (
+              <>
+                None yet.{" "}
+                <Link href="/booking" className={TEXT_LINK}>
+                  Book an appointment
+                </Link>{" "}
+                and see for yourself.
+              </>
+            )}
           </p>
         </Section>
       ) : (
         <Section aria-label="Client reviews">
           <ReviewsList reviews={normalisedRows} />
-          <p className="mt-8 text-seasalt-700">
-            Had an appointment? You'll receive a review link by email after your visit.
-          </p>
+          {/* Google first: review asks can be skipped or opted out of, so no email is promised. */}
+          {googleReviewUrl && (
+            <p className="mt-8 text-seasalt-700">
+              Had an appointment with me?{" "}
+              <a
+                href={googleReviewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={TEXT_LINK}
+              >
+                Leave a review on Google
+              </a>
+              .
+            </p>
+          )}
         </Section>
       )}
 
