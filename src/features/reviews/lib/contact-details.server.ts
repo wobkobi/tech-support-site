@@ -1,8 +1,8 @@
 // src/features/reviews/lib/contact-details.server.ts
 // "Stay in touch" details from the review form, written into the linked contact's blank fields.
 
-import { validateEmail } from "@/features/booking/lib/booking";
 import { prisma } from "@/shared/lib/prisma";
+import { validateEmail } from "@/shared/lib/validate-email";
 
 /**
  * Fills a contact's empty email and phone from the review form. A filled field is never

@@ -1,5 +1,5 @@
 "use client";
-// src/app/admin/(shell)/business/invoices/[id]/InvoiceActions.tsx
+// src/features/business/components/invoice/InvoiceActions.tsx
 // Action buttons and modals for the invoice detail page (PDF, payment, send, text, void,
 // change, re-issue, delete, edit details). Below lg, unpaid invoices pin Mark as paid, Text
 // and Send to the screen bottom.
@@ -13,13 +13,13 @@ import { ConfirmDialog } from "@/features/admin/components/ui/ConfirmDialog";
 import { FieldError } from "@/features/admin/components/ui/FieldError";
 import { Modal } from "@/features/admin/components/ui/Modal";
 import { useToast } from "@/features/admin/components/ui/Toast";
-import { validateEmail } from "@/features/booking/lib/booking";
 import {
   type LikelyIncome,
   PaymentDialog,
 } from "@/features/business/components/invoice/PaymentDialog";
 import { reissueHref } from "@/features/business/lib/invoice-reissue";
 import { cn } from "@/shared/lib/cn";
+import { validateEmail } from "@/shared/lib/validate-email";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type React from "react";

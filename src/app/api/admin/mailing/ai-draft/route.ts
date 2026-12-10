@@ -2,7 +2,6 @@
 // Drafts a mailing email for the editor from a brief, or from a social post through Email this
 // too; nothing is saved or sent.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import {
   BRIEF_MAX,
   DRAFT_KINDS,
@@ -26,6 +25,7 @@ import { aiConfigured, isAiRateLimitError, jsonCompletion } from "@/shared/lib/a
 import { voiceRules } from "@/shared/lib/ai/voice-rules";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { getSettings } from "@/shared/lib/settings/get-settings";
 import { getSiteUrl } from "@/shared/lib/site-url";
 import { NextRequest, NextResponse } from "next/server";

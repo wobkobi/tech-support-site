@@ -2,7 +2,6 @@
 // Admin endpoint to resolve a ContactConflict: writes the winning value to the Contact,
 // marks it resolved, and re-syncs to Google.
 
-import { validateEmail } from "@/features/booking/lib/booking";
 import { syncContactToGoogle } from "@/features/contacts/lib/google-contacts";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
@@ -10,6 +9,7 @@ import { resolveAddress } from "@/shared/lib/normalise-address";
 import { normaliseEmailOrNull } from "@/shared/lib/normalise-email";
 import { normaliseName } from "@/shared/lib/normalise-name";
 import { prisma } from "@/shared/lib/prisma";
+import { validateEmail } from "@/shared/lib/validate-email";
 import { NextRequest, NextResponse } from "next/server";
 
 /**

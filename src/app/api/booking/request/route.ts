@@ -37,18 +37,18 @@ import { recordPromoRedemption } from "@/features/business/lib/promo-redemption"
 import { bookingPromoColumns, describeRecurringWindow } from "@/features/business/lib/promo-rules";
 import { resolvePromo } from "@/features/business/lib/promos.server";
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { createBookingEvent } from "@/features/calendar/lib/google-calendar";
 import { removeBookingEvent } from "@/features/calendar/lib/pending-calendar-deletes";
 import { findOrCreateContactByEmail } from "@/features/contacts/lib/find-or-create";
 import { syncContactToGoogle } from "@/features/contacts/lib/google-contacts";
-import { optOutByEmail, optOutContact } from "@/features/mailing/lib/opt-out.server";
-import { sendOwnerPush } from "@/features/notifications/lib/push";
 import {
   sendCustomerBookingConfirmation,
   sendOwnerBookingNotification,
-} from "@/features/reviews/lib/email-booking";
+} from "@/features/email/lib/email-booking";
+import { optOutByEmail, optOutContact } from "@/features/mailing/lib/opt-out.server";
+import { sendOwnerPush } from "@/features/notifications/lib/push";
 import { errorResponse } from "@/shared/lib/api-response";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { formatDateTimeShort } from "@/shared/lib/date-format";
 import { checkEmailDomain } from "@/shared/lib/email-domain.server";
 import { normaliseAddress } from "@/shared/lib/normalise-address";

@@ -5,7 +5,6 @@
 import { AdminButton } from "@/features/admin/components/ui/AdminButton";
 import { Card } from "@/features/admin/components/ui/Card";
 import { EmptyState } from "@/features/admin/components/ui/EmptyState";
-import { parseObjectId } from "@/features/business/lib/validation";
 import { ContentItemView } from "@/features/social/components/ContentItemView";
 import { toStatsRow } from "@/features/social/lib/content-row";
 import { IS_CONTENT, NOT_CONTENT } from "@/features/social/lib/filters";
@@ -17,6 +16,7 @@ import { contentStats, postingProblems } from "@/features/social/lib/postings.se
 import { loadItemQueues } from "@/features/social/lib/queues.server";
 import { listTags } from "@/features/social/lib/tags.server";
 import { requireAdminAuth } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";

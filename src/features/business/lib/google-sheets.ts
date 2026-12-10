@@ -1,8 +1,8 @@
 // src/features/business/lib/google-sheets.ts
 // Google Sheets v4 helpers for the invoice and quote counters on the SETTINGS tab.
 
-import { withRetry } from "@/features/business/lib/google-retry";
 import { getOAuth2Client } from "@/features/calendar/lib/google-calendar";
+import { withRetry } from "@/shared/lib/google-retry";
 import { sheets as googleSheets, type sheets_v4 } from "@googleapis/sheets";
 
 export interface InvoiceCounterData {

@@ -2,8 +2,8 @@
 // Request-body parsing for the mailing API. Sparse: only fields present in the body are
 // returned, so a PATCH writes exactly what the editor changed.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { parseAudience, type CampaignAudience } from "@/features/mailing/lib/audience";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 
 const MAX_NAME = 120;
 const MAX_SUBJECT = 200;

@@ -2,11 +2,11 @@
 // Sends an email to the list now, or re-sends only the copies that failed. Both are
 // refused inside quiet hours.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { retryFailedSends, startCampaignSend } from "@/features/mailing/lib/send.server";
 import { parseExcludedIds } from "@/features/mailing/lib/validate";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { NextRequest, NextResponse } from "next/server";
 
 /**

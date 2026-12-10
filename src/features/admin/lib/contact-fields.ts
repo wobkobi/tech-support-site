@@ -1,8 +1,8 @@
 // src/features/admin/lib/contact-fields.ts
 // Per-field validation for the name, email and phone on admin edit forms.
 
-import { validateEmail } from "@/features/booking/lib/booking";
 import { validatePhone } from "@/shared/lib/normalise-phone";
+import { validateEmail } from "@/shared/lib/validate-email";
 
 /** A contact field a save can reject. */
 export type ContactField = "name" | "email" | "phone";

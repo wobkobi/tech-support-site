@@ -2,10 +2,10 @@
 // Hides a Facebook or Instagram comment on the app, or shows it again. A hidden comment stays
 // visible to its writer and their friends only.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { actionErrorResponse, setHidden } from "@/features/social/lib/inbox/actions.server";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { NextRequest, NextResponse } from "next/server";
 
 /** Route context. */

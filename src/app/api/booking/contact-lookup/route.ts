@@ -2,8 +2,8 @@
 // Looks up a returning customer by email AND phone so the booking form can pre-fill
 // their name and address. An email alone never returns anyone's details.
 
-import { parseString } from "@/features/business/lib/validation";
 import { liveContactByEmail } from "@/features/contacts/lib/find-or-create";
+import { parseString } from "@/shared/lib/body-parsers";
 import { normaliseEmail } from "@/shared/lib/normalise-email";
 import { normaliseContactPhone, validatePhone } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";

@@ -3,11 +3,7 @@
 // Constants are DEFAULTS; live values come from getPolicy() in pricing-policy.server.ts. Client-safe (no Prisma).
 
 import { hourLabel } from "@/features/booking/lib/booking";
-import {
-  MIN_TRAVEL_CHARGE,
-  billableMins,
-  formatMoneyCompact,
-} from "@/features/business/lib/business";
+import { formatMoneyCompact } from "@/features/business/lib/business-format";
 import type { TravelEntry } from "@/features/business/types/business";
 import { formatDateShort } from "@/shared/lib/date-format";
 import { roundCents } from "@/shared/lib/money";
@@ -24,8 +20,27 @@ export const GST_REGISTERED = false;
 /** Minimum a WHOLE job bills (not per task); a multiple of BILLING_INCREMENT_MINS so floor + round don't double-snap. */
 export const MIN_BILLABLE_MINS = 15;
 
-/** Round-to-nearest step for billable time; mirrors {@link billableMins} in business.ts. */
+/** Round-to-nearest step for billable time; see {@link billableMins}. */
 export const BILLING_INCREMENT_MINS = 5;
+
+/**
+ * Fallback minimum (NZD) for a non-zero auto-calculated trip (see splitTravel in business.ts);
+ * the live value comes from pricing settings.
+ */
+export const MIN_TRAVEL_CHARGE = 10;
+
+/**
+ * Rounds a duration to the nearest {@link BILLING_INCREMENT_MINS} slot, symmetrically so
+ * one minute over never bumps a full slot.
+ * @param mins - Actual duration in minutes
+ * @param incrementMins - Billing increment; a missing or non-positive value uses the code const.
+ * @returns Billable duration rounded to the nearest billing increment
+ */
+export function billableMins(mins: number, incrementMins: number = BILLING_INCREMENT_MINS): number {
+  const inc = incrementMins > 0 ? incrementMins : BILLING_INCREMENT_MINS;
+  if (mins <= 0) return 0;
+  return Math.round(mins / inc) * inc;
+}
 
 /** Fallback fraction charged for an unsuccessful visit (0.5 = half price). */
 const UNSUCCESSFUL_WORK_FACTOR = 0.5;
@@ -843,10 +858,7 @@ export function gstCopy(registered: boolean = GST_REGISTERED): string {
     : "**Not GST registered.** The price you see is the price you pay.";
 }
 
-/**
- * Bundle of every policy value, resolved live by `getPolicy()`. A type, not an eager const:
- * {@link MIN_TRAVEL_CHARGE} comes from business.ts, which imports back from here (circular TDZ).
- */
+/** Bundle of every policy value, resolved live by `getPolicy()`. */
 export interface Policy {
   GST_REGISTERED: boolean;
   GST_RATE: number;

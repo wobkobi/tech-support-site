@@ -2,7 +2,6 @@
 // The one review-ask email every review request uses. Google is the main button, the site
 // form the fallback; identical for every recipient (Google bans asking only happy customers).
 
-import { signReviewAskStopToken } from "@/features/mailing/lib/unsubscribe-token.server";
 import {
   brandName,
   buildEmailSignature,
@@ -13,7 +12,8 @@ import {
   missingEmailEnv,
   renderNotificationEmail,
   sendOutreach,
-} from "@/features/reviews/lib/email-core";
+} from "@/features/email/lib/email-core";
+import { signReviewAskStopToken } from "@/features/mailing/lib/unsubscribe-token.server";
 import { getIdentity } from "@/shared/lib/business-identity.server";
 import { getSettings } from "@/shared/lib/settings/get-settings";
 import { getSiteUrl } from "@/shared/lib/site-url";

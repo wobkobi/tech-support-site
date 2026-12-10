@@ -9,7 +9,7 @@ import {
   missingEmailEnv,
   renderNotificationEmail,
   sendNow,
-} from "@/features/reviews/lib/email-core";
+} from "@/features/email/lib/email-core";
 import { formatNZPhone } from "@/shared/lib/normalise-phone";
 import { getSiteUrl } from "@/shared/lib/site-url";
 

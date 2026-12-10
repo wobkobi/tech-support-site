@@ -1,5 +1,5 @@
 // src/features/business/lib/business.ts
-// Core business maths: billable minutes, hourly rates, travel, line items, promo discounts
+// Core business maths: hourly rates, travel, line items, promo discounts
 // and job totals. Also re-exports the format, task-timing and invoice-maths helpers.
 
 import { formatMoneyCompact, unsuccessfulNote } from "@/features/business/lib/business-format";
@@ -10,10 +10,10 @@ import {
   type LineAmountInput,
 } from "@/features/business/lib/invoice-maths";
 import {
-  BILLING_INCREMENT_MINS,
   GST_RATE,
   GST_REGISTERED,
   MIN_BILLABLE_MINS,
+  MIN_TRAVEL_CHARGE,
 } from "@/features/business/lib/pricing-policy";
 import { lockedDeltaShift, type LockedDelta } from "@/features/business/lib/promo-locked-rates";
 import { promoForSpend, type PromoTierValues } from "@/features/business/lib/promo-tiers";
@@ -89,25 +89,6 @@ export {
   type TaskTimingConfig,
   type TaskWindowMismatch,
 } from "@/features/business/lib/task-timing";
-
-/**
- * Fallback minimum (NZD) for a non-zero auto-calculated trip (see {@link splitTravel});
- * the live value comes from pricing settings.
- */
-export const MIN_TRAVEL_CHARGE = 10;
-
-/**
- * Rounds a duration to the nearest {@link BILLING_INCREMENT_MINS} slot, symmetrically so
- * one minute over never bumps a full slot.
- * @param mins - Actual duration in minutes
- * @param incrementMins - Billing increment; a missing or non-positive value uses the code const.
- * @returns Billable duration rounded to the nearest billing increment
- */
-export function billableMins(mins: number, incrementMins: number = BILLING_INCREMENT_MINS): number {
-  const inc = incrementMins > 0 ? incrementMins : BILLING_INCREMENT_MINS;
-  if (mins <= 0) return 0;
-  return Math.round(mins / inc) * inc;
-}
 
 /**
  * Minutes between two HH:MM strings, rolling past midnight (23:40 > 00:10 is 30 min).
@@ -595,7 +576,6 @@ function jobPromoBreakdown(
 export function calcJobTotal(
   jobIn: JobCalculation,
   promo: JobPromo | null = null,
-  // Built at call time to avoid a circular-import TDZ with the pricing-policy module.
   pricing: JobPricing = {
     gstRegistered: GST_REGISTERED,
     minTravelCharge: MIN_TRAVEL_CHARGE,

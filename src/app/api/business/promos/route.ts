@@ -17,9 +17,9 @@ import {
   type PromoTierInput,
 } from "@/features/business/lib/promo-validation";
 import { ACTIVE_PROMO_TAG, isPromoCodeTaken } from "@/features/business/lib/promos.server";
-import { parseDate } from "@/features/business/lib/validation";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseDate } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";

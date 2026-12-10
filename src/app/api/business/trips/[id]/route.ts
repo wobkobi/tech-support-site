@@ -4,9 +4,9 @@
 
 import { parseTripInput, toTripRow } from "@/features/business/lib/trips";
 import { TRIP_SELECT } from "@/features/business/lib/trips.server";
-import { parseObjectId } from "@/features/business/lib/validation";
 import { errorResponse, isRecordNotFound, noStore } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 

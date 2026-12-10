@@ -3,9 +3,9 @@
 // when present and applies a sparse update; DELETE removes the subscription.
 
 import { VALID_FREQUENCIES } from "@/features/business/lib/constants";
-import { parseAmount, parseDate, parseRate } from "@/features/business/lib/validation";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseAmount, parseDate, parseRate } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 

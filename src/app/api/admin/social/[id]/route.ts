@@ -3,7 +3,6 @@
 // content items only, apart from tags, which any post can change; DELETE can take the post down
 // from its platforms first. Pictures and videos either one leaves unused are deleted from Blob.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { deleteUnusedMedia } from "@/features/social-design/lib/picture-store.server";
 import { MEDIA_SELECT, canTakeDown, formatOf, mediaUrlsOf } from "@/features/social/lib/media";
 import {
@@ -22,6 +21,7 @@ import { knownTagIds } from "@/features/social/lib/tags.server";
 import { takeDownDue } from "@/features/social/lib/targets";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 

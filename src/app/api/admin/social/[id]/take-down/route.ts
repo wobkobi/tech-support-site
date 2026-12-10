@@ -2,10 +2,10 @@
 // Deletes a posted post from every platform it's up on. The post itself stays in the
 // list, marked taken down, so it can still be duplicated.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { takeDownPost } from "@/features/social/lib/publish.server";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { NextRequest, NextResponse } from "next/server";
 
 /**

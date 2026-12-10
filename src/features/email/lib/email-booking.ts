@@ -1,4 +1,4 @@
-// src/features/reviews/lib/email-booking.ts
+// src/features/email/lib/email-booking.ts
 // Booking emails: owner notifications, customer confirmations, reminders and manage links.
 
 import { parseBookingNotes } from "@/features/booking/lib/booking";
@@ -29,7 +29,7 @@ import {
   sendNow,
   sendOutreach,
   type MailPayload,
-} from "@/features/reviews/lib/email-core";
+} from "@/features/email/lib/email-core";
 import { getIdentity } from "@/shared/lib/business-identity.server";
 import { formatDateTimeLong } from "@/shared/lib/date-format";
 import { getSiteUrl } from "@/shared/lib/site-url";

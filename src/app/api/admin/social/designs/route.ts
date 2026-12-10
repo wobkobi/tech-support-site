@@ -2,7 +2,6 @@
 // Post maker designs: list them, or create one - blank, or as a copy of another
 // design or template (opening a template, duplicating, "save as template").
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import {
   blankDoc,
   DESIGN_KINDS,
@@ -12,6 +11,7 @@ import {
 } from "@/features/social-design/lib/design-row";
 import { errorResponse, noStore, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";

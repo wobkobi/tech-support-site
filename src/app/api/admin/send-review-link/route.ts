@@ -6,7 +6,7 @@ import {
   findOrCreateContactByEmail,
   findOrCreateContactByPhone,
 } from "@/features/contacts/lib/find-or-create";
-import { brandName } from "@/features/reviews/lib/email-core";
+import { brandName } from "@/features/email/lib/email-core";
 import { reviewFormUrl, sendReviewAsk } from "@/features/reviews/lib/email-review-ask";
 import { latestJobWasRemote } from "@/features/reviews/lib/review-ask-job-type.server";
 import { reviewAskBlockedBy } from "@/features/reviews/lib/review-ask-opt-out";

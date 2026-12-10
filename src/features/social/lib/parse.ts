@@ -2,7 +2,6 @@
 // Social API body parsing. Sparse: only fields present are returned. Target edits merge so past
 // outcomes are never overwritten.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import {
   MAX_PICTURES,
   SOCIAL_FORMATS,
@@ -21,6 +20,7 @@ import { MAX_CAPTIONS, MAX_POSTS_LIMIT } from "@/features/social/lib/postings-co
 import { MAX_POST_TAGS } from "@/features/social/lib/tags";
 import type { TargetState } from "@/features/social/lib/targets";
 import { BLOB_IMAGE_HOST_SUFFIX } from "@/shared/lib/blob-image";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 
 const MAX_NAME = 120;
 const MAX_BODY = 10_000;

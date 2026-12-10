@@ -3,7 +3,7 @@
 // balance on a part-paid invoice, and keeps the customer link on a line of its own.
 // Needs --conditions=react-server for the `server-only` import. Run: npm test -- invoice-text
 
-import { buildInvoiceText, type InvoiceEmailData } from "@/features/reviews/lib/email-invoice";
+import { buildInvoiceText, type InvoiceEmailData } from "@/features/email/lib/email-invoice";
 import { DEFAULT_SETTINGS } from "@/shared/lib/settings/defaults";
 import { expect, expectEqual, finish } from "./lib/harness.js";
 

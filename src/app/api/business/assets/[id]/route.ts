@@ -4,9 +4,9 @@
 
 import { expenseLinkProblem } from "@/features/business/lib/asset-links.server";
 import { parseAssetBody } from "@/features/business/lib/assets";
-import { parseObjectId } from "@/features/business/lib/validation";
 import { errorResponse, isRecordNotFound, noStore } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 

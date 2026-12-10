@@ -1,4 +1,4 @@
-// src/features/reviews/lib/email-invoice.ts
+// src/features/email/lib/email-invoice.ts
 // Invoice, quote, reminder, payment-apology and void emails for the business ledger, plus
 // the text-message version of the invoice email.
 
@@ -21,7 +21,7 @@ import {
   missingEmailEnv,
   renderDocumentEmail,
   sendOutreach,
-} from "@/features/reviews/lib/email-core";
+} from "@/features/email/lib/email-core";
 import { getIdentity } from "@/shared/lib/business-identity.server";
 import { formatDateShort } from "@/shared/lib/date-format";
 import { getSettings } from "@/shared/lib/settings/get-settings";

@@ -7,7 +7,6 @@ import "server-only";
 import { DAY_MS, type FinancialYear } from "@/features/business/lib/financial-year";
 import { toAssetInput } from "@/features/business/lib/tax/load";
 import { kmVehiclePeriods } from "@/features/business/lib/tax/vehicle";
-import { lookupRoundTripDistance } from "@/features/business/lib/travel-distance";
 import {
   kmByAddressFrom,
   MAX_DESTINATION_LEN,
@@ -21,6 +20,7 @@ import {
   type TripSuggestion,
 } from "@/features/business/lib/trips";
 import { prisma } from "@/shared/lib/prisma";
+import { lookupRoundTripDistance } from "@/shared/lib/travel-distance.server";
 
 /** Setting key listing the booking ids marked "Not a trip" (walked, or no drive). */
 const NOT_A_TRIP_KEY = "trips:not-a-trip";

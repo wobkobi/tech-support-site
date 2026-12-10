@@ -2,7 +2,6 @@
 // Email this too: draft a linked mailing-list email from a post, turn the offer down, or unlink.
 // Only ever makes a draft; sending stays in Mailing.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import {
   draftEmailForPost,
   setEmailSkipped,
@@ -11,6 +10,7 @@ import {
 } from "@/features/social/lib/email-step.server";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { NextRequest, NextResponse } from "next/server";
 
 /** Route context. */

@@ -6,7 +6,7 @@ import { DAY_MS, fyKeyOf } from "@/features/business/lib/financial-year";
 import { inFy } from "@/features/business/lib/tax/helpers";
 import type { KmVehiclePeriod } from "@/features/business/lib/tax/types";
 import { beforeKmVehicles } from "@/features/business/lib/tax/vehicle";
-import { parseObjectId } from "@/features/business/lib/validation";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { parseDateKey } from "@/shared/lib/date-format";
 import { nzDayStartUtc } from "@/shared/lib/timezone-utils";
 

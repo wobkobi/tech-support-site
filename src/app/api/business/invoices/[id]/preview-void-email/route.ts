@@ -5,10 +5,10 @@ import {
   parseInvoiceEmailOverrides,
   toInvoiceEmailPayload,
 } from "@/features/business/lib/invoice-email-request";
-import { parseObjectId } from "@/features/business/lib/validation";
-import { buildVoidEmail } from "@/features/reviews/lib/email-invoice";
+import { buildVoidEmail } from "@/features/email/lib/email-invoice";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 

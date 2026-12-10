@@ -20,12 +20,7 @@ import {
   type LedgerExpense,
   type TaxFy,
 } from "@/features/business/lib/tax";
-import {
-  parseAmount,
-  parseObjectId,
-  parseRate,
-  parseString,
-} from "@/features/business/lib/validation";
+import { parseAmount, parseObjectId, parseRate, parseString } from "@/shared/lib/body-parsers";
 import { formatDateShort, parseDateKey } from "@/shared/lib/date-format";
 
 /** Longest name, class key or supplier accepted. */

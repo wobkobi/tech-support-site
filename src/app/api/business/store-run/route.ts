@@ -2,9 +2,9 @@
 // Admin-only drive lookup for a mid-job store run: the client's place > the store > back.
 // Admin-only because it takes any start point, which could burn the Maps quota.
 
-import { lookupStoreRun } from "@/features/business/lib/travel-distance";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { lookupStoreRun } from "@/shared/lib/travel-distance.server";
 import { NextRequest, NextResponse } from "next/server";
 
 /**

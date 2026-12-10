@@ -2,11 +2,11 @@
 // One schedule: read it, change it (clearing lined-up postings that no longer fit and filling
 // again), or delete it with its lined-up postings.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { parseQueueInput } from "@/features/social/lib/queues";
 import { deleteQueue, loadQueueEditor, updateQueue } from "@/features/social/lib/queues.server";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { getSettings } from "@/shared/lib/settings/get-settings";
 import { NextRequest, NextResponse } from "next/server";
 

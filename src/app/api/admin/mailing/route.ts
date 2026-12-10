@@ -3,12 +3,12 @@
 // another (including "save as preset"), or from a promo via "Email this promo".
 
 import { findAdvertisablePromo } from "@/features/business/lib/promos.server";
-import { parseObjectId } from "@/features/business/lib/validation";
 import { toCampaignRow } from "@/features/mailing/lib/campaign-row";
 import { PROMO_PRESET_KEY, starterPresets } from "@/features/mailing/lib/starter-presets";
 import { BLANK_TEMPLATE } from "@/features/mailing/lib/templates";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { getSiteUrl } from "@/shared/lib/site-url";
 import { NextRequest, NextResponse } from "next/server";

@@ -7,7 +7,6 @@
 
 import "server-only";
 
-import { withRetry } from "@/features/business/lib/google-retry";
 import { getOAuth2Client } from "@/features/calendar/lib/google-calendar";
 import type { PlatformAdapter, PublishInput, PublishResult } from "@/features/social/lib/adapter";
 import { googlePostBody } from "@/features/social/lib/google-post";
@@ -21,6 +20,7 @@ import {
 import type { GoogleReview } from "@/features/social/lib/inbox/map";
 import type { DailyMetricsAnswer } from "@/features/social/lib/insights/metrics";
 import type { GoogleProbe, ProbeResult } from "@/features/social/lib/permissions";
+import { withRetry } from "@/shared/lib/google-retry";
 import type { Settings } from "@/shared/lib/settings/types";
 import { addDaysToDateKey, dateKeyParts, nzDateKey } from "@/shared/lib/timezone-utils";
 

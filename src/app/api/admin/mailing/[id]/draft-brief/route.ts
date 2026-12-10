@@ -3,10 +3,10 @@
 // device. The brief is the dialog's memory rather than a change to the email, so the email's
 // Edited time stays where it was.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { readDraftBrief } from "@/features/mailing/lib/draft-brief";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 

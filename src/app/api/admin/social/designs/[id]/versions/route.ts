@@ -2,9 +2,9 @@
 // A design's saved copies for the editor's History menu, newest first, without their
 // documents.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { errorResponse, noStore, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 

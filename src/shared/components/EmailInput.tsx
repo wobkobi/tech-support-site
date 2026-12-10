@@ -3,10 +3,10 @@
 // Shared email input with identical validation and typo suggestions everywhere. Lowercases as
 // typed, since addresses are case-insensitive across the site.
 
-import { validateEmail } from "@/features/booking/lib/booking";
 import { cn } from "@/shared/lib/cn";
 import { suggestEmailCorrection } from "@/shared/lib/email-typo-suggestion";
 import { normaliseEmail } from "@/shared/lib/normalise-email";
+import { validateEmail } from "@/shared/lib/validate-email";
 import type React from "react";
 import { useState } from "react";
 

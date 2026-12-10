@@ -3,7 +3,6 @@
 
 import { promoLastDay } from "@/features/business/lib/promo-rules";
 import { findAdvertisablePromo } from "@/features/business/lib/promos.server";
-import { parseObjectId } from "@/features/business/lib/validation";
 import { copyPostFields } from "@/features/social/lib/copy-post";
 import { NOT_CONTENT } from "@/features/social/lib/filters";
 import { postFromEmail } from "@/features/social/lib/from-email";
@@ -13,6 +12,7 @@ import { PROMO_POST_PRESET_KEY, starterPostPresets } from "@/features/social/lib
 import { defaultTargets } from "@/features/social/lib/targets";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { fetchJpegSize } from "@/shared/lib/jpeg-size";
 import { prisma } from "@/shared/lib/prisma";
 import { getSiteUrl } from "@/shared/lib/site-url";

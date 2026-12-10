@@ -5,11 +5,11 @@
 import { AdminButton } from "@/features/admin/components/ui/AdminButton";
 import { Card } from "@/features/admin/components/ui/Card";
 import { EmptyState } from "@/features/admin/components/ui/EmptyState";
-import { parseObjectId } from "@/features/business/lib/validation";
 import { ScheduleEditor } from "@/features/social/components/ScheduleEditor";
 import { SOCIAL_SCHEDULES_PATH } from "@/features/social/lib/links";
 import { loadQueueEditor } from "@/features/social/lib/queues.server";
 import { requireAdminAuth } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { getSettings } from "@/shared/lib/settings/get-settings";
 import type { Metadata } from "next";
 import type React from "react";

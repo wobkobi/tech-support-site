@@ -9,11 +9,11 @@ import {
   toInvoiceEmailPayload,
 } from "@/features/business/lib/invoice-email-request";
 import { generateInvoicePdf, serialiseInvoice } from "@/features/business/lib/invoice-pdf";
-import { parseObjectId } from "@/features/business/lib/validation";
 import { attachEmailIfMissing, liveContactByEmail } from "@/features/contacts/lib/find-or-create";
-import { sendInvoiceEmail } from "@/features/reviews/lib/email-invoice";
+import { sendInvoiceEmail } from "@/features/email/lib/email-invoice";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { normaliseEmail } from "@/shared/lib/normalise-email";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";

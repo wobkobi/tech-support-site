@@ -2,10 +2,10 @@
 // Sends a reply on the app to a comment, review or direct message. A Google review holds one
 // reply, which this replaces; a message can only be answered within a day of their last one.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { actionErrorResponse, replyTo } from "@/features/social/lib/inbox/actions.server";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { NextRequest, NextResponse } from "next/server";
 
 /** Route context. */

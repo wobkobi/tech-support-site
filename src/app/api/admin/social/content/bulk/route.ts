@@ -2,7 +2,6 @@
 // One change to many content items at once: add or take off a tag, turn recycling on or off, or
 // delete them with their lined-up postings. Ids that aren't content items are left alone.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { IS_CONTENT } from "@/features/social/lib/filters";
 import { writePostMeta } from "@/features/social/lib/post-meta.server";
 import { deleteContentItems } from "@/features/social/lib/postings.server";
@@ -10,6 +9,7 @@ import { MAX_POST_TAGS } from "@/features/social/lib/tags";
 import { knownTagIds } from "@/features/social/lib/tags.server";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 

@@ -1,5 +1,5 @@
 "use client";
-// src/app/admin/(shell)/business/invoices/[id]/VoidInvoiceModal.tsx
+// src/features/business/components/invoice/VoidInvoiceModal.tsx
 // Void flow for the invoice detail page: state and requests, and the modal that previews
 // the notification and warns about linked income.
 

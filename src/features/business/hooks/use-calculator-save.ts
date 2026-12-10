@@ -4,7 +4,6 @@
 // gate and contactId backfill), mark-paid, trip logging, and the direct income entry.
 
 import { useToast } from "@/features/admin/components/ui/Toast";
-import { validateEmail } from "@/features/booking/lib/booking";
 import {
   alreadyPaidAmount,
   type AlreadyPaidState,
@@ -30,6 +29,7 @@ import type {
 } from "@/features/business/types/business";
 import { roundCents } from "@/shared/lib/money";
 import { displayNZPhone, validatePhone } from "@/shared/lib/normalise-phone";
+import { validateEmail } from "@/shared/lib/validate-email";
 import { useRouter } from "next/navigation";
 import type React from "react";
 import { useState } from "react";

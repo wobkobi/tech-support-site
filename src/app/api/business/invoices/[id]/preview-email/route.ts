@@ -6,12 +6,12 @@ import {
   parseInvoiceEmailOverrides,
   toInvoiceEmailPayload,
 } from "@/features/business/lib/invoice-email-request";
-import { parseObjectId } from "@/features/business/lib/validation";
-import { buildInvoiceEmail } from "@/features/reviews/lib/email-invoice";
+import { buildInvoiceEmail } from "@/features/email/lib/email-invoice";
 import { forecastInvoiceReviewAsk } from "@/features/reviews/lib/review-ask-queue.server";
 import type { InvoiceReviewAskInfo } from "@/features/reviews/lib/review-ask-rules";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import { getSettings } from "@/shared/lib/settings/get-settings";
 import { NextRequest, NextResponse } from "next/server";

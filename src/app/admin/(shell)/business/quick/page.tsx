@@ -12,7 +12,6 @@ import { buildEventPrefill } from "@/features/business/lib/event-prefill.server"
 import { dateSurcharge, travelEntryFromMinutes } from "@/features/business/lib/pricing-policy";
 import { getPolicy, lookupPublicHoliday } from "@/features/business/lib/pricing-policy.server";
 import { promoForJob } from "@/features/business/lib/promos.server";
-import { lookupDriveRoundTrip } from "@/features/business/lib/travel-distance";
 import type { EventPrefill, RateConfig, TravelEntry } from "@/features/business/types/business";
 import {
   getBookingCalendarId,
@@ -33,6 +32,7 @@ import {
   nzWeekday,
   timeParts,
 } from "@/shared/lib/timezone-utils";
+import { lookupDriveRoundTrip } from "@/shared/lib/travel-distance.server";
 import type { Metadata } from "next";
 import type React from "react";
 

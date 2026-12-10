@@ -3,12 +3,12 @@
 // `?post=<id>` (from the composer's "Design a picture") starts a design for that post.
 
 import { PageHeader } from "@/features/admin/components/ui/PageHeader";
-import { parseObjectId } from "@/features/business/lib/validation";
 import { DesignList } from "@/features/social-design/components/DesignList";
 import { toDesignSummary } from "@/features/social-design/lib/design-row";
 import { goneOut } from "@/features/social-design/lib/gone-out.server";
 import { ensureStarterTemplates } from "@/features/social-design/templates/seed.server";
 import { requireAdminAuth } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import type { Metadata } from "next";
 import type React from "react";

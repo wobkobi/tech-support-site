@@ -2,7 +2,6 @@
 // One post maker design. PATCH is a sparse update guarded by the updatedAt the editor
 // loaded, so a second tab can't silently overwrite newer work: a stale save gets 409.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { DESIGN_KINDS, toDesignRow, toKind } from "@/features/social-design/lib/design-row";
 import { MAX_DOC_BYTES, parseDesignDoc, type DesignDoc } from "@/features/social-design/lib/doc";
 import { onlyAddsSizes } from "@/features/social-design/lib/editor-ops";
@@ -12,6 +11,7 @@ import { deleteUnusedMedia } from "@/features/social-design/lib/picture-store.se
 import { snapshotBeforeSave } from "@/features/social-design/lib/versions.server";
 import { errorResponse, isRecordNotFound, noStore, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { prisma } from "@/shared/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";

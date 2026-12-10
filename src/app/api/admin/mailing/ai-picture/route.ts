@@ -3,7 +3,6 @@
 // look with AI words from the email's brief, or from the part of the email it sits above. The
 // editor then measures, draws and stores it.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import {
   isPictureKind,
   MAX_DRAFT_PICTURES,
@@ -22,6 +21,7 @@ import { aiRateLimitResponse } from "@/shared/lib/ai-rate-limit";
 import { aiConfigured, isAiRateLimitError } from "@/shared/lib/ai/json-completion";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { canUploadImages } from "@/shared/lib/image-upload";
 import { prisma } from "@/shared/lib/prisma";
 import { getSiteUrl } from "@/shared/lib/site-url";

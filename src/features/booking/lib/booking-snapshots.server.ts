@@ -4,8 +4,8 @@
 // the customer booked under rather than today's.
 
 import { lookupPublicHoliday } from "@/features/business/lib/pricing-policy.server";
-import { lookupDriveRoundTrip } from "@/features/business/lib/travel-distance";
 import { prisma } from "@/shared/lib/prisma";
+import { lookupDriveRoundTrip } from "@/shared/lib/travel-distance.server";
 
 /** The drive legs a booking freezes, in minutes. */
 export interface DriveLegColumns {

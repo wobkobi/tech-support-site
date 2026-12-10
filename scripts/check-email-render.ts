@@ -3,12 +3,12 @@
 // assert both HTML and text parts. Settings-reading sends need a request; previews cover them.
 // Needs --conditions=react-server for the `server-only` import. Run: npm test -- email-render
 
-import { sendOwnerReviewNotification } from "@/features/reviews/lib/email";
-import { sendOwnerBookingNotification } from "@/features/reviews/lib/email-booking";
+import { sendOwnerBookingNotification } from "@/features/email/lib/email-booking";
 import {
   sendBusinessEnquiryNotification,
   type BusinessEnquiryData,
-} from "@/features/reviews/lib/email-enquiry";
+} from "@/features/email/lib/email-enquiry";
+import { sendOwnerReviewNotification } from "@/features/reviews/lib/email";
 
 // Read per send, so this survives import hoisting; a fake key 401s if the stub ever misses
 process.env.RESEND_API_KEY ??= "re_fixture_key";

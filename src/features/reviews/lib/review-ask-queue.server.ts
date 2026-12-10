@@ -2,8 +2,8 @@
 // Runs decideReviewAsk on every undecided invoice, plus the send-modal forecast. Read-only:
 // the admin page calls it every render, and minting a token would re-sync the Contact.
 
-import { findInvoiceContact } from "@/features/business/lib/contact-review-token";
 import { NOT_A_QUOTE_FILTER } from "@/features/business/lib/invoice-status";
+import { findInvoiceContact } from "@/features/reviews/lib/contact-review-token.server";
 import { contactReviewAskState } from "@/features/reviews/lib/review-ask-opt-out";
 import {
   contactAddresses,

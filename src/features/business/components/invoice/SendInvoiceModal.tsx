@@ -1,5 +1,5 @@
 "use client";
-// src/app/admin/(shell)/business/invoices/[id]/SendInvoiceModal.tsx
+// src/features/business/components/invoice/SendInvoiceModal.tsx
 // Send flow for the invoice detail page: preview state and requests, and the modal with
 // editable copy, the review ask checkbox and an "add to contacts" prompt.
 

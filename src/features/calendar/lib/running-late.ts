@@ -3,8 +3,8 @@
 // whether an alert is due given the last one sent, where the drive starts, the push wording,
 // and the OwnTracks location body.
 
-import { isHomeLocation } from "@/features/admin/lib/dashboard-jobs";
 import type { LocatedCommitment } from "@/features/calendar/lib/travel-timeline";
+import { isHomeLocation } from "@/shared/lib/address-match";
 import { NZ_TZ } from "@/shared/lib/timezone-utils";
 
 export type RunningLateMode = "live" | "morning";

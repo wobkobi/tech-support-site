@@ -3,7 +3,6 @@
 // calculator and the draft-invoice editor so a description bills the same either way.
 
 import {
-  billableMins,
   calcJobTotal,
   collapseToWindow,
   composeDescription,
@@ -17,7 +16,7 @@ import {
   type TaskTimingConfig,
 } from "@/features/business/lib/business";
 import { storeRunEntry } from "@/features/business/lib/calculator-helpers";
-import { calcTravelCharge } from "@/features/business/lib/pricing-policy";
+import { billableMins, calcTravelCharge } from "@/features/business/lib/pricing-policy";
 import {
   extractRanges,
   statedRangeWeekdays,

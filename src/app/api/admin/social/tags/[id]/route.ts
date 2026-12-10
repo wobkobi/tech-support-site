@@ -1,10 +1,10 @@
 // src/app/api/admin/social/tags/[id]/route.ts
 // One post tag: rename or recolour it, or delete it and take it off every post.
 
-import { parseObjectId } from "@/features/business/lib/validation";
 import { changeTag, deleteTag } from "@/features/social/lib/tags.server";
 import { errorResponse, okResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { parseObjectId } from "@/shared/lib/body-parsers";
 import { NextRequest, NextResponse } from "next/server";
 
 /** Route context. */
