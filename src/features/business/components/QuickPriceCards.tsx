@@ -50,7 +50,7 @@ export function QuickTodaysJobs({ events, activeEventId }: TodaysJobsProps): Rea
           activeEventId !== null && (
             <Link
               href="/admin/business/quick?eventId=none"
-              className="text-sm font-medium text-russian-violet underline underline-offset-2 hover:text-russian-violet/80"
+              className="inline-flex items-center text-sm font-medium text-russian-violet underline underline-offset-2 hover:text-russian-violet/80 pointer-coarse:min-h-11"
             >
               Clear
             </Link>
@@ -170,7 +170,7 @@ export function QuickTotalCard({
               <button
                 type="button"
                 onClick={onToggleNoTravel}
-                className="ml-2 text-sm font-medium text-russian-violet underline underline-offset-2 hover:text-russian-violet/80"
+                className="ml-2 inline-flex items-center text-sm font-medium text-russian-violet underline underline-offset-2 hover:text-russian-violet/80 pointer-coarse:min-h-11"
               >
                 {noTravel ? "Add back" : "No travel"}
               </button>

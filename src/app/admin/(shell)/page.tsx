@@ -1,12 +1,11 @@
 // src/app/admin/(shell)/page.tsx
-// Admin dashboard from loadDashboardData: KPIs, alerts, upcoming work, next job and recent
+// Admin dashboard from loadDashboardData: KPIs, upcoming work, next job and recent
 // activity. Counts link to their filtered list, rows to their record.
 
 import { BarChart } from "@/features/admin/components/charts/BarChart";
 import { incomeExpenseSeries } from "@/features/admin/components/charts/series";
 import { Sparkline } from "@/features/admin/components/charts/Sparkline";
 import { CompleteEventsPanel } from "@/features/admin/components/CompleteEventsPanel";
-import { DashboardAlerts } from "@/features/admin/components/dashboard/DashboardAlerts";
 import { DashboardPanel } from "@/features/admin/components/dashboard/DashboardPanel";
 import { NextJobPanel } from "@/features/admin/components/dashboard/NextJobPanel";
 import { PendingReviewsPanel } from "@/features/admin/components/dashboard/PendingReviewsPanel";
@@ -56,16 +55,17 @@ interface DashboardStat {
 }
 
 /**
- * Admin dashboard page showing stat cards, alerts, live data panels and the income chart.
+ * Admin dashboard page showing stat cards, live data panels and the income chart.
  * @param props - Page props.
  * @param props.searchParams - `extend=1` from the + menu's Add time to job: show the Running
- *   now card at every width, or say no job is running.
+ *   now card at every width, or say no job is running. `review=1` (with a `new` stamp) from Send
+ *   review link: scroll to that card and focus it.
  * @returns Dashboard page element.
  */
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ extend?: string }>;
+  searchParams: Promise<{ extend?: string; review?: string; new?: string }>;
 }): Promise<React.ReactElement> {
   await requireAdminAuth("/admin");
 
@@ -236,8 +236,6 @@ export default async function AdminPage({
         ))}
       </StatStrip>
 
-      <DashboardAlerts overdueCount={overdueInvoices.length} />
-
       {/* What needs doing first; history below. */}
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-8">
@@ -260,6 +258,7 @@ export default async function AdminPage({
               startAt: b.startAt.toISOString(),
               reviewSentAt: b.reviewSentAt ? b.reviewSentAt.toISOString() : null,
             }))}
+            totalCount={data.pastConfirmedCount}
           />
         </div>
 
@@ -272,7 +271,13 @@ export default async function AdminPage({
           )}
           <Card>
             <CardHeader title="Send review link" />
-            <SendReviewLinkForm contactSuggestions={data.contactsWithoutReviewLinks} defaultOpen />
+            <SendReviewLinkForm
+              // A fresh stamp remounts the form, so a repeat tap refocuses it.
+              key={query.new ?? "review-form"}
+              contactSuggestions={data.contactsWithoutReviewLinks}
+              defaultOpen
+              focusOnMount={query.review === "1"}
+            />
           </Card>
         </StickyRail>
       </div>

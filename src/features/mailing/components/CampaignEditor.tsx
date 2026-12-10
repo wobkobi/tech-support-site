@@ -461,8 +461,11 @@ export function CampaignEditor({
           No bottom margin: the column gap spaces it. */}
       <PageHeader
         className="mb-0"
-        title={initial.name}
-        breadcrumbs={[{ label: "Mailing list", href: "/admin/mailing" }, { label: initial.name }]}
+        title={content.name || initial.name}
+        breadcrumbs={[
+          { label: "Mailing list", href: "/admin/mailing" },
+          { label: content.name || initial.name },
+        ]}
         actions={
           !initial.isPreset && (
             <AdminButton
@@ -807,7 +810,7 @@ export function CampaignEditor({
         <SendDialog
           open
           initialMode={dialog}
-          campaign={{ ...initial, audience }}
+          campaign={{ ...initial, subject: content.subject, audience }}
           quiet={quiet}
           onClose={() => setDialog(null)}
           onDone={() => {

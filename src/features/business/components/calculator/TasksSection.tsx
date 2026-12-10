@@ -16,6 +16,8 @@ import { SectionClearButton } from "@/features/business/components/calculator/Se
 import { Combobox } from "@/features/business/components/Combobox";
 import {
   composeDescription,
+  displayQty,
+  formatMoneyCompact,
   formatNZD,
   isChannelModifier,
   taskLineTotals,
@@ -75,7 +77,7 @@ function modifierLabel(m: RateConfig): string {
     return `${m.label} ${pct >= 0 ? "+" : ""}${pct}%`;
   }
   const delta = m.hourlyDelta ?? 0;
-  return `${m.label} ${delta < 0 ? "-" : "+"}$${Math.abs(delta)}`;
+  return `${m.label} ${delta < 0 ? "-" : "+"}${formatMoneyCompact(Math.abs(delta))}`;
 }
 
 /**
@@ -487,7 +489,7 @@ function TaskTotalsRow({
             min="0"
             step="1"
             inputMode="numeric"
-            value={task.qty}
+            value={displayQty(task.qty)}
             onChange={(e) => onQty(Math.max(0, parseFloat(e.target.value) || 0))}
             aria-label="Quantity"
             className={cn(numInput, "sm:w-20")}

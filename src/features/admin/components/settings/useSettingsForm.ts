@@ -8,7 +8,7 @@ import type { ProfileSyncResult } from "@/features/social/lib/google-profile";
 import type { Settings, SettingsGroup } from "@/shared/lib/settings/types";
 import { checkGuardrails, type FieldError } from "@/shared/lib/settings/validate";
 import type React from "react";
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 /** SettingsView's saved settings, shared with every tab. */
 export interface SettingsStore {
@@ -19,6 +19,8 @@ export interface SettingsStore {
    * page-load value (whose stale fields a second save would write back).
    */
   markSaved: <G extends SettingsGroup>(group: G, value: Settings[G]) => void;
+  /** Reports whether the open tab has unsaved edits, so a tab switch can ask first. */
+  setDirty: (dirty: boolean) => void;
 }
 
 /** The settings store from SettingsView. Null without a provider: no live banner, no sharing. */
@@ -71,7 +73,7 @@ export interface SettingsFormApi<G extends SettingsGroup> {
   google: ProfileSyncResult | null;
   /** Saves the draft. Pass true to confirm past WARN-level guardrails. */
   save: (confirmWarnings?: boolean) => Promise<boolean>;
-  /** Resets the draft back to the supplied defaults (does not save). */
+  /** Resets the draft (or, in sparse mode, the shown fields) to the defaults. Does not save. */
   resetToDefault: () => void;
 }
 
@@ -81,16 +83,16 @@ export interface SettingsFormApi<G extends SettingsGroup> {
  * @param initial - The server-resolved current value for the group.
  * @param defaults - The code default for the group (used by resetToDefault).
  * @param options - Save behaviour.
- * @param options.sparse - Save only the fields changed here, laid over the group as saved now.
- * For a page that shows part of a group (Travel alerts edits a few comms fields), so a save
- * can't write back stale copies of the fields it doesn't show.
+ * @param options.sparse - The top-level fields a page shows when it edits only part of a group
+ * (Travel alerts edits a few comms fields). Saves write only those that changed, laid over the
+ * group as saved now, and resetToDefault resets only those, so neither touches hidden fields.
  * @returns Form state + actions for the tab.
  */
 export function useSettingsForm<G extends SettingsGroup>(
   group: G,
   initial: Settings[G],
   defaults: Settings[G],
-  { sparse = false }: { sparse?: boolean } = {},
+  { sparse }: { sparse?: readonly (keyof Settings[G] & string)[] } = {},
 ): SettingsFormApi<G> {
   const [draft, setDraft] = useState<Settings[G]>(initial);
   // Dirty baseline: advances to the saved draft after each save so the bar clears.
@@ -131,9 +133,14 @@ export function useSettingsForm<G extends SettingsGroup>(
   // path (`morningGuards`), matching the single anchor composite editors render.
   const changedPaths = useMemo(() => new Set(diffPaths(draft, baseline)), [draft, baseline]);
 
-  // Warn before a full-page unload with unsaved edits. In-app tab switches aren't
-  // covered: they unmount the draft.
+  // Warn before a full-page unload with unsaved edits. In-app tab switches unmount the
+  // draft, so SettingsView asks first using the flag reported here.
   useUnsavedChangesWarning(dirty);
+  const setStoreDirty = store?.setDirty;
+  useEffect(() => {
+    setStoreDirty?.(dirty);
+    return () => setStoreDirty?.(false);
+  }, [setStoreDirty, dirty]);
 
   const save = useCallback(
     async (confirmWarnings = false): Promise<boolean> => {
@@ -157,8 +164,9 @@ export function useSettingsForm<G extends SettingsGroup>(
           const changed = Object.fromEntries(
             Object.entries(draft).filter(
               ([k, v]) =>
+                (sparse as readonly string[]).includes(k) &&
                 JSON.stringify(v) !==
-                JSON.stringify((baseline as unknown as Record<string, unknown>)[k]),
+                  JSON.stringify((baseline as unknown as Record<string, unknown>)[k]),
             ),
           );
           value = { ...data.value, ...changed };
@@ -209,7 +217,17 @@ export function useSettingsForm<G extends SettingsGroup>(
     [group, draft, baseline, sparse, store],
   );
 
-  const resetToDefault = useCallback(() => setDraft(defaults), [defaults]);
+  const resetToDefault = useCallback(() => {
+    if (!sparse) {
+      setDraft(defaults);
+      return;
+    }
+    setDraft((prev) => {
+      const next = { ...prev };
+      for (const key of sparse) next[key] = defaults[key];
+      return next;
+    });
+  }, [defaults, sparse]);
 
   return {
     draft,

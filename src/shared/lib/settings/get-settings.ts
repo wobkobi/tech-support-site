@@ -8,7 +8,7 @@
 import { prisma } from "@/shared/lib/prisma";
 import { DEFAULT_SETTINGS } from "@/shared/lib/settings/defaults";
 import type { Settings, SettingsGroup } from "@/shared/lib/settings/types";
-import { isPlainObject } from "@/shared/lib/settings/validate";
+import { deepMerge } from "@/shared/lib/settings/validate";
 import { unstable_cache } from "next/cache";
 
 /** Cache tag invalidated by `saveSettingsGroup` on every write. */
@@ -17,24 +17,6 @@ export const SETTINGS_TAG = "settings";
 export const SETTINGS_KEY_PREFIX = "settings:";
 
 const GROUPS = Object.keys(DEFAULT_SETTINGS) as SettingsGroup[];
-
-/**
- * Overlays an override onto a base: plain objects merge recursively; arrays, scalars and an
- * explicit `null` ("off") replace. Extra override keys are kept.
- * @param base - Default value for this branch.
- * @param override - Stored override (may be partial or undefined).
- * @returns Merged value of the base's type.
- */
-function deepMerge<T>(base: T, override: unknown): T {
-  if (override === undefined) return base;
-  if (!isPlainObject(base) || !isPlainObject(override)) return override as T;
-  const out: Record<string, unknown> = { ...base };
-  for (const [key, value] of Object.entries(override)) {
-    if (value === undefined) continue;
-    out[key] = key in base ? deepMerge((base as Record<string, unknown>)[key], value) : value;
-  }
-  return out as T;
-}
 
 /**
  * Clamps a number into a range, falling back when it isn't finite.

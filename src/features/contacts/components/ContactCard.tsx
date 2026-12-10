@@ -21,7 +21,7 @@ import { EmailInput } from "@/shared/components/EmailInput";
 import { PhoneInput } from "@/shared/components/PhoneInput";
 import { cn } from "@/shared/lib/cn";
 import { formatDateShort } from "@/shared/lib/date-format";
-import { formatNZPhone } from "@/shared/lib/normalise-phone";
+import { displayNZPhone } from "@/shared/lib/normalise-phone";
 import Link from "next/link";
 import type React from "react";
 
@@ -323,12 +323,12 @@ export function ContactCard({
           href={`tel:${c.phone}`}
           className="text-sm text-admin-text-secondary transition-colors hover:text-admin-text"
         >
-          {formatNZPhone(c.phone)}
+          {displayNZPhone(c.phone)}
         </a>
       )}
       {c.altPhones.length > 0 && (
         <p className="text-sm text-admin-muted">
-          also: {c.altPhones.map((p) => formatNZPhone(p)).join(", ")}
+          also: {c.altPhones.map((p) => displayNZPhone(p)).join(", ")}
         </p>
       )}
       {c.address && (

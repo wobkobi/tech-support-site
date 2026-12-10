@@ -19,6 +19,8 @@ export interface WeekEventBooking {
   address: string | null;
   notes: string | null;
   status: BookingStatus;
+  /** When the review email last went out (ISO), or null if never. */
+  reviewSentAt: string | null;
 }
 
 export interface WeekEvent {

@@ -60,6 +60,8 @@ export function CampaignStatusBanner({
       </div>
     );
   }
+  // A batch send's failures get a Retry failed button in the card below; point there instead.
+  const canRetry = campaign.failedCount > 0 && !campaign.sentByBroadcast;
   return (
     <div
       className={cn(
@@ -72,8 +74,10 @@ export function CampaignStatusBanner({
       <span>
         {campaign.status === "sent" ? "Sent" : "Nothing went out"}
         {campaign.sentAt && ` ${formatDateTimeShort(campaign.sentAt)}`} - {campaign.sentCount} sent
-        {campaign.failedCount > 0 && `, ${campaign.failedCount} failed`}. Duplicate it from the
-        Mailing page to send something similar.
+        {campaign.failedCount > 0 && `, ${campaign.failedCount} failed`}.{" "}
+        {canRetry
+          ? "Use Retry failed below to try the failed ones again."
+          : "Duplicate it from the Mailing page to send something similar."}
       </span>
     </div>
   );

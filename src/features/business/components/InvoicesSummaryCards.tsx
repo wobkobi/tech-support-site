@@ -61,8 +61,8 @@ export function InvoicesSummaryCards({
         value={formatNZD(summary.paidThisMonth)}
         sub={`${summary.paidCount} invoice${summary.paidCount !== 1 ? "s" : ""}`}
         tone="success"
-        onClick={() => onToggle("PAID")}
-        active={statusFilter === "PAID"}
+        onClick={() => onToggle("PAID_MONTH")}
+        active={statusFilter === "PAID_MONTH"}
       />
       <StatCard
         label="Drafts"

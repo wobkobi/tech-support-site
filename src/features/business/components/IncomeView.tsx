@@ -24,9 +24,11 @@ import {
   type IncomeSortKey,
 } from "@/features/business/components/IncomeListRows";
 import { LedgerListToolbar } from "@/features/business/components/LedgerListToolbar";
+import { FiledYearWarning } from "@/features/business/components/tax/FiledYearWarning";
 import { formatNZD, todayISO } from "@/features/business/lib/business";
 import { INCOME_METHODS } from "@/features/business/lib/constants";
 import { fyKeyOf, listFinancialYears } from "@/features/business/lib/financial-year";
+import type { FiledYearRef } from "@/features/business/lib/tax/snapshot";
 import type { IncomeEntry } from "@/features/business/types/business";
 import {
   ContactNameInput,
@@ -48,13 +50,33 @@ type SortDir = IncomeSortDir;
 const BATCH = 25;
 
 /**
+ * Loads every income entry.
+ * @returns The entries, newest first as the API orders them.
+ */
+async function fetchEntries(): Promise<IncomeEntry[]> {
+  const r = await fetch("/api/business/income");
+  const d = (await r.json()) as { ok: boolean; entries?: IncomeEntry[] };
+  if (!d.ok || !d.entries) throw new Error(`income load failed (${r.status})`);
+  return d.entries;
+}
+
+/**
  * Client component for recording, filtering, and displaying income entries.
+ * @param props - Component props.
+ * @param props.filedYears - Filed years the form and delete confirm warn about.
  * @returns Income view element.
  */
-export function IncomeView(): React.ReactElement {
+export function IncomeView({
+  filedYears,
+}: {
+  filedYears: readonly FiledYearRef[];
+}): React.ReactElement {
   const { toast } = useToast();
   const [entries, setEntries] = useState<IncomeEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  // A failed load shows a banner with Try again, never an empty ledger or $0 totals.
+  const [loadError, setLoadError] = useState(false);
+  const [retrying, setRetrying] = useState(false);
 
   const emptyForm = {
     date: todayISO(),
@@ -100,15 +122,24 @@ export function IncomeView(): React.ReactElement {
   );
 
   useEffect(() => {
-    fetch("/api/business/income")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.ok) setEntries(d.entries);
-        else toast("Couldn't load income entries.", { tone: "error" });
-      })
-      .catch(() => toast("Couldn't load income entries. Refresh to try again.", { tone: "error" }))
+    fetchEntries()
+      .then(setEntries)
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
-  }, [toast]);
+  }, []);
+
+  /** Re-runs the load from the error banner's Try again button. */
+  async function retryLoad(): Promise<void> {
+    setRetrying(true);
+    try {
+      setEntries(await fetchEntries());
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
+    } finally {
+      setRetrying(false);
+    }
+  }
 
   /**
    * Submits the form: POST creates and prepends a new entry; PUT updates in place.
@@ -257,13 +288,37 @@ export function IncomeView(): React.ReactElement {
   const filteredTotal = filtered.reduce((s, e) => s + e.amount, 0);
   const anyFilterActive =
     search !== "" || fyKey !== "all" || fromDate !== "" || toDate !== "" || methodFilter !== "all";
+  const savedDate = entries.find((en) => en.id === editingId)?.date.slice(0, 10) ?? null;
+  const confirmDeleteEntry = entries.find((en) => en.id === confirmDeleteId) ?? null;
 
   return (
     <div>
-      {/* Summary cards - reflect the active filters. */}
+      {loadError && (
+        <div
+          role="alert"
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+        >
+          <span>Couldn&apos;t load your income. Try again, or come back later.</span>
+          <AdminButton
+            size="xs"
+            variant="secondary"
+            onClick={() => void retryLoad()}
+            busy={retrying}
+          >
+            Try again
+          </AdminButton>
+        </div>
+      )}
+
+      {/* Summary cards - reflect the active filters. Unloaded data shows "-", not totals of an
+          empty list. */}
       <StatStrip label="Income totals" className="mb-5 grid-cols-2">
-        <StatCard label="Income (filtered)" value={formatNZD(filteredTotal)} tone="success" />
-        <StatCard label="Entries" value={sorted.length} />
+        <StatCard
+          label="Income (filtered)"
+          value={loadError ? "-" : formatNZD(filteredTotal)}
+          tone="success"
+        />
+        <StatCard label="Entries" value={loadError ? "-" : sorted.length} />
       </StatStrip>
 
       {!formOpen && (
@@ -345,6 +400,15 @@ export function IncomeView(): React.ReactElement {
             />
           </AdminField>
         </div>
+        {/* Both the saved and the edited dates count, so moving an entry out of a filed year still warns. */}
+        <FiledYearWarning
+          filedYears={filedYears}
+          spans={[
+            { from: form.date, to: form.date },
+            ...(savedDate ? [{ from: savedDate, to: savedDate }] : []),
+          ]}
+          className="mt-3"
+        />
         {formError && <p className="mt-2 text-sm text-coquelicot-600">{formError}</p>}
         <div className="mt-4 flex items-center gap-3">
           <AdminButton type="submit" busy={saving}>
@@ -399,7 +463,11 @@ export function IncomeView(): React.ReactElement {
           <Card padding="none">
             <EmptyState
               title={
-                entries.length === 0 ? "No income entries yet." : "No entries match your filters."
+                entries.length > 0
+                  ? "No entries match your filters."
+                  : loadError
+                    ? "Income didn't load."
+                    : "No income entries yet."
               }
             />
           </Card>
@@ -427,7 +495,18 @@ export function IncomeView(): React.ReactElement {
       <ConfirmDialog
         open={confirmDeleteId !== null}
         title="Delete this income entry?"
-        body="This removes it from the ledger and its Cashbook sheet row."
+        body={
+          <>
+            This removes it from the ledger and its Cashbook sheet row.
+            {confirmDeleteEntry && (
+              <FiledYearWarning
+                filedYears={filedYears}
+                spans={[{ from: confirmDeleteEntry.date, to: confirmDeleteEntry.date }]}
+                className="mt-3"
+              />
+            )}
+          </>
+        }
         confirmLabel="Delete"
         tone="danger"
         onConfirm={() => confirmDeleteId && void handleDelete(confirmDeleteId)}

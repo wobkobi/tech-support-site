@@ -273,6 +273,7 @@ export function SocialTab({ initial, defaults }: Props): React.ReactElement {
       <SettingsHistory
         key={form.savedAt ?? 0}
         group="social"
+        defaults={defaults}
         onRestore={(v: SocialSettings) => setDraft(v)}
       />
     </SettingsTabBody>

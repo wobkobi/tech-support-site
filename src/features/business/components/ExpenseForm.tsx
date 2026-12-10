@@ -9,8 +9,10 @@ import { AdminField } from "@/features/admin/components/ui/AdminField";
 import { AdminInput } from "@/features/admin/components/ui/AdminInput";
 import { AdminSelect } from "@/features/admin/components/ui/AdminSelect";
 import { CardHeader } from "@/features/admin/components/ui/Card";
+import { FiledYearWarning } from "@/features/business/components/tax/FiledYearWarning";
 import { formatNZD } from "@/features/business/lib/business";
 import { EXPENSE_CATEGORIES, PAYMENT_METHODS } from "@/features/business/lib/constants";
+import type { FiledYearRef } from "@/features/business/lib/tax/snapshot";
 import { cn } from "@/shared/lib/cn";
 import type React from "react";
 
@@ -48,6 +50,10 @@ interface ExpenseFormProps {
   rate: number;
   /** GST portion of `inclNum` at `rate`. */
   previewGst: number;
+  /** Filed years the form warns about. */
+  filedYears: readonly FiledYearRef[];
+  /** Saved date ("YYYY-MM-DD") of the entry being edited, or null when adding. */
+  savedDate: string | null;
 }
 
 /**
@@ -65,6 +71,8 @@ interface ExpenseFormProps {
  * @param props.inclNum - Parsed GST-inclusive amount.
  * @param props.rate - Parsed GST rate.
  * @param props.previewGst - GST portion for the preview.
+ * @param props.filedYears - Filed years the form warns about.
+ * @param props.savedDate - Saved date of the entry being edited, or null.
  * @returns The form element.
  */
 export function ExpenseForm({
@@ -80,6 +88,8 @@ export function ExpenseForm({
   inclNum,
   rate,
   previewGst,
+  filedYears,
+  savedDate,
 }: ExpenseFormProps): React.ReactElement {
   return (
     // The Card look sits on the form itself so the edit scroll lands on its top edge.
@@ -184,6 +194,15 @@ export function ExpenseForm({
           label="Receipt held"
         />
       </div>
+      {/* Both the saved and the edited dates count, so moving an entry out of a filed year still warns. */}
+      <FiledYearWarning
+        filedYears={filedYears}
+        spans={[
+          { from: form.date, to: form.date },
+          ...(savedDate ? [{ from: savedDate, to: savedDate }] : []),
+        ]}
+        className="mt-3"
+      />
       {formError && <p className="mt-2 text-sm text-coquelicot-600">{formError}</p>}
       <div className="mt-4 flex items-center gap-3">
         <AdminButton type="submit" busy={saving}>

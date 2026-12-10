@@ -55,7 +55,7 @@ export async function PATCH(
       });
       return NextResponse.json({ ok: true });
     } catch (error) {
-      console.error(`[admin/reviews] PATCH contactId error for ${id}:`, error);
+      console.error("[admin/reviews] PATCH contactId error for %s:", id, error);
       return errorResponse("Failed to update review", 500);
     }
   }
@@ -84,6 +84,8 @@ export async function PATCH(
       where: { id },
       data: { status: action === "approve" ? "approved" : "pending" },
     });
+
+    let linkedContactId = review?.contactId ?? null;
 
     // Auto-link review to a Contact on approve (best-effort, non-fatal).
     if (action === "approve" && review && !review.contactId) {
@@ -119,6 +121,7 @@ export async function PATCH(
             where: { id },
             data: { contactId: directContactId },
           });
+          linkedContactId = directContactId;
         } else if (email) {
           const fallbackName =
             [review.firstName, review.lastName].filter(Boolean).join(" ") || "Unknown";
@@ -129,18 +132,29 @@ export async function PATCH(
             where: { id },
             data: { contactId: contact.id },
           });
+          linkedContactId = contact.id;
         }
       } catch (err) {
-        console.error(`[admin/reviews] Auto-link contact failed for review ${id}:`, err);
+        console.error("[admin/reviews] Auto-link contact failed for review %s:", id, err);
       }
     }
 
     // Trigger ISR revalidation so public pages update immediately
     revalidateReviewPaths();
 
-    return NextResponse.json({ ok: true });
+    // Hand back the link so the admin card can drop its "Link contact" prompt without a reload.
+    const linked = linkedContactId
+      ? await prisma.contact
+          .findUnique({ where: { id: linkedContactId }, select: { id: true, name: true } })
+          .catch(() => null)
+      : null;
+    return NextResponse.json({
+      ok: true,
+      contactId: linked?.id ?? null,
+      contactName: linked?.name ?? null,
+    });
   } catch (error) {
-    console.error(`[admin/reviews] PATCH error for ${id}:`, error);
+    console.error("[admin/reviews] PATCH error for %s:", id, error);
     return errorResponse("Failed to update review", 500);
   }
 }
@@ -193,7 +207,7 @@ export async function DELETE(
 
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error(`[admin/reviews] DELETE error for ${id}:`, error);
+    console.error("[admin/reviews] DELETE error for %s:", id, error);
     return errorResponse("Failed to delete review", 500);
   }
 }

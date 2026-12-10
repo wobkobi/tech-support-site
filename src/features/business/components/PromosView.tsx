@@ -65,6 +65,8 @@ export function PromosView({ initial, rates }: Props): React.ReactElement {
   const [deleting, setDeleting] = useState(false);
   const [emailingId, setEmailingId] = useState<string | null>(null);
   const [postingId, setPostingId] = useState<string | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [confirmDisable, setConfirmDisable] = useState<PromoRow | null>(null);
   const router = useRouter();
   // Phones start with the form folded; lg+ always shows it.
   const [formOpen, setFormOpen] = useState(false);
@@ -237,6 +239,8 @@ export function PromosView({ initial, rates }: Props): React.ReactElement {
       });
       toast(editingId ? "Promo updated." : "Promo created.", { tone: "success" });
       resetForm();
+    } catch {
+      setError("Couldn't save. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -247,19 +251,37 @@ export function PromosView({ initial, rates }: Props): React.ReactElement {
    * @param p - Promo to toggle.
    */
   async function toggleActive(p: PromoRow): Promise<void> {
-    const res = await fetch(`/api/business/promos/${p.id}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ isActive: !p.isActive }),
-    });
-    if (!res.ok) {
-      toast("Couldn't update the promo.", { tone: "error" });
-      return;
+    setTogglingId(p.id);
+    try {
+      const res = await fetch(`/api/business/promos/${p.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ isActive: !p.isActive }),
+      });
+      if (!res.ok) {
+        toast("Couldn't update the promo.", { tone: "error" });
+        return;
+      }
+      const d = (await res.json()) as { ok: boolean; promo: PromoRow };
+      setPromos((prev) => prev.map((x) => (x.id === p.id ? d.promo : x)));
+      setConfirmDisable(null);
+      // `p` is the pre-toggle row, so the new state is the opposite of p.isActive.
+      toast(p.isActive ? "Promo disabled." : "Promo enabled.", { tone: "success" });
+    } catch {
+      toast("Couldn't update the promo. Check your connection and try again.", { tone: "error" });
+    } finally {
+      setTogglingId(null);
     }
-    const d = (await res.json()) as { ok: boolean; promo: PromoRow };
-    setPromos((prev) => prev.map((x) => (x.id === p.id ? d.promo : x)));
-    // `p` is the pre-toggle row, so the new state is the opposite of p.isActive.
-    toast(p.isActive ? "Promo disabled." : "Promo enabled.", { tone: "success" });
+  }
+
+  /**
+   * Turning off a running promo pulls it from the site and quotes at once, so
+   * that one asks first. Every other toggle goes straight through.
+   * @param p - Promo to toggle.
+   */
+  function requestToggle(p: PromoRow): void {
+    if (getStatus(p) === "active") setConfirmDisable(p);
+    else void toggleActive(p);
   }
 
   /**
@@ -345,10 +367,10 @@ export function PromosView({ initial, rates }: Props): React.ReactElement {
       {/* Overlap warning */}
       {overlaps.size > 0 && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          <strong>Heads up:</strong> {overlaps.size} active promos have overlapping date ranges.
-          Only one applies at a time - the highest priority wins, then the newer one. Each row below
-          names which promo actually wins. Consider disabling or shortening one to avoid surprise
-          behaviour.
+          <strong>Heads up:</strong> {overlaps.size} running or upcoming promos have overlapping
+          date ranges. Only one applies at a time - the highest priority wins, then the newer one.
+          Each row below names which promo actually wins. Consider disabling or shortening one to
+          avoid surprise behaviour.
         </div>
       )}
 
@@ -402,9 +424,10 @@ export function PromosView({ initial, rates }: Props): React.ReactElement {
               onToggleStats={toggleStats}
               emailingId={emailingId}
               postingId={postingId}
+              togglingId={togglingId}
               onEmail={(p) => void emailPromo(p)}
               onPost={(p) => void postPromo(p)}
-              onToggleActive={(p) => void toggleActive(p)}
+              onToggleActive={requestToggle}
               onEdit={startEdit}
               onDuplicate={startDuplicate}
               onDelete={setConfirmDelete}
@@ -426,6 +449,18 @@ export function PromosView({ initial, rates }: Props): React.ReactElement {
         busy={deleting}
         onConfirm={() => void deletePromo()}
         onCancel={() => setConfirmDelete(null)}
+      />
+
+      <ConfirmDialog
+        open={confirmDisable !== null}
+        title={confirmDisable ? `Turn off "${confirmDisable.title}"?` : "Turn off this promo?"}
+        body="It stops showing on the site and in quotes straight away."
+        confirmLabel="Turn off"
+        busy={confirmDisable !== null && togglingId === confirmDisable.id}
+        onConfirm={() => {
+          if (confirmDisable) void toggleActive(confirmDisable);
+        }}
+        onCancel={() => setConfirmDisable(null)}
       />
     </div>
   );

@@ -6,7 +6,7 @@
 import { AdminButton } from "@/features/admin/components/ui/AdminButton";
 import { MoneyInput } from "@/features/admin/components/ui/MoneyInput";
 import { REMOVE_ROW_CLS } from "@/features/business/components/calculator/calculator-classes";
-import { formatNZD, withSplitLineTotals } from "@/features/business/lib/business";
+import { displayQty, formatNZD, withSplitLineTotals } from "@/features/business/lib/business";
 import type { LineItem } from "@/features/business/types/business";
 import { cn } from "@/shared/lib/cn";
 import type React from "react";
@@ -108,7 +108,7 @@ export function LineItemsEditor({
               type="number"
               inputMode="decimal"
               step="0.25"
-              value={item.qty}
+              value={displayQty(item.qty)}
               onChange={(e) => updateRow(idx, { qty: parseNum(e.target.value) })}
               disabled={disabled}
               className={cn("text-right", INPUT_CLS)}

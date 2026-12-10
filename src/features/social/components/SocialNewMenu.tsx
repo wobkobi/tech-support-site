@@ -146,12 +146,14 @@ export function SocialNewMenu(): React.ReactElement {
         <FaPlus aria-hidden className="size-3.5" /> New
         <FaChevronDown aria-hidden className="size-3" />
       </button>
+      {/* On a phone the button sits mid-row, so a 288px menu anchored to either edge of it runs
+          off the screen: pin it to the viewport sides instead, at the button's own height. */}
       {open && (
         <div
           id={menuId}
           role="menu"
           aria-label="New"
-          className="absolute right-0 z-30 mt-2 w-72 rounded-lg border border-admin-border bg-admin-surface p-1 shadow-lg"
+          className="absolute z-30 mt-2 w-72 rounded-lg border border-admin-border bg-admin-surface p-1 shadow-lg max-sm:fixed max-sm:inset-x-4 max-sm:w-auto sm:right-0"
         >
           {POST_KINDS.map(({ kind, label, busy, hint, Icon }) => (
             <button

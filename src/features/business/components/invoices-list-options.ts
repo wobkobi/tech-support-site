@@ -2,9 +2,11 @@
 // Filter buckets, sortable columns and the row pay rule shared by the invoices list.
 
 import type { Invoice } from "@/features/business/types/business";
+import { nzDateKey } from "@/shared/lib/timezone-utils";
 
-/** Status filter buckets (OVERDUE and QUOTE are derived, not stored statuses). */
-export type FilterKey = "all" | "QUOTE" | "DRAFT" | "SENT" | "OVERDUE" | "PAID" | "VOIDED";
+/** Status filter buckets (OVERDUE, PAID_MONTH and QUOTE are derived, not stored statuses). */
+export type FilterKey =
+  "all" | "QUOTE" | "DRAFT" | "SENT" | "OVERDUE" | "PAID" | "PAID_MONTH" | "VOIDED";
 /** Sortable column keys. */
 export type SortKey = "number" | "client" | "issued" | "due" | "total" | "status";
 /** Sort direction. */
@@ -28,6 +30,7 @@ export const FILTER_OPTIONS: { value: FilterKey; label: string }[] = [
   { value: "SENT", label: "Sent" },
   { value: "OVERDUE", label: "Overdue" },
   { value: "PAID", label: "Paid" },
+  { value: "PAID_MONTH", label: "Paid this month" },
   { value: "VOIDED", label: "Voided" },
 ];
 
@@ -39,4 +42,30 @@ export const FILTER_OPTIONS: { value: FilterKey; label: string }[] = [
  */
 export function canPay(inv: Invoice): boolean {
   return inv.status === "SENT" && !inv.isQuote;
+}
+
+/**
+ * Whether an invoice (never a quote) was paid in the given NZ month. PAID rows without a
+ * paidAt stay out. Shared by the "Paid this month" card and its filter so the two agree.
+ * @param inv - The invoice.
+ * @param month - NZ month as YYYY-MM.
+ * @returns True when it counts as paid that month.
+ */
+export function paidInNzMonth(inv: Invoice, month: string): boolean {
+  return (
+    !inv.isQuote &&
+    inv.status === "PAID" &&
+    !!inv.paidAt &&
+    nzDateKey(new Date(inv.paidAt)).slice(0, 7) === month
+  );
+}
+
+/**
+ * The date in a row's Due column: a quote's Valid until, else the invoice's due date. A quote's
+ * stored dueDate is a placeholder it never shows.
+ * @param inv - The invoice.
+ * @returns ISO date, or null for a quote with no validity date.
+ */
+export function dueColumnDate(inv: Invoice): string | null {
+  return inv.isQuote ? (inv.quoteValidUntil ?? null) : inv.dueDate;
 }

@@ -1047,7 +1047,8 @@ export function CalculatorView({
         <DraftRestoredBanner
           draftRestoredAt={draftRestoredAt}
           mountedAt={mountedAt}
-          onDiscard={resetFormState}
+          // Same confirm as Clear form: discarding wipes the whole job.
+          onDiscard={() => setConfirmClearOpen(true)}
         />
       )}
 

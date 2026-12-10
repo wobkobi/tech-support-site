@@ -80,6 +80,13 @@ export function ReviewLinkHistoryTable({
 }: ReviewLinkHistoryTableProps): React.ReactElement {
   const { toast } = useToast();
   const [entries, setEntries] = useState(initialEntries);
+  // A router.refresh() after any send on the page hands down fresh rows; take them over the
+  // optimistic ones.
+  const [prevInitial, setPrevInitial] = useState(initialEntries);
+  if (initialEntries !== prevInitial) {
+    setPrevInitial(initialEntries);
+    setEntries(initialEntries);
+  }
   const [query, setQuery] = useState("");
   /** Row being edited; review-derived rows key on the review so they stay distinct. */
   const [editingKey, setEditingKey] = useState<string | null>(null);

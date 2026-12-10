@@ -510,7 +510,8 @@ export function InboxThread({
         </div>
       )}
 
-      {thread.kind === "review" && reviewTemplateId && top?.text && (
+      {/* Without AI the copy opens with no brief, so there's nothing to fill it from. */}
+      {thread.kind === "review" && canSuggest && reviewTemplateId && top?.text && (
         <div className="flex flex-wrap items-center gap-3 border-t border-admin-border pt-4">
           <p className="min-w-0 flex-1 basis-60 text-base text-admin-text-secondary">
             Share this review as a post. It copies your review template in the Post maker, and Draft

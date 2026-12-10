@@ -3,6 +3,7 @@
 
 import { PageHeader } from "@/features/admin/components/ui/PageHeader";
 import { IncomeView } from "@/features/business/components/IncomeView";
+import { loadFiledYears } from "@/features/business/lib/tax/view.server";
 import { requireAdminAuth } from "@/shared/lib/auth";
 import type { Metadata } from "next";
 import type React from "react";
@@ -20,6 +21,7 @@ export const metadata: Metadata = {
  */
 export default async function IncomePage(): Promise<React.ReactElement> {
   await requireAdminAuth();
+  const filedYears = await loadFiledYears(new Date());
 
   return (
     <>
@@ -27,7 +29,7 @@ export default async function IncomePage(): Promise<React.ReactElement> {
         title="Income"
         description="Record income entries; each syncs to the Cashbook sheet. Invoice payments appear here automatically."
       />
-      <IncomeView />
+      <IncomeView filedYears={filedYears} />
     </>
   );
 }

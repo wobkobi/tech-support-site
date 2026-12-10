@@ -94,6 +94,7 @@ export function ReviewsTab({ initial, defaults }: Props): React.ReactElement {
       <SettingsHistory
         key={form.savedAt ?? 0}
         group="reviews"
+        defaults={defaults}
         onRestore={(v: ReviewsSettings) => setDraft(v)}
       />
     </SettingsTabBody>

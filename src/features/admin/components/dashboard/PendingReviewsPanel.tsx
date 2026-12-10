@@ -44,7 +44,7 @@ export function PendingReviewsPanel({
               <li key={r.id}>
                 <Link
                   href="/admin/reviews"
-                  className="block px-5 py-3 transition-colors hover:bg-admin-bg"
+                  className="block px-4 py-3 transition-colors hover:bg-admin-bg sm:px-5"
                 >
                   <div className="mb-1 flex items-center justify-between gap-3">
                     <p className="text-sm font-medium text-admin-text-secondary">{name}</p>

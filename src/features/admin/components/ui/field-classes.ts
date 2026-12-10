@@ -2,6 +2,8 @@
 // Class strings for admin form controls, links, checkboxes and labels. Exported raw for
 // shared inputs that take a class prop.
 
+import { cn } from "@/shared/lib/cn";
+
 /**
  * Full-width admin input/select/textarea. Explicit disabled styles: the set colours
  * override the browser's own greying. 16px text on phones, since an iPhone zooms the page in
@@ -11,7 +13,7 @@ export const ADMIN_INPUT_CLS =
   "w-full rounded-md border border-admin-border-strong bg-admin-surface px-3 py-2 text-base text-admin-text sm:text-[0.9375rem] focus:border-russian-violet disabled:cursor-not-allowed disabled:bg-admin-bg disabled:text-admin-muted";
 
 /** Fixed-height variant used for filter-bar controls that sit next to buttons. */
-export const ADMIN_CONTROL_CLS = `h-10 ${ADMIN_INPUT_CLS}`;
+export const ADMIN_CONTROL_CLS = cn(ADMIN_INPUT_CLS, "h-10");
 
 /** Label above an admin field: bold, like the public form labels. */
 export const ADMIN_LABEL_CLS = "mb-1 block text-sm font-bold text-admin-text";

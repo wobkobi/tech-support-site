@@ -6,6 +6,7 @@
 import { AdminButton } from "@/features/admin/components/ui/AdminButton";
 import { AdminInput } from "@/features/admin/components/ui/AdminInput";
 import { Card, CardHeader } from "@/features/admin/components/ui/Card";
+import { ConfirmDialog } from "@/features/admin/components/ui/ConfirmDialog";
 import { useToast } from "@/features/admin/components/ui/Toast";
 import { callApi } from "@/features/mailing/lib/api-client";
 import type { Recipient } from "@/features/mailing/lib/recipients";
@@ -40,6 +41,8 @@ export function SubscribersPanel({
   const [unsubscribed, setUnsubscribed] = useState(initialUnsubscribed);
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Only the customer can undo an unsubscribe, so it waits for a confirm.
+  const [confirmUnsub, setConfirmUnsub] = useState<Recipient | null>(null);
   const q = query.trim().toLowerCase();
 
   /**
@@ -55,6 +58,7 @@ export function SubscribersPanel({
       contactId: r.contactId,
     });
     setBusyId(null);
+    setConfirmUnsub(null);
     if (!res.ok) {
       toast(res.error, { tone: "error" });
       return;
@@ -78,15 +82,16 @@ export function SubscribersPanel({
         rows={subscribed.filter((r) => matches(r, q))}
         actionLabel="Unsubscribe"
         busyId={busyId}
-        onAction={(r) => void move(r, "unsubscribe")}
+        onAction={setConfirmUnsub}
       />
       <SubscriberList
         heading="Unsubscribed"
         rows={unsubscribed.filter((r) => matches(r, q))}
         actionLabel="Ask to resubscribe"
         busyId={busyId}
-        // A bounced address can't get the confirm email.
-        canAct={(r) => r.optOutReason !== "bounce"}
+        // A bounced address can't get the confirm email, and one that marked an email as spam
+        // shouldn't get another.
+        canAct={(r) => !r.optOutReason}
         onAction={(r) => void move(r, "ask-resubscribe")}
       />
     </div>
@@ -117,6 +122,18 @@ export function SubscribersPanel({
           {lists}
         </details>
       )}
+      <ConfirmDialog
+        open={confirmUnsub !== null}
+        title={`Take ${confirmUnsub?.name ?? ""} off the mailing list?`}
+        body="Only they can put themselves back on."
+        confirmLabel="Unsubscribe"
+        tone="danger"
+        busy={confirmUnsub !== null && busyId === confirmUnsub.contactId}
+        onConfirm={() => {
+          if (confirmUnsub) void move(confirmUnsub, "unsubscribe");
+        }}
+        onCancel={() => setConfirmUnsub(null)}
+      />
     </Card>
   );
 }
@@ -163,7 +180,7 @@ function SubscriberList({
                   <p className="text-sm text-admin-muted">
                     {r.optOutReason === "bounce"
                       ? "Email bounced: this address doesn't exist"
-                      : "Marked an email as spam"}
+                      : "Marked an email as spam, so they won't be asked to come back"}
                   </p>
                 )}
               </div>

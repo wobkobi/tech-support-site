@@ -288,6 +288,7 @@ export default async function QuickPricePage({
           },
         }}
         bankAccount={identity.bankAccount}
+        jobDate={matched || slot ? nzDateKey(jobStart) : null}
         initialEnd={nzNowTime()}
         events={events}
         prefill={prefill}

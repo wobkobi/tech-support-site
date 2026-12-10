@@ -122,6 +122,7 @@ function AssetActions({
     <div className="flex flex-wrap gap-2 xl:flex-nowrap xl:justify-end">
       <AdminButton
         variant="ghost"
+        size="xs"
         onClick={() => onSchedule(asset)}
         aria-label={`Schedule for ${asset.name}`}
       >
@@ -129,6 +130,7 @@ function AssetActions({
       </AdminButton>
       <AdminButton
         variant="secondary"
+        size="xs"
         onClick={() => onEdit(asset)}
         aria-label={`Edit ${asset.name}`}
       >
@@ -136,6 +138,7 @@ function AssetActions({
       </AdminButton>
       <AdminButton
         variant="danger"
+        size="xs"
         onClick={() => onDelete(asset)}
         aria-label={`Delete ${asset.name}`}
       >

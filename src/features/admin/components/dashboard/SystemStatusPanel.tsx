@@ -12,6 +12,21 @@ import type React from "react";
 const CALENDAR_STALE_MS = 30 * 60 * 1000;
 
 /**
+ * A refresh age in words: "just now", "12 min ago", "3 h ago", "2 days ago".
+ * @param ms - Milliseconds since the refresh.
+ * @returns The age label.
+ */
+function formatAge(ms: number): string {
+  const min = Math.floor(ms / 60_000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} min ago`;
+  const hours = Math.floor(min / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.floor(hours / 24);
+  return `${days} day${days === 1 ? "" : "s"} ago`;
+}
+
+/**
  * System status panel. A never-refreshed calendar cache shows in red, one older than
  * {@link CALENDAR_STALE_MS} or any unsynced contacts in amber.
  * @param props - Component props.
@@ -36,7 +51,7 @@ export function SystemStatusPanel({
       empty=""
     >
       <ul className="divide-y divide-admin-border text-sm">
-        <li className="flex items-center justify-between px-5 py-3">
+        <li className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
           <span className="text-admin-text-secondary">Calendar cache</span>
           <span
             className={cn(
@@ -50,18 +65,20 @@ export function SystemStatusPanel({
           >
             {calendarLastRefreshMs === null
               ? "never refreshed"
-              : `refreshed ${Math.round(calendarLastRefreshMs / 60000)} min ago`}
+              : `refreshed ${formatAge(calendarLastRefreshMs)}`}
           </span>
         </li>
-        <li className="flex items-center justify-between px-5 py-3">
-          <span className="text-admin-text-secondary">Latest invoice</span>
+        <li className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
+          <span className="text-admin-text-secondary">
+            {latestInvoice?.isQuote ? "Latest quote" : "Latest invoice"}
+          </span>
           <span className="text-sm text-admin-muted">
             {latestInvoice
               ? `${latestInvoice.number} (${formatDateShort(latestInvoice.createdAt.toISOString())})`
               : "none yet"}
           </span>
         </li>
-        <li className="flex items-center justify-between px-5 py-3">
+        <li className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
           <span className="text-admin-text-secondary">Unsynced contacts</span>
           <span
             className={cn("text-sm", unsyncedCount > 0 ? "text-amber-700" : "text-admin-muted")}

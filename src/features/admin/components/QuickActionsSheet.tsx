@@ -37,6 +37,7 @@ export function QuickActionTiles({
 }: QuickActionTilesProps): React.ReactElement {
   const lg = size === "lg";
   const count = QUICK_ACTIONS.length;
+  const phoneRemainder = count % 3;
   return (
     <ul className={cn("grid gap-2", lg ? "grid-cols-2" : "grid-cols-6 sm:grid-cols-4", className)}>
       {QUICK_ACTIONS.map((a, i) => (
@@ -45,9 +46,14 @@ export function QuickActionTiles({
           className={cn(
             // Sheet: an odd last tile spans both columns instead of sitting alone.
             lg && i === count - 1 && count % 2 === 1 && "col-span-2",
-            // Dashboard on a phone: six columns lay the seven tiles out as 3 + 2 + 2, each
-            // wide enough for a two-word label; rows of four from sm.
-            !lg && (i < 3 ? "col-span-2" : "col-span-3"),
+            // Dashboard on a phone: rows of three on six columns; a short last row of one or
+            // two widens to fill it. Rows of four from sm.
+            !lg &&
+              (i < count - phoneRemainder
+                ? "col-span-2"
+                : phoneRemainder === 2
+                  ? "col-span-3"
+                  : "col-span-6"),
             !lg && "sm:col-span-1",
           )}
         >

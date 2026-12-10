@@ -10,7 +10,7 @@ import { StatusPill } from "@/features/admin/components/ui/StatusPill";
 import type { ContactRow, MergeRole } from "@/features/contacts/components/ContactCard";
 import { formatReviewerName } from "@/features/reviews/lib/formatting";
 import { cn } from "@/shared/lib/cn";
-import { formatNZPhone } from "@/shared/lib/normalise-phone";
+import { displayNZPhone } from "@/shared/lib/normalise-phone";
 import type React from "react";
 
 /** Compact row-action button: h-9, between the kit's xs and sm sizes. */
@@ -73,7 +73,7 @@ export function ContactSyncConfirm({
       <div className="space-y-0.5 break-all text-admin-muted">
         <p>{c.name}</p>
         {c.email && <p>{c.email}</p>}
-        {c.phone && <p>{formatNZPhone(c.phone)}</p>}
+        {c.phone && <p>{displayNZPhone(c.phone)}</p>}
         {c.address && <p>{c.address}</p>}
       </div>
       <div className="flex gap-2">

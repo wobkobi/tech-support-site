@@ -1,7 +1,13 @@
 // src/features/admin/lib/week.ts
 // Week-range helpers for the admin schedule view.
 
-import { dateKeyParts, nzDateParts, nzMidnightUtc } from "@/shared/lib/timezone-utils";
+import {
+  addDaysToDateKey,
+  dateKeyParts,
+  nzDateKey,
+  nzDateParts,
+  nzMidnightUtc,
+} from "@/shared/lib/timezone-utils";
 
 /**
  * Parses a YYYY-MM-DD week-start string into a UTC Date representing NZ midnight,
@@ -29,11 +35,13 @@ export function resolveWeekStart(weekStartParam: string | undefined, now: Date):
 }
 
 /**
- * Adds days to a UTC Date while keeping the wall-clock time stable across DST.
- * @param date - Source UTC Date.
+ * Steps an NZ-midnight instant by whole NZ calendar days. Steps the date key rather than adding
+ * 24h per day, so a DST change in the range still lands on NZ midnight.
+ * @param date - NZ midnight as a UTC Date.
  * @param days - Number of days to add (negative to go back).
- * @returns Shifted UTC Date.
+ * @returns NZ midnight of the shifted day as a UTC Date.
  */
 export function addDays(date: Date, days: number): Date {
-  return new Date(date.getTime() + days * 24 * 60 * 60 * 1000);
+  const [y, m, d] = dateKeyParts(addDaysToDateKey(nzDateKey(date), days));
+  return nzMidnightUtc(y, m, d);
 }

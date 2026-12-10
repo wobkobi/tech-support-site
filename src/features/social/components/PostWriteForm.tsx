@@ -371,7 +371,7 @@ export function PostWriteForm({
               <img
                 src={content.imageUrl}
                 alt={content.imageAlt}
-                className="h-28 w-auto self-start rounded-md border border-admin-border"
+                className="h-28 w-auto self-start rounded-md border border-admin-border object-contain"
               />
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <AdminField
@@ -805,7 +805,7 @@ function AppPicture({
           <img
             src={target.imageUrl}
             alt={target.imageAlt}
-            className="h-20 w-auto self-start rounded-md border border-admin-border"
+            className="h-20 w-auto self-start rounded-md border border-admin-border object-contain"
           />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <AdminField label={`${label}'s own picture: description`} htmlFor={`${fieldId}-alt`}>

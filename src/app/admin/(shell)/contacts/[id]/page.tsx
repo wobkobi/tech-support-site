@@ -139,7 +139,7 @@ export default async function ContactDetailPage({
       <StatStrip label="Totals for this contact" className="mb-6 grid-cols-2 lg:grid-cols-4">
         <StatCard label="Bookings" value={totals.bookings} />
         <StatCard label="Invoices" value={totals.invoices} />
-        <StatCard label="Billed" value={formatNZD(totals.incomeTotal)} tone="success" />
+        <StatCard label="Paid" value={formatNZD(totals.incomeTotal)} tone="success" />
         <StatCard label="Reviews" value={totals.reviews} />
       </StatStrip>
 

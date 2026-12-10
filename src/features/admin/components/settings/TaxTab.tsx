@@ -260,7 +260,8 @@ export function TaxTab({ initial, defaults }: Props): React.ReactElement {
       <SettingsHistory
         key={form.savedAt ?? 0}
         group="tax"
-        onRestore={(v: TaxSettings) => setDraft({ ...defaults, ...v })}
+        defaults={defaults}
+        onRestore={(v: TaxSettings) => setDraft(v)}
       />
     </SettingsTabBody>
   );

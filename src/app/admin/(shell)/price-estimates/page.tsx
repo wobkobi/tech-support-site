@@ -3,6 +3,7 @@
 // unless `?showDev=1`; entries purge after the Comms retention setting.
 
 import { Card } from "@/features/admin/components/ui/Card";
+import { adminChipClass } from "@/features/admin/components/ui/chip-classes";
 import { EmptyState } from "@/features/admin/components/ui/EmptyState";
 import { PageHeader } from "@/features/admin/components/ui/PageHeader";
 import { StatCard } from "@/features/admin/components/ui/StatCard";
@@ -86,12 +87,7 @@ export default async function AdminPriceEstimatesPage({
         actions={
           <Link
             href={toggleHref}
-            className={cn(
-              "inline-flex h-9 items-center rounded-full border px-3 text-sm font-semibold transition-colors select-none pointer-coarse:min-h-11",
-              includeDev
-                ? "border-coquelicot-500/40 bg-coquelicot-500/10 text-coquelicot-600 hover:bg-coquelicot-500/20"
-                : "border-admin-border bg-admin-surface text-admin-muted hover:bg-admin-bg",
-            )}
+            className={cn(adminChipClass(includeDev), "inline-flex items-center")}
           >
             {includeDev ? "Hide dev" : devCount > 0 ? `Show dev (${devCount})` : "Show dev"}
           </Link>
@@ -131,12 +127,14 @@ export default async function AdminPriceEstimatesPage({
                   </div>
                 </div>
 
-                <p className="mb-2 text-sm whitespace-pre-wrap text-admin-text">
+                <p className="mb-2 text-sm wrap-anywhere whitespace-pre-wrap text-admin-text">
                   {log.description}
                 </p>
 
                 {log.aiExplanation && (
-                  <p className="mb-2 text-sm text-admin-muted italic">AI: {log.aiExplanation}</p>
+                  <p className="mb-2 text-sm wrap-anywhere text-admin-muted italic">
+                    AI: {log.aiExplanation}
+                  </p>
                 )}
 
                 {log.aiTasks.length > 0 && (
@@ -154,10 +152,12 @@ export default async function AdminPriceEstimatesPage({
 
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-admin-faint">
                   {log.address && (
-                    <span>
+                    <span className="wrap-anywhere">
                       <span className="font-medium text-admin-muted">Address:</span> {log.address}
                       {log.travelMins != null && log.travelMins > 0
-                        ? ` (${formatMins(log.travelMins)} drive)`
+                        ? log.travelMinsBack != null
+                          ? ` (${formatMins(log.travelMins + log.travelMinsBack)} drive there and back)`
+                          : ` (${formatMins(log.travelMins)} drive)`
                         : ""}
                     </span>
                   )}

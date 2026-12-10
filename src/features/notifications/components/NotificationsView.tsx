@@ -6,6 +6,7 @@
 
 import { AdminButton } from "@/features/admin/components/ui/AdminButton";
 import { Card, CardHeader } from "@/features/admin/components/ui/Card";
+import { ConfirmDialog } from "@/features/admin/components/ui/ConfirmDialog";
 import { useToast } from "@/features/admin/components/ui/Toast";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
@@ -83,6 +84,9 @@ export function NotificationsView(): React.ReactElement {
   const [state, setState] = useState<PushState>("loading");
   const [devices, setDevices] = useState<PushDeviceRow[]>([]);
   const [busy, setBusy] = useState(false);
+  // The device awaiting a Remove confirmation; the dialog stays open (busy) while it runs.
+  const [removing, setRemoving] = useState<PushDeviceRow | null>(null);
+  const [removeBusy, setRemoveBusy] = useState(false);
 
   const loadDevices = useCallback(async (): Promise<PushDeviceRow[] | null> => {
     try {
@@ -105,6 +109,8 @@ export function NotificationsView(): React.ReactElement {
      * @returns Promise that resolves once the state has been set.
      */
     async function resolve(): Promise<void> {
+      // Load the list in every state: an old device can be removed from any browser.
+      const listed = loadDevices();
       if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
         setState("unsupported");
         return;
@@ -131,7 +137,7 @@ export function NotificationsView(): React.ReactElement {
       }
       // A subscribed browser whose server row is gone (pruned after a 404, or removed from
       // the list) gets nothing, so register it again before calling it on.
-      const list = await loadDevices();
+      const list = await listed;
       if (list && !list.some((d) => d.endpoint === existing.endpoint)) {
         const registered = await registerSubscription(existing).catch(() => false);
         setState(registered ? "on" : "off");
@@ -218,6 +224,7 @@ export function NotificationsView(): React.ReactElement {
    * @param endpoint - The device's push endpoint.
    */
   async function removeDevice(endpoint: string): Promise<void> {
+    setRemoveBusy(true);
     try {
       const res = await fetch("/api/admin/push/unsubscribe", {
         method: "POST",
@@ -225,17 +232,23 @@ export function NotificationsView(): React.ReactElement {
         body: JSON.stringify({ endpoint }),
       });
       if (!res.ok) throw new Error("remove failed");
-      // Removing this browser's own row turns it off here too, or the page would say on.
-      const registration = await navigator.serviceWorker.ready;
-      const sub = await registration.pushManager.getSubscription();
-      if (sub?.endpoint === endpoint) {
-        await sub.unsubscribe().catch(() => false);
-        setState("off");
+      // Removing this browser's own row turns it off here too, or the page would say on. Only
+      // an "on" browser has a subscription; elsewhere `ready` may never resolve.
+      if (state === "on") {
+        const registration = await navigator.serviceWorker.ready;
+        const sub = await registration.pushManager.getSubscription();
+        if (sub?.endpoint === endpoint) {
+          await sub.unsubscribe().catch(() => false);
+          setState("off");
+        }
       }
       await loadDevices();
       toast("Device removed.", { tone: "success" });
     } catch {
       toast("Couldn't remove that device.", { tone: "error" });
+    } finally {
+      setRemoveBusy(false);
+      setRemoving(null);
     }
   }
 
@@ -243,8 +256,10 @@ export function NotificationsView(): React.ReactElement {
     return <p className="text-sm text-admin-muted">Checking this device…</p>;
   }
 
+  // What this browser can do; the registered devices list shows under it in every state.
+  let thisDevice: React.ReactElement;
   if (state === "unsupported") {
-    return (
+    thisDevice = (
       <Card className="space-y-3">
         <CardHeader title="Not supported here" className="mb-3" />
         <p className="text-admin-muted">
@@ -253,10 +268,8 @@ export function NotificationsView(): React.ReactElement {
         </p>
       </Card>
     );
-  }
-
-  if (state === "needs-install") {
-    return (
+  } else if (state === "needs-install") {
+    thisDevice = (
       <Card className="space-y-3">
         <CardHeader title="Add this to your Home Screen first" className="mb-3" />
         <p className="text-admin-muted">
@@ -275,10 +288,8 @@ export function NotificationsView(): React.ReactElement {
         </ol>
       </Card>
     );
-  }
-
-  if (state === "blocked") {
-    return (
+  } else if (state === "blocked") {
+    thisDevice = (
       <Card className="space-y-3">
         <CardHeader title="Notifications are blocked" className="mb-3" />
         <p className="text-admin-muted">
@@ -288,10 +299,8 @@ export function NotificationsView(): React.ReactElement {
         </p>
       </Card>
     );
-  }
-
-  return (
-    <div className="space-y-6">
+  } else {
+    thisDevice = (
       <Card className="space-y-3">
         <CardHeader title="This device" className="mb-3" />
         {state === "on" ? (
@@ -317,6 +326,12 @@ export function NotificationsView(): React.ReactElement {
           </>
         )}
       </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {thisDevice}
 
       {devices.length > 0 && (
         <Card className="space-y-3">
@@ -332,11 +347,7 @@ export function NotificationsView(): React.ReactElement {
                       : "Not notified yet"}
                   </p>
                 </div>
-                <AdminButton
-                  variant="danger"
-                  size="xs"
-                  onClick={() => void removeDevice(d.endpoint)}
-                >
+                <AdminButton variant="danger" size="xs" onClick={() => setRemoving(d)}>
                   Remove
                 </AdminButton>
               </li>
@@ -344,6 +355,19 @@ export function NotificationsView(): React.ReactElement {
           </ul>
         </Card>
       )}
+
+      <ConfirmDialog
+        open={removing !== null}
+        title="Remove this device?"
+        body={`${removing?.label ?? "This device"} will stop getting notifications until it's turned on again there.`}
+        confirmLabel="Remove device"
+        tone="danger"
+        busy={removeBusy}
+        onConfirm={() => {
+          if (removing) void removeDevice(removing.endpoint);
+        }}
+        onCancel={() => setRemoving(null)}
+      />
     </div>
   );
 }

@@ -108,7 +108,7 @@ export function ContactConflictsView({ initial }: ContactConflictsViewProps): Re
                   <div className="min-w-0">
                     <Link
                       href={`/admin/contacts/${c.contactId}`}
-                      className="truncate text-base font-semibold text-russian-violet hover:underline"
+                      className="block truncate text-base font-semibold text-russian-violet hover:underline"
                     >
                       {c.contactName}
                     </Link>
@@ -124,7 +124,7 @@ export function ContactConflictsView({ initial }: ContactConflictsViewProps): Re
                     <p className="mb-1 text-sm font-semibold text-admin-faint uppercase">
                       Site value
                     </p>
-                    <p className="text-sm font-medium text-admin-text">
+                    <p className="text-sm font-medium wrap-anywhere text-admin-text">
                       {c.siteValue || <span className="text-admin-faint italic">empty</span>}
                     </p>
                     <AdminButton
@@ -139,7 +139,7 @@ export function ContactConflictsView({ initial }: ContactConflictsViewProps): Re
                     <p className="mb-1 text-sm font-semibold text-admin-faint uppercase">
                       Google value
                     </p>
-                    <p className="text-sm font-medium text-admin-text">
+                    <p className="text-sm font-medium wrap-anywhere text-admin-text">
                       {c.googleValue || <span className="text-admin-faint italic">empty</span>}
                     </p>
                     <AdminButton

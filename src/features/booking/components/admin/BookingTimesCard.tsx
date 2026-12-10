@@ -1,7 +1,7 @@
 "use client";
 // src/features/booking/components/admin/BookingTimesCard.tsx
-// Editable booking times. Past-to-past moves silently record what happened; anything
-// else is a reschedule that emails the customer. Overlaps (409) re-offer via a confirm.
+// Editable booking times. Past-to-past moves and finish-only changes are silent; a new start
+// on a live booking is a reschedule that emails the customer. Overlaps re-offer via a confirm.
 
 import { AdminButton } from "@/features/admin/components/ui/AdminButton";
 import { AdminCheckbox } from "@/features/admin/components/ui/AdminCheckbox";
@@ -73,7 +73,9 @@ export function BookingTimesCard({
   // Mirrors the server: silence needs both the stored and typed starts in the past.
   const typedStart = form.start ? fromNzInputValue(form.start).getTime() : 0;
   const alreadyRun = new Date(startAt).getTime() <= renderedAt && typedStart <= renderedAt;
-  const willNotify = !alreadyRun && status !== "cancelled";
+  const live = !alreadyRun && status !== "cancelled";
+  // A finish-only change on a live booking is a quiet correction; only a new start emails.
+  const willNotify = live && typedStart !== new Date(startAt).getTime();
   const spanMins = Math.round((new Date(endAt).getTime() - new Date(startAt).getTime()) / 60_000);
   const editable = !locked && status !== "cancelled";
 
@@ -168,6 +170,10 @@ export function BookingTimesCard({
             disabled={saving}
             label="Email the customer the new time"
           />
+        ) : live ? (
+          <p className="text-sm text-admin-muted">
+            Finish-only change. No email is sent - change the start to email the customer.
+          </p>
         ) : (
           <p className="text-sm text-admin-muted">
             This records what actually happened. No email is sent.

@@ -37,7 +37,7 @@ export function RetainersDuePanel({
             <li key={r.id}>
               <Link
                 href={`/admin/contacts/${r.id}`}
-                className="flex items-start justify-between gap-3 px-5 py-3 transition-colors hover:bg-admin-bg"
+                className="flex items-start justify-between gap-3 px-4 py-3 transition-colors hover:bg-admin-bg sm:px-5"
               >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-admin-text">{r.name}</p>

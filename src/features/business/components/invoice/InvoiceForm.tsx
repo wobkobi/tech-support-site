@@ -53,6 +53,8 @@ export interface InvoiceFormData {
   issueDate: string;
   /** ISO YYYY-MM-DD. */
   dueDate: string;
+  /** ISO YYYY-MM-DD the quote holds until; "" on an invoice. */
+  quoteValidUntil: string;
   lineItems: LineItem[];
   notes: string;
   /** Money handed over before the invoice went out; recorded in income on save. */
@@ -85,6 +87,8 @@ interface InvoiceFormProps {
   gstRegistered: boolean;
   /** Payment terms in days - changing the issue date re-derives the due date. */
   paymentTermsDays: number;
+  /** True for a quote: Valid until replaces Due date, and nothing can be marked paid. */
+  isQuote?: boolean;
   /** Submit button label. */
   submitLabel: string;
   /** Whether a submit is in flight. */
@@ -107,7 +111,12 @@ const FIELD_IDS = {
   phone: "invoice-client-phone",
 };
 /** DOM ids of the other labelled fields. */
-const OTHER_IDS = { issue: "invoice-issue-date", due: "invoice-due-date", notes: "invoice-notes" };
+const OTHER_IDS = {
+  issue: "invoice-issue-date",
+  due: "invoice-due-date",
+  validUntil: "invoice-valid-until",
+  notes: "invoice-notes",
+};
 
 /**
  * Adds `days` to a YYYY-MM-DD date on the string alone, since a local midnight read
@@ -128,6 +137,7 @@ function addDaysISO(iso: string, days: number): string {
  * @param props.discountNote - Warning shown under the discount rows.
  * @param props.gstRegistered - Live GST-registration flag.
  * @param props.paymentTermsDays - Net terms; re-derives due date on issue change.
+ * @param props.isQuote - Whether the draft is a quote (Valid until, no Already paid).
  * @param props.submitLabel - Submit button label.
  * @param props.busy - Whether a submit is in flight.
  * @param props.onSubmit - Submit handler receiving the validated data.
@@ -141,6 +151,7 @@ export function InvoiceForm({
   discountNote,
   gstRegistered,
   paymentTermsDays,
+  isQuote = false,
   submitLabel,
   busy = false,
   onSubmit,
@@ -198,7 +209,11 @@ export function InvoiceForm({
       return;
     }
     if (totals.subtotal <= 0) {
-      setError("The invoice total must be greater than zero.");
+      setError(`The ${isQuote ? "quote" : "invoice"} total must be greater than zero.`);
+      return;
+    }
+    if (isQuote && !form.quoteValidUntil) {
+      setError("Enter the date the quote is valid until.");
       return;
     }
     if (form.alreadyPaid.amount.trim() && paid === 0) {
@@ -300,15 +315,27 @@ export function InvoiceForm({
             disabled={busy}
           />
         </AdminField>
-        <AdminField label="Due date" htmlFor={OTHER_IDS.due}>
-          <AdminInput
-            id={OTHER_IDS.due}
-            type="date"
-            value={form.dueDate}
-            onChange={(e) => update({ dueDate: e.target.value })}
-            disabled={busy}
-          />
-        </AdminField>
+        {isQuote ? (
+          <AdminField label="Valid until" htmlFor={OTHER_IDS.validUntil}>
+            <AdminInput
+              id={OTHER_IDS.validUntil}
+              type="date"
+              value={form.quoteValidUntil}
+              onChange={(e) => update({ quoteValidUntil: e.target.value })}
+              disabled={busy}
+            />
+          </AdminField>
+        ) : (
+          <AdminField label="Due date" htmlFor={OTHER_IDS.due}>
+            <AdminInput
+              id={OTHER_IDS.due}
+              type="date"
+              value={form.dueDate}
+              onChange={(e) => update({ dueDate: e.target.value })}
+              disabled={busy}
+            />
+          </AdminField>
+        )}
       </div>
 
       {renderAssist?.(form, (patch) => {
@@ -336,15 +363,18 @@ export function InvoiceForm({
         />
       </AdminField>
 
-      <AlreadyPaidField
-        value={form.alreadyPaid}
-        onChange={(alreadyPaid) => update({ alreadyPaid })}
-        total={totals.total}
-        disabled={busy}
-        inputClassName={ADMIN_INPUT_CLS}
-        labelClassName={ADMIN_LABEL_CLS}
-        coversNote="Nothing left owing. Mark the invoice paid once it's sent."
-      />
+      {/* A quote takes no money until it's converted to an invoice. */}
+      {!isQuote && (
+        <AlreadyPaidField
+          value={form.alreadyPaid}
+          onChange={(alreadyPaid) => update({ alreadyPaid })}
+          total={totals.total}
+          disabled={busy}
+          inputClassName={ADMIN_INPUT_CLS}
+          labelClassName={ADMIN_LABEL_CLS}
+          coversNote="Nothing left owing. Mark the invoice paid once it's sent."
+        />
+      )}
 
       {/* Totals - recomputed live; the server recomputes the same way on save. */}
       <div className="ml-auto w-full max-w-xs space-y-1 text-sm sm:w-3/5">

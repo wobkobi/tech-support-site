@@ -3,6 +3,7 @@
 // stepping stays client-side.
 
 import { DayAgendaView } from "@/features/admin/components/DayAgendaView";
+import { NewBookingFromQuery } from "@/features/admin/components/NewBookingFromQuery";
 import { ScheduleAutoRefresh } from "@/features/admin/components/ScheduleAutoRefresh";
 import { ScheduleFindTimes } from "@/features/admin/components/ScheduleFindTimes";
 import { WeekView } from "@/features/admin/components/WeekView";
@@ -20,6 +21,7 @@ import { getSettings } from "@/shared/lib/settings/get-settings";
 import { nzDateKey } from "@/shared/lib/timezone-utils";
 import type { Metadata } from "next";
 import type React from "react";
+import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 
@@ -132,6 +134,7 @@ export default async function AdminSchedulePage({
             address: true,
             notes: true,
             status: true,
+            reviewSentAt: true,
           },
         })
       : [];
@@ -164,6 +167,7 @@ export default async function AdminSchedulePage({
             address: matchedBooking.address,
             notes: matchedBooking.notes,
             status: matchedBooking.status,
+            reviewSentAt: matchedBooking.reviewSentAt?.toISOString() ?? null,
           }
         : undefined,
     });
@@ -249,6 +253,9 @@ export default async function AdminSchedulePage({
       )}
       {/* Next-open-times bar - shared across the mobile agenda + desktop grid. */}
       <ScheduleFindTimes />
+      <Suspense>
+        <NewBookingFromQuery />
+      </Suspense>
       <div className={"lg:hidden"}>
         {/* Keyed on weekStartKey so a new buffer reseeds useState. */}
         <DayAgendaView

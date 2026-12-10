@@ -9,6 +9,7 @@ import { AdminTimeSelect } from "@/features/admin/components/ui/AdminTimeSelect"
 import { Card, CardHeader } from "@/features/admin/components/ui/Card";
 import { adminChipClass } from "@/features/admin/components/ui/chip-classes";
 import { ADMIN_LABEL_CLS } from "@/features/admin/components/ui/field-classes";
+import { formatBilledTime, formatMoneyCompact } from "@/features/business/lib/business-format";
 import type { CancelMeetingType, CancellationReason } from "@/features/business/lib/pricing-policy";
 import { cn } from "@/shared/lib/cn";
 import type React from "react";
@@ -78,19 +79,6 @@ const MEETING_TYPES: { value: CancelMeetingType; label: string }[] = [
  */
 function formatHours(n: number): string {
   return `${n} hour${n === 1 ? "" : "s"}`;
-}
-
-/**
- * Renders a notice gap as plain words ("1 hr 20 min", "45 min").
- * @param hours - Notice in hours; may be fractional or negative.
- * @returns Human-readable duration.
- */
-function formatNotice(hours: number): string {
-  const mins = Math.round(Math.abs(hours) * 60);
-  if (mins < 60) return `${mins} min`;
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return m === 0 ? `${h} hr` : `${h} hr ${m} min`;
 }
 
 /**
@@ -258,16 +246,17 @@ export function CancelFeeSection({
           </p>
         ) : !feeApplies ? (
           <p>
-            <span className="font-semibold">No fee applies.</span> {formatNotice(noticeHours)} of
-            notice is outside the {formatHours(freeNoticeHours)} {remote ? "remote " : ""}window, so
-            this cancel is free. You do not need to invoice it.
+            <span className="font-semibold">No fee applies.</span>{" "}
+            {formatBilledTime(Math.abs(noticeHours) * 60)} of notice is outside the{" "}
+            {formatHours(freeNoticeHours)} {remote ? "remote " : ""}window, so this cancel is free.
+            You do not need to invoice it.
           </p>
         ) : (
           <p>
             <span className="font-semibold">
               {noticeHours < 0
-                ? `Called off ${formatNotice(noticeHours)} after the booking started.`
-                : `${formatNotice(noticeHours)} of notice.`}
+                ? `Called off ${formatBilledTime(Math.abs(noticeHours) * 60)} after the booking started.`
+                : `${formatBilledTime(Math.abs(noticeHours) * 60)} of notice.`}
             </span>{" "}
             {remote ? (
               <>
@@ -293,7 +282,7 @@ export function CancelFeeSection({
       {/* Read-only: the fee follows the published policy. To bend it, edit the saved draft. */}
       <p className="text-sm text-admin-text-secondary">
         <span className="font-medium">Fee:</span>{" "}
-        {fee > 0 ? `$${fee} (from your cancellation policy)` : "none"}
+        {fee > 0 ? `${formatMoneyCompact(fee)} (from your cancellation policy)` : "none"}
       </p>
 
       {!remote && (

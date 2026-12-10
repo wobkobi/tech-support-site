@@ -1,13 +1,14 @@
 "use client";
 // src/features/admin/components/settings/SettingsHistory.tsx
 // Collapsible per-group change-history panel. Lazily fetches SettingAudit rows and loads a
-/// prior version into the draft; re-saving it records its own audit row. Tabs key it on their
+// prior version into the draft; re-saving it records its own audit row. Tabs key it on their
 // last save, since a save adds a row and moves "current": the remount drops the stale list.
 
 import { AdminButton } from "@/features/admin/components/ui/AdminButton";
 import { TEXT_ACTION_CLS } from "@/features/business/components/calculator/calculator-classes";
 import { formatDateTimeLong } from "@/shared/lib/date-format";
 import type { SettingsGroup } from "@/shared/lib/settings/types";
+import { deepMerge } from "@/shared/lib/settings/validate";
 import type React from "react";
 import { useState } from "react";
 
@@ -24,6 +25,8 @@ interface HistoryEntry {
 interface Props<T> {
   /** Which settings group's history to show. */
   group: SettingsGroup;
+  /** The group's defaults, filling fields an older version was saved without. */
+  defaults: T;
   /** Loads a restored value into the tab's editor draft. */
   onRestore: (value: T) => void;
 }
@@ -32,10 +35,11 @@ interface Props<T> {
  * Per-group change-history + restore panel.
  * @param props - Component props.
  * @param props.group - Settings group whose history to load.
+ * @param props.defaults - The group's defaults, merged under a restored version.
  * @param props.onRestore - Called with a prior value to load into the draft.
  * @returns History panel element.
  */
-export function SettingsHistory<T>({ group, onRestore }: Props<T>): React.ReactElement {
+export function SettingsHistory<T>({ group, defaults, onRestore }: Props<T>): React.ReactElement {
   const [open, setOpen] = useState(false);
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -76,7 +80,9 @@ export function SettingsHistory<T>({ group, onRestore }: Props<T>): React.ReactE
    */
   const restore = (entry: HistoryEntry): void => {
     try {
-      onRestore(JSON.parse(entry.value) as T);
+      // Merge like the server read does, so a version saved before a field existed still
+      // gives every input a value.
+      onRestore(deepMerge(structuredClone(defaults), JSON.parse(entry.value)));
       setRestoredId(entry.id);
     } catch {
       setError("Couldn't read that version.");
