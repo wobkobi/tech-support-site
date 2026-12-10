@@ -227,7 +227,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     // The ~13.9k-token system prompt's cache hit decides most of the cost.
     console.log(
-      `[parse-job] ${model} prompt ${usage.input} tokens, ${usage.cached} cached, completion ${usage.output}`,
+      "[parse-job] %s prompt %s tokens, %s cached, completion %s",
+      model,
+      usage.input,
+      usage.cached,
+      usage.output,
     );
 
     const parsed = JSON.parse(text) as ParseJobResponse & { clarify?: ParseJobQuestion[] };

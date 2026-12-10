@@ -56,8 +56,8 @@ export interface InlineEstimateInputs {
   promoCode: string;
   /** Customer email as typed. */
   email: string;
-  /** Receives the logged estimate id so the booking snapshots the quote shown. */
-  onEstimateId: (id: string) => void;
+  /** Receives the logged estimate id so the booking snapshots the quote shown; undefined drops it. */
+  onEstimateId: (id: string | undefined) => void;
 }
 
 /** State and actions returned by {@link useInlineEstimate}. */
@@ -158,6 +158,8 @@ export function useInlineEstimate(inputs: InlineEstimateInputs): InlineEstimateS
       return;
     setEstimating(true);
     setQuoteError(null);
+    // A failed re-run must not leave the booking pointing at the last quote.
+    onEstimateId(undefined);
     try {
       // Quote the drive at the picked slot, as the booking will.
       const slotEnd = slotStart
@@ -188,8 +190,9 @@ export function useInlineEstimate(inputs: InlineEstimateInputs): InlineEstimateS
         minsLow: res.minsLow,
         minsHigh: res.minsHigh,
         surchargeNote: surcharge ? quoteSurchargeNote(surcharge) : null,
+        travelLeftOut: meetingType !== "remote" && !address.trim(),
       });
-      if (res.estimateId) onEstimateId(res.estimateId);
+      onEstimateId(res.estimateId ?? undefined);
       setQuotedFor(estimateInputsKey);
     } catch {
       setQuoteError("Couldn't get an estimate just now - you can still book.");
@@ -198,10 +201,11 @@ export function useInlineEstimate(inputs: InlineEstimateInputs): InlineEstimateS
     }
   }
 
-  /** Drops the estimate on screen and any error. */
+  /** Drops the estimate on screen, its id and any error. */
   function clearQuote(): void {
     setQuote(null);
     setQuoteError(null);
+    onEstimateId(undefined);
   }
 
   const description = checkDescription(notes);
@@ -212,9 +216,11 @@ export function useInlineEstimate(inputs: InlineEstimateInputs): InlineEstimateS
     ? description === "no-words"
       ? "Describe the problem above in a few words first."
       : `Describe the problem above first (at least ${BOOKING_FIELD_LIMITS.notesMin} characters).`
-    : meetingType === "in-person" && !address.trim()
-      ? "Add your address above if you'd like travel included."
-      : null;
+    : meetingType === ""
+      ? "Choose in-person or remote above. Until then, the estimate leaves out travel."
+      : meetingType === "in-person" && !address.trim()
+        ? "Add your address above if you'd like travel included."
+        : null;
 
   return {
     canInlineEstimate,

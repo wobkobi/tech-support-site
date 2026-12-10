@@ -16,8 +16,10 @@ import {
 } from "@/features/business/components/invoice/PaymentDialog";
 import {
   COLUMNS,
+  dueColumnDate,
   FILTER_OPTIONS,
   type FilterKey,
+  paidInNzMonth,
   type SortDir,
   type SortKey,
 } from "@/features/business/components/invoices-list-options";
@@ -110,6 +112,7 @@ export function InvoicesListView({ query }: { query: PageQuery }): React.ReactEl
 
   // One "now" per mount so the OVERDUE derivation stays stable across renders.
   const now = useMemo(() => new Date(), []);
+  const thisMonth = nzDateKey(now).slice(0, 7);
 
   useEffect(() => {
     fetchInvoices()
@@ -252,7 +255,6 @@ export function InvoicesListView({ query }: { query: PageQuery }): React.ReactEl
   // get their own counter and stay out of dollar stats. The month is NZ's, whatever clock the
   // browser keeps.
   const summary = useMemo<InvoicesSummary>(() => {
-    const thisMonth = nzDateKey(now).slice(0, 7);
     let outstanding = 0;
     let overdue = 0;
     let overdueCount = 0;
@@ -278,11 +280,7 @@ export function InvoicesListView({ query }: { query: PageQuery }): React.ReactEl
           overdueCount += 1;
         }
       }
-      if (
-        inv.status === "PAID" &&
-        inv.paidAt &&
-        nzDateKey(new Date(inv.paidAt)).slice(0, 7) === thisMonth
-      ) {
+      if (paidInNzMonth(inv, thisMonth)) {
         paidThisMonth += inv.total;
         paidCount += 1;
       }
@@ -302,7 +300,7 @@ export function InvoicesListView({ query }: { query: PageQuery }): React.ReactEl
       quoteCount,
       quoteSum,
     };
-  }, [invoices, now]);
+  }, [invoices, now, thisMonth]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -315,9 +313,15 @@ export function InvoicesListView({ query }: { query: PageQuery }): React.ReactEl
       if (statusFilter === "OVERDUE") {
         if (!isInvoiceOverdue(inv, now)) return false;
       } else if (statusFilter === "QUOTE") {
-        if (!inv.isQuote) return false;
-      } else if (statusFilter !== "all" && (inv.status !== statusFilter || inv.isQuote)) {
-        // Stored-status buckets are invoice-only; quotes stay out.
+        // Live quotes only, matching the card; a voided quote is under Voided.
+        if (!inv.isQuote || inv.status === "VOIDED") return false;
+      } else if (statusFilter === "PAID_MONTH") {
+        if (!paidInNzMonth(inv, thisMonth)) return false;
+      } else if (
+        statusFilter !== "all" &&
+        (inv.status !== statusFilter || (inv.isQuote && statusFilter !== "VOIDED"))
+      ) {
+        // Stored-status buckets are invoice-only, except Voided, which takes voided quotes too.
         return false;
       }
       // Compare NZ days as strings; parsing YYYY-MM-DD gives UTC midnight (midday NZ).
@@ -326,7 +330,7 @@ export function InvoicesListView({ query }: { query: PageQuery }): React.ReactEl
       if (toDate && issued > toDate) return false;
       return true;
     });
-  }, [invoices, search, statusFilter, fromDate, toDate, now]);
+  }, [invoices, search, statusFilter, fromDate, toDate, now, thisMonth]);
 
   const sorted = useMemo(() => {
     const dir = sortDir === "asc" ? 1 : -1;
@@ -338,8 +342,13 @@ export function InvoicesListView({ query }: { query: PageQuery }): React.ReactEl
           return a.clientName.localeCompare(b.clientName) * dir;
         case "issued":
           return (new Date(a.issueDate).getTime() - new Date(b.issueDate).getTime()) * dir;
-        case "due":
-          return (new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime()) * dir;
+        case "due": {
+          // A quote sorts by its Valid until; one without a date goes last either way.
+          const aDue = dueColumnDate(a);
+          const bDue = dueColumnDate(b);
+          if (!aDue || !bDue) return (aDue ? 0 : 1) - (bDue ? 0 : 1);
+          return (new Date(aDue).getTime() - new Date(bDue).getTime()) * dir;
+        }
         case "total":
           return (a.total - b.total) * dir;
         case "status":

@@ -16,6 +16,7 @@ import { formatNZD } from "@/features/business/lib/business-format";
 import type { SnapshotAsset, TaxYearSnapshot } from "@/features/business/lib/tax/snapshot";
 import type { AssetYearRow, TaxYearResult } from "@/features/business/lib/tax/types";
 import { KM_TIER1_LIMIT } from "@/features/business/lib/tax/vehicle";
+import { formatKm } from "@/features/business/lib/trips";
 import { cn } from "@/shared/lib/cn";
 import type React from "react";
 
@@ -49,15 +50,6 @@ function rowNote(row: AssetYearRow, asset: SnapshotAsset | undefined): string {
   if (row.writtenOff) return "Written off (low value)";
   if (row.investmentBoost > 0) return "Includes Investment Boost";
   return "";
-}
-
-/**
- * Distance with a km suffix, to one decimal place.
- * @param km - Distance.
- * @returns E.g. "1,240.5 km".
- */
-function formatKm(km: number): string {
-  return `${km.toLocaleString("en-NZ", { maximumFractionDigits: 1 })} km`;
 }
 
 /**

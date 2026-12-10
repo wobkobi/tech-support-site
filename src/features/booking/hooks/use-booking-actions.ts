@@ -131,8 +131,9 @@ export function useBookingActions(): UseBookingActions {
         { method: "PATCH", json: times },
       );
       if (!res.ok) {
-        // 409 on an unforced save is the overlap warning for the caller's dialog.
-        if (res.status === 409 && !times.force) {
+        // Only the overlap 409 can be forced through; its message must keep the "That overlaps"
+        // prefix the PATCH route sends. Every other 409 (lock, completed, race) is a plain error.
+        if (res.status === 409 && !times.force && res.error.startsWith("That overlaps ")) {
           return { ok: false, error: res.error, conflict: res.error };
         }
         toast(res.error, { tone: "error" });

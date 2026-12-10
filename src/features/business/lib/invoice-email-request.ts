@@ -35,6 +35,7 @@ export type InvoiceEmailPayload = Pick<
   | "isQuote"
   | "quoteValidUntil"
   | "replacesNumber"
+  | "status"
 > & {
   /** Who the email greets by default - the person behind a company invoice. */
   defaultGreeting: string;
@@ -99,6 +100,7 @@ export async function toInvoiceEmailPayload(
     isQuote: invoice.isQuote,
     quoteValidUntil: invoice.quoteValidUntil,
     replacesNumber: invoice.replacesNumber,
+    status: invoice.status,
     defaultGreeting: invoiceRecipient(invoice.clientName, contact).greetingName,
     viewUrl: withLink ? await invoiceShareUrlOrNull(invoice) : null,
   };

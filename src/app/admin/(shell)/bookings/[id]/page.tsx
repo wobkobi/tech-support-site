@@ -14,6 +14,7 @@ import { BookingTimeline } from "@/features/booking/components/admin/BookingTime
 import { BookingTimesCard } from "@/features/booking/components/admin/BookingTimesCard";
 import { RunningLateText } from "@/features/booking/components/admin/RunningLateText";
 import { combineUnitAndAddress, meetingTypeFromNotes } from "@/features/booking/lib/booking";
+import { InvoiceStatusBadge } from "@/features/business/components/invoice/InvoiceStatusBadge";
 import { formatMins, formatNZD } from "@/features/business/lib/business";
 import { formatQuotedRange } from "@/features/business/lib/estimate-range";
 import { nzTimeLabel } from "@/features/calendar/lib/running-late";
@@ -144,7 +145,16 @@ export default async function BookingDetailPage({
       prisma.invoice
         .findMany({
           where: { bookingId: id },
-          select: { id: true, number: true, status: true, total: true, createdAt: true },
+          select: {
+            id: true,
+            number: true,
+            status: true,
+            total: true,
+            createdAt: true,
+            dueDate: true,
+            isQuote: true,
+            quoteValidUntil: true,
+          },
           orderBy: { createdAt: "desc" },
         })
         .catch(() => []),
@@ -396,7 +406,7 @@ export default async function BookingDetailPage({
                         </Link>
                         <span className="flex items-center gap-2">
                           <span className="text-admin-text-secondary">{formatNZD(inv.total)}</span>
-                          <span className="text-sm text-admin-muted">{inv.status}</span>
+                          <InvoiceStatusBadge invoice={inv} />
                         </span>
                       </li>
                     ))}
@@ -421,7 +431,18 @@ export default async function BookingDetailPage({
                 )}
               </InfoRow>
               <InfoRow label="Calendar">
-                {booking.calendarEventId ? (
+                {booking.calendarEventMissingAt ? (
+                  // Only a live booking needs acting on; a cancelled one has no use for the event.
+                  <span
+                    className={
+                      booking.status === "cancelled"
+                        ? "text-admin-faint"
+                        : "font-semibold text-coquelicot-700"
+                    }
+                  >
+                    Deleted in Google
+                  </span>
+                ) : booking.calendarEventId ? (
                   "Linked"
                 ) : (
                   <span className="text-admin-faint">None</span>

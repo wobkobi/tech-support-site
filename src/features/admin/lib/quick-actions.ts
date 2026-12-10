@@ -5,11 +5,10 @@
 
 import type { IconType } from "react-icons";
 import {
-  FaArrowTrendUp,
   FaCalculator,
-  FaFileSignature,
+  FaCalendarPlus,
   FaHandHoldingDollar,
-  FaReceipt,
+  FaStar,
   FaStopwatch,
   FaUserPlus,
 } from "react-icons/fa6";
@@ -20,7 +19,7 @@ export interface QuickAction {
   /** Icon component, rendered by each menu at its own size. */
   icon: IconType;
   path: string;
-  /** Opens a form: add ?new=<stamp> so each tap reopens it, even on the same page. */
+  /** Opens a form: add new=<stamp> so each tap reopens it, even on the same page. */
   opensForm?: boolean;
 }
 
@@ -31,22 +30,12 @@ export interface QuickAction {
 export const QUICK_ACTIONS: readonly QuickAction[] = [
   // The dashboard's Running now card: a later end time for the job you're at.
   { label: "Add time to job", icon: FaStopwatch, path: "/admin?extend=1" },
+  // The schedule's manual booking modal, at the next half-hour today.
+  { label: "New booking", icon: FaCalendarPlus, path: "/admin/schedule", opensForm: true },
   { label: "Quick price", icon: FaHandHoldingDollar, path: "/admin/business/quick" },
-  {
-    label: "Add income",
-    icon: FaArrowTrendUp,
-    path: "/admin/business/income",
-    opensForm: true,
-  },
-  {
-    label: "Add expense",
-    icon: FaReceipt,
-    path: "/admin/business/expenses",
-    opensForm: true,
-  },
   { label: "New invoice", icon: FaCalculator, path: "/admin/business/calculator" },
-  // The calculator in quote mode: "Save quote" leads and the payment boxes are hidden.
-  { label: "New quote", icon: FaFileSignature, path: "/admin/business/calculator?quote=1" },
+  // The dashboard's Send review link card, which has the contact picker.
+  { label: "Send review link", icon: FaStar, path: "/admin?review=1", opensForm: true },
   { label: "New contact", icon: FaUserPlus, path: "/admin/contacts", opensForm: true },
 ];
 
@@ -55,8 +44,9 @@ export const QUICK_ACTIONS: readonly QuickAction[] = [
  * menu opened, so a repeat tap on the same page still reopens the form.
  * @param action - The shortcut.
  * @param stamp - Value minted when the menu opened (Date.now() as a string).
- * @returns `{path}?new={stamp}` for form-opening actions, otherwise the bare path.
+ * @returns The path with `new={stamp}` added for form-opening actions, otherwise the bare path.
  */
 export function quickActionHref(action: QuickAction, stamp: string): string {
-  return action.opensForm ? `${action.path}?new=${stamp}` : action.path;
+  if (!action.opensForm) return action.path;
+  return `${action.path}${action.path.includes("?") ? "&" : "?"}new=${stamp}`;
 }

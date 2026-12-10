@@ -20,6 +20,9 @@ import { NewContactModal } from "./NewContactModal";
 /** Small uppercase label above each conflict's pick buttons. */
 const CONFLICT_LABEL_CLS = "text-sm font-semibold tracking-wide text-admin-muted uppercase";
 
+/** Lets a long name, email or number wrap inside the pick button instead of overflowing. */
+const PICK_BUTTON_CLS = "h-auto min-h-10 max-w-full py-2 text-left whitespace-normal wrap-anywhere";
+
 /** What Check all addresses does, for the button's tooltip (the check runs on one click). */
 const ADDRESS_CHECK_NOTE =
   "Re-checks every stored address. One that matches a single Auckland address is tidied to the standard form (Google gets it on the next sync); the rest are flagged for a look. Takes a while - one lookup per contact.";
@@ -211,8 +214,16 @@ export function ContactsAdminView({
           body: JSON.stringify(body),
         });
         if (!res.ok) throw new Error(`resolve failed (${res.status})`);
-        // Drop the row only once the write has landed, so failures stay visible.
-        setConflicts((prev) => prev.filter((c) => c.sourceId !== conflict.sourceId));
+        // Drop only the field just resolved, once the write has landed; the card goes when
+        // none are left. A name+phone card would otherwise lose its other pick.
+        const resolved = chosenName !== null ? "name" : "phone";
+        setConflicts((prev) =>
+          prev.flatMap((c) => {
+            if (c.sourceId !== conflict.sourceId) return [c];
+            const conflictFields = c.conflictFields.filter((field) => field !== resolved);
+            return conflictFields.length > 0 ? [{ ...c, conflictFields }] : [];
+          }),
+        );
         toast("Conflict resolved.", { tone: "success" });
         router.refresh();
       } catch {
@@ -275,12 +286,12 @@ export function ContactsAdminView({
                   className="rounded-lg border border-amber-200 bg-admin-surface p-4"
                 >
                   <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold text-admin-text">
+                    <span className="text-sm font-semibold wrap-anywhere text-admin-text">
                       {conflict.contactName}
                     </span>
-                    <StatusPill tone="neutral">
+                    <span className="text-sm break-all text-admin-muted">
                       {conflict.contactEmail ?? conflict.contactPhone ?? "Unknown"}
-                    </StatusPill>
+                    </span>
                     <StatusPill tone="warning">
                       {conflict.source === "Booking" ? "Booking" : "Review"}
                     </StatusPill>
@@ -292,6 +303,7 @@ export function ContactsAdminView({
                         <div className="flex flex-wrap gap-2">
                           <AdminButton
                             variant="secondary"
+                            className={PICK_BUTTON_CLS}
                             onClick={() =>
                               void resolveConflict(conflict, conflict.contactName, null)
                             }
@@ -300,6 +312,7 @@ export function ContactsAdminView({
                           </AdminButton>
                           <AdminButton
                             variant="secondary"
+                            className={PICK_BUTTON_CLS}
                             onClick={() =>
                               void resolveConflict(conflict, conflict.sourceName, null)
                             }
@@ -315,6 +328,7 @@ export function ContactsAdminView({
                         <div className="flex flex-wrap gap-2">
                           <AdminButton
                             variant="secondary"
+                            className={PICK_BUTTON_CLS}
                             onClick={() =>
                               void resolveConflict(conflict, null, conflict.contactPhone)
                             }
@@ -323,6 +337,7 @@ export function ContactsAdminView({
                           </AdminButton>
                           <AdminButton
                             variant="secondary"
+                            className={PICK_BUTTON_CLS}
                             onClick={() =>
                               void resolveConflict(conflict, null, conflict.sourcePhone)
                             }
@@ -335,7 +350,7 @@ export function ContactsAdminView({
                   </div>
                   <div className="mt-3 flex justify-end">
                     <AdminButton variant="ghost" onClick={() => skipConflict(conflict.sourceId)}>
-                      Skip
+                      Hide for now
                     </AdminButton>
                   </div>
                 </div>

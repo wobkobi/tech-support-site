@@ -6,6 +6,8 @@ import { signReviewAskStopToken } from "@/features/mailing/lib/unsubscribe-token
 import {
   brandName,
   buildEmailSignature,
+  EMAIL_BUTTON_BG,
+  EMAIL_LINK_COLOUR,
   escapeHtml,
   htmlToText,
   missingEmailEnv,
@@ -33,8 +35,7 @@ export interface ReviewAskEmail {
   text: string;
 }
 
-const BUTTON_STYLE =
-  "display:inline-block;background:#43bccd;color:#fff;text-decoration:none;padding:14px 28px;border-radius:8px;font-weight:600;font-size:16px";
+const BUTTON_STYLE = `display:inline-block;background:${EMAIL_BUTTON_BG};color:#fff;text-decoration:none;padding:14px 28px;border-radius:8px;font-weight:600;font-size:16px`;
 const BODY_STYLE = "margin:0 0 14px;color:#444;font-size:16px;line-height:1.6";
 
 /**
@@ -59,7 +60,7 @@ export async function buildReviewAskEmail(
   const sender = `${identity.name.split(" ")[0]} here from ${brandName(identity)}`;
   const mainButton = google
     ? `<a href="${escapeHtml(google)}" style="${BUTTON_STYLE}">Leave a review on Google</a>
-    <p style="margin:16px 0 0;color:#444;font-size:15px;line-height:1.6">No Google account? <a href="${escapeHtml(links.siteFormUrl)}" style="color:#1f7f8c">Leave it on my website instead</a>.</p>`
+    <p style="margin:16px 0 0;color:#444;font-size:15px;line-height:1.6">No Google account? <a href="${escapeHtml(links.siteFormUrl)}" style="color:${EMAIL_LINK_COLOUR}">Leave it on my website instead</a>.</p>`
     : `<a href="${escapeHtml(links.siteFormUrl)}" style="${BUTTON_STYLE}">Leave a review</a>`;
 
   const html = renderNotificationEmail(`
@@ -119,7 +120,8 @@ export async function sendReviewAsk(
   const from = process.env.EMAIL_FROM;
   if (!from || !process.env.RESEND_API_KEY) {
     console.warn(
-      `[email] Not configured (${missingEmailEnv("EMAIL_FROM", "RESEND_API_KEY")}) - skipping review ask.`,
+      "[email] Not configured (%s) - skipping review ask.",
+      missingEmailEnv("EMAIL_FROM", "RESEND_API_KEY"),
     );
     return "not_configured";
   }
@@ -157,14 +159,15 @@ export async function sendReviewAsk(
     // A rejection comes back as { error }, not a throw.
     if (result.error) {
       console.error(
-        `[email] Resend rejected review ask to contact ${recipient.contactId}:`,
+        "[email] Resend rejected review ask to contact %s:",
+        recipient.contactId,
         result.error,
       );
       return "failed";
     }
     return "sent";
   } catch (error) {
-    console.error(`[email] Failed to send review ask to contact ${recipient.contactId}:`, error);
+    console.error("[email] Failed to send review ask to contact %s:", recipient.contactId, error);
     return "failed";
   }
 }

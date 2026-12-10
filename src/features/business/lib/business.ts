@@ -39,6 +39,9 @@ import { timeParts } from "@/shared/lib/timezone-utils";
 
 export {
   composeDescription,
+  daysToPay,
+  displayQty,
+  dueTermsLine,
   formatBilledTime,
   formatMins,
   formatMoneyCompact,
@@ -52,6 +55,7 @@ export {
   promoRateNote,
   quoteAcceptLine,
   quoteCalloutLines,
+  quoteExpiredLine,
   restatesTaskLine,
   settledCallout,
   settlementRows,

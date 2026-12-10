@@ -202,6 +202,7 @@ export function EstimatorTab({ initial, defaults }: Props): React.ReactElement {
       <SettingsHistory
         key={form.savedAt ?? 0}
         group="estimator"
+        defaults={defaults}
         onRestore={(v: EstimatorSettings) => setDraft(v)}
       />
     </SettingsTabBody>

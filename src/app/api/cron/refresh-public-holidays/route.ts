@@ -103,9 +103,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ ok: true, upserted, pruned, years });
   } catch (err) {
     console.error("[cron/refresh-public-holidays] Refresh failed:", err);
-    return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "Refresh failed" },
-      { status: 500 },
-    );
+    return NextResponse.json({ ok: false, error: "Refresh failed" }, { status: 500 });
   }
 }

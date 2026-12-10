@@ -50,7 +50,7 @@ export class InboxActionError extends Error {
  */
 export function actionErrorResponse(error: unknown, where: string): NextResponse {
   if (error instanceof InboxActionError) return errorResponse(error.message, error.status);
-  console.error(`[${where}] failed:`, error);
+  console.error("[%s] failed:", where, error);
   return errorResponse("That didn't work. Try again.", 500);
 }
 
@@ -129,7 +129,7 @@ async function failed(message: Message, error: unknown, now: Date): Promise<Inbo
   }
   const permission =
     error instanceof GraphError && metaProblem(error.code, error.raw) === "permission";
-  console.error(`[inbox/actions] ${message.platform} refused:`, error);
+  console.error("[inbox/actions] %s refused:", message.platform, error);
   return new InboxActionError(readableError(error), permission ? 403 : 502);
 }
 
@@ -164,7 +164,7 @@ async function keepSent(platform: SocialPlatformKey, save: () => Promise<string>
   try {
     return await save();
   } catch (error) {
-    console.error(`[inbox/actions] ${platform} sent but not saved:`, error);
+    console.error("[inbox/actions] %s sent but not saved:", platform, error);
     throw new InboxActionError(
       "It was sent, but couldn't be saved here. It shows after the next sync, so don't send it again.",
       500,

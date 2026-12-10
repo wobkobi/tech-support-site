@@ -15,9 +15,11 @@ import {
   LINKED_IMAGE_LINE_RE,
   PICTURE_PLACEHOLDER_RE,
 } from "@/features/mailing/lib/body-syntax";
-import { MERGE_TAG, splitName } from "@/features/mailing/lib/broadcast";
+import { greetableName, MERGE_TAG, splitName } from "@/features/mailing/lib/broadcast";
 import {
+  EMAIL_BUTTON_BG,
   EMAIL_COLUMN_PX,
+  EMAIL_LINK_COLOUR,
   escapeHtml,
   htmlToText,
   linkifyEscaped,
@@ -114,9 +116,8 @@ const P_STYLE = "margin:0 0 14px;color:#333;font-size:16px;line-height:1.6";
 const H1_STYLE = "margin:8px 0 12px;color:#0c0a3e;font-size:22px;line-height:1.3";
 const H2_STYLE = "margin:8px 0 10px;color:#0c0a3e;font-size:18px;line-height:1.3";
 const UL_STYLE = "margin:0 0 14px;padding-left:22px;color:#333;font-size:16px;line-height:1.6";
-const LINK_STYLE = "color:#43bccd";
-// Moonstone-700: white on it is 5.8:1; the brand moonstone (2.3:1) fails for 16px text.
-const BUTTON_BG = "#206f79";
+const LINK_STYLE = `color:${EMAIL_LINK_COLOUR}`;
+const BUTTON_BG = EMAIL_BUTTON_BG;
 const BUTTON_STYLE = `display:inline-block;background:${BUTTON_BG};color:#fff;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:600;font-size:16px`;
 // Outlook ignores padding and radius on an <a>, so a one-cell table carries the colour.
 const BUTTON_TABLE = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 22px"><tr><td style="background:${BUTTON_BG};border-radius:8px">`;
@@ -180,7 +181,7 @@ function placeholderValues(
 ): Record<PlaceholderKey, string> {
   return {
     firstName: firstNameOf(recipient.name) ?? "there",
-    name: recipient.name?.trim() || "there",
+    name: greetableName(recipient.name) || "there",
     promo: promo?.summary ?? "",
     promoOffer: promo?.offer ?? "",
     promoEnds: promo?.ends ?? "",
@@ -440,7 +441,7 @@ function renderWith(
   const preheaderHtml = preheader
     ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${escapeHtml(preheader)}</div>`
     : "";
-  const footer = `<p style="margin:24px 0 0;font-size:13px;color:#888;line-height:1.5">You're getting this because you've had help from ${escapeHtml(ctx.brand)}. If you'd rather not get emails like this, you can <a href="${escapeHtml(ctx.unsubscribeUrl)}" style="color:#888">unsubscribe</a>.</p>`;
+  const footer = `<p style="margin:24px 0 0;font-size:13px;color:#888;line-height:1.5">You're getting this because you've booked with or contacted ${escapeHtml(ctx.brand)}. If you'd rather not get these emails, you can <a href="${escapeHtml(ctx.unsubscribeUrl)}" style="color:#888">unsubscribe</a>.</p>`;
 
   // Tagging runs before the footer goes on, so the unsubscribe link is never touched.
   const bodyHtml = `${renderBody(content.body, values, ctx.promo)}

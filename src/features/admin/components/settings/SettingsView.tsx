@@ -10,6 +10,7 @@ import {
 } from "@/features/admin/components/settings/useSettingsForm";
 import { type AdminTab, AdminTabs } from "@/features/admin/components/ui/AdminTabs";
 import { Card } from "@/features/admin/components/ui/Card";
+import { ConfirmDialog } from "@/features/admin/components/ui/ConfirmDialog";
 import type { RateConfig } from "@/features/business/types/business";
 import { GROUP_META } from "@/shared/lib/settings/field-meta";
 import type {
@@ -27,7 +28,7 @@ import type {
 } from "@/shared/lib/settings/types";
 import dynamic from "next/dynamic";
 import type React from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 /**
  * Placeholder shown while a tab editor chunk loads.
@@ -196,7 +197,30 @@ export function SettingsView({
   }));
   const [savedRates, setSavedRates] = useState<RateConfig[]>(rates);
   const [focusTarget, setFocusTarget] = useState<{ id: string; nonce: number } | null>(null);
+  // The open tab's unsaved-edits flag, and a tab switch held until the operator confirms it.
+  const dirtyRef = useRef(false);
+  const [pending, setPending] = useState<{ tab: SettingsTabKey; focusId?: string } | null>(null);
   const meta = active === "rates" ? RATES_META : GROUP_META[active];
+
+  /**
+   * Opens a tab, focusing a field after it renders when one is given.
+   * @param tab - Tab to open.
+   * @param focusId - Field id to focus once the tab has rendered.
+   */
+  const go = (tab: SettingsTabKey, focusId?: string): void => {
+    setActive(tab);
+    if (focusId) setFocusTarget({ id: focusId, nonce: Date.now() });
+  };
+
+  /**
+   * Opens a tab, first asking when leaving the open tab would drop unsaved edits.
+   * @param tab - Tab to open.
+   * @param focusId - Field id to focus once the tab has rendered.
+   */
+  const requestTab = (tab: SettingsTabKey, focusId?: string): void => {
+    if (tab !== active && dirtyRef.current) setPending({ tab, focusId });
+    else go(tab, focusId);
+  };
 
   /**
    * Jumps to a field from search: switches to its tab and queues a focus.
@@ -204,8 +228,7 @@ export function SettingsView({
    * @param fieldKey - Field id to focus once the tab has rendered.
    */
   const handleJump = (group: SettingsGroup, fieldKey: string): void => {
-    setActive(group);
-    setFocusTarget({ id: fieldKey, nonce: Date.now() });
+    requestTab(group, fieldKey);
   };
 
   // After a search jump, scroll + focus the target once the tab has rendered. Nested
@@ -227,7 +250,13 @@ export function SettingsView({
   const markSaved = useCallback<SettingsStore["markSaved"]>((group, value) => {
     setSaved((prev) => ({ ...prev, [group]: value }));
   }, []);
-  const store = useMemo<SettingsStore>(() => ({ all: saved, markSaved }), [saved, markSaved]);
+  const setDirty = useCallback((dirty: boolean) => {
+    dirtyRef.current = dirty;
+  }, []);
+  const store = useMemo<SettingsStore>(
+    () => ({ all: saved, markSaved, setDirty }),
+    [saved, markSaved, setDirty],
+  );
 
   return (
     <SettingsAllContext.Provider value={store}>
@@ -239,7 +268,7 @@ export function SettingsView({
           aria-label="Settings sections"
           tabs={TABS}
           active={active}
-          onSelect={setActive}
+          onSelect={(tab) => requestTab(tab)}
           className="mb-3"
         />
 
@@ -277,6 +306,20 @@ export function SettingsView({
           </div>
         </Card>
       </div>
+
+      <ConfirmDialog
+        open={pending !== null}
+        title="Discard unsaved changes?"
+        body="This tab has changes you haven't saved. Leaving it throws them away."
+        confirmLabel="Discard changes"
+        cancelLabel="Keep editing"
+        tone="danger"
+        onConfirm={() => {
+          if (pending) go(pending.tab, pending.focusId);
+          setPending(null);
+        }}
+        onCancel={() => setPending(null)}
+      />
     </SettingsAllContext.Provider>
   );
 }

@@ -31,6 +31,8 @@ interface EditInvoiceViewProps {
   jobDate: string | null;
   /** Voided invoice this one replaces, shown on the preview; null when none. */
   replacesNumber: string | null;
+  /** True when the draft is a quote: the form and preview read as one. */
+  isQuote: boolean;
   /** Initial form values (dates already ISO YYYY-MM-DD). */
   initial: InvoiceFormData;
   /** Discounts from creation; only an AI box rebuild re-prices them. */
@@ -52,6 +54,7 @@ interface EditInvoiceViewProps {
  * @param props.invoiceNumber - Real invoice number for the preview.
  * @param props.jobDate - NZ date the work was done, for the preview.
  * @param props.replacesNumber - Voided invoice this one replaces, for the preview.
+ * @param props.isQuote - Whether the draft is a quote, for the form and preview.
  * @param props.initial - Initial form values.
  * @param props.preservedDiscounts - Preserved discount snapshot.
  * @param props.identity - Live business identity for the preview.
@@ -65,6 +68,7 @@ export function EditInvoiceView({
   invoiceNumber,
   jobDate,
   replacesNumber,
+  isQuote,
   initial,
   preservedDiscounts,
   identity,
@@ -123,9 +127,13 @@ export function EditInvoiceView({
           dueDate: data.dueDate,
           lineItems: data.lineItems,
           notes: data.notes || null,
-          // Null clears a part payment and removes its income entry.
-          alreadyPaid: alreadyPaidAmount(data.alreadyPaid) || null,
-          alreadyPaidMethod: data.alreadyPaid.method,
+          // A quote takes no money; null on an invoice clears a part payment and its income entry.
+          ...(isQuote
+            ? { quoteValidUntil: data.quoteValidUntil }
+            : {
+                alreadyPaid: alreadyPaidAmount(data.alreadyPaid) || null,
+                alreadyPaidMethod: data.alreadyPaid.method,
+              }),
           ...(unsuccessfulChanged && {
             unsuccessfulDiscount: discounts.unsuccessfulDiscount ?? 0,
             unsuccessfulNote,
@@ -143,7 +151,7 @@ export function EditInvoiceView({
         setBusy(false);
         return;
       }
-      toast(`Invoice ${invoiceNumber} updated.`, { tone: "success" });
+      toast(`${isQuote ? "Quote" : "Invoice"} ${invoiceNumber} updated.`, { tone: "success" });
       if (d.incomeSheetWarning) {
         // The sheet wins on the next import, so the row there has to be fixed by hand.
         toast(
@@ -172,6 +180,7 @@ export function EditInvoiceView({
           }
           gstRegistered={gstRegistered}
           paymentTermsDays={paymentTermsDays}
+          isQuote={isQuote}
           submitLabel="Save changes"
           busy={busy}
           onSubmit={(data) => void handleSubmit(data)}
@@ -181,14 +190,16 @@ export function EditInvoiceView({
               context={aiContext}
               currentItems={form.lineItems}
               disabled={busy}
-              // Parsed notes fill only an empty field; a stated cash amount fills Already paid.
+              // Parsed notes fill only an empty field; a stated cash amount fills Already paid,
+              // except on a quote, which takes no money.
               onApply={(lineItems, notes, cashPaid, repriced) => {
                 setDiscounts((d) => ({ ...d, ...repriced }));
                 setPricedLines(lineItems);
                 apply({
                   lineItems,
                   ...(notes && !form.notes.trim() && { notes }),
-                  ...(cashPaid && { alreadyPaid: { amount: cashPaid.toFixed(2), method: "Cash" } }),
+                  ...(cashPaid &&
+                    !isQuote && { alreadyPaid: { amount: cashPaid.toFixed(2), method: "Cash" } }),
                 });
               }}
             />
@@ -206,6 +217,8 @@ export function EditInvoiceView({
           dueDate={preview.dueDate}
           jobDate={jobDate}
           replacesNumber={replacesNumber}
+          isQuote={isQuote}
+          quoteValidUntil={preview.quoteValidUntil || null}
           lineItems={preview.lineItems}
           notes={preview.notes}
           promoTitle={preservedDiscounts.promoTitle ?? null}

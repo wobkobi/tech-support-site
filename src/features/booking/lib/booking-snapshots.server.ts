@@ -37,17 +37,17 @@ export async function lookupBookingSnapshots(params: {
   const { startAt, endAt, address, logTag } = params;
   const [defaults, drive, holiday] = await Promise.all([
     prisma.rateConfig.findMany({ where: { isDefault: true } }).catch((err: unknown) => {
-      console.warn(`[${logTag}] RateConfig snapshot fetch failed:`, err);
+      console.warn("[%s] RateConfig snapshot fetch failed:", logTag, err);
       return [];
     }),
     address
       ? lookupDriveRoundTrip(address, startAt, endAt).catch((err: unknown) => {
-          console.warn(`[${logTag}] travel-time snapshot failed:`, err);
+          console.warn("[%s] travel-time snapshot failed:", logTag, err);
           return null;
         })
       : null,
     lookupPublicHoliday(startAt).catch((err: unknown) => {
-      console.warn(`[${logTag}] public-holiday lookup failed:`, err);
+      console.warn("[%s] public-holiday lookup failed:", logTag, err);
       return null;
     }),
   ]);

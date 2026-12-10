@@ -28,7 +28,7 @@ interface BookingActionsProps {
   lockHours: number;
   /** Google event id; cancel emails and the bill link depend on it. */
   calendarEventId: string | null;
-  /** Whether the booking has a customer email; cancelling an upcoming one emails them. */
+  /** Whether the booking has a customer email; cancel and review emails need one. */
   hasEmail: boolean;
   /** Customer phone for the phone bar's Call button. */
   phone: string | null;
@@ -99,7 +99,7 @@ const CONFIRM_COPY: Record<
  * @param props.endAt - Appointment end (ISO).
  * @param props.lockHours - Live past-edit lock window (hours).
  * @param props.calendarEventId - Google event id, if the booking has one.
- * @param props.hasEmail - Whether the booking has a customer email to send the cancellation to.
+ * @param props.hasEmail - Whether the booking has a customer email for cancel and review emails.
  * @param props.phone - Customer phone for the Call button.
  * @param props.address - Visit address for the Maps button (null for remote).
  * @param props.invoiceId - Newest non-voided invoice for this booking.
@@ -150,9 +150,14 @@ export function BookingActions({
   const invoiceHref = invoiceId ? `/admin/business/invoices/${invoiceId}` : null;
   // Directions only matter while the visit is still ahead.
   const mapsHref = isOpen && address ? mapsSearchUrl(address) : null;
-  const showPhoneBar = phone != null || mapsHref != null || isConfirmed || isCompleted;
+  // Only when at least one button below will render.
+  const showPhoneBar =
+    phone != null || mapsHref != null || isConfirmed || invoiceHref != null || billHref != null;
+  // Mirrors the resend-review route: only once the visit is over, and only with an email.
+  const reviewable =
+    hasEmail && (isCompleted || (isConfirmed && new Date(endAt).getTime() <= renderedAt));
   // Every button below needs one of these; a cancelled booking usually has none.
-  const hasButtons = isOpen || isCompleted || invoiceHref != null || isTest;
+  const hasButtons = isOpen || reviewable || invoiceHref != null || billHref != null || isTest;
 
   /** Opens the complete dialog. */
   function openComplete(): void {
@@ -191,7 +196,12 @@ export function BookingActions({
     }
   }
 
-  const copy = confirm ? CONFIRM_COPY[confirm] : null;
+  const copy =
+    confirm === "review" && reviewAlreadySent
+      ? { ...CONFIRM_COPY.review, title: "Resend the review email?", confirmLabel: "Resend email" }
+      : confirm
+        ? CONFIRM_COPY[confirm]
+        : null;
 
   const completeBody =
     "This only changes the status. The review request goes out with the invoice.";
@@ -272,7 +282,7 @@ export function BookingActions({
                 Mark no-show
               </AdminButton>
             )}
-            {(isConfirmed || isCompleted) && (
+            {reviewable && (
               <AdminButton variant="secondary" onClick={() => setConfirm("review")} disabled={busy}>
                 {reviewAlreadySent ? "Resend review email" : "Send review email"}
               </AdminButton>

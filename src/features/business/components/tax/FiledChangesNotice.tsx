@@ -4,6 +4,7 @@
 
 import { formatNZD } from "@/features/business/lib/business-format";
 import type { SnapshotChange } from "@/features/business/lib/tax/snapshot";
+import { formatKm } from "@/features/business/lib/trips";
 import { Notice } from "@/shared/components/Notice";
 import { roundCents } from "@/shared/lib/money";
 import type React from "react";
@@ -15,9 +16,7 @@ import type React from "react";
  * @returns E.g. "$1,234.50" or "1,240.5 km".
  */
 function formatValue(value: number, unit: SnapshotChange["unit"]): string {
-  return unit === "km"
-    ? `${value.toLocaleString("en-NZ", { maximumFractionDigits: 1 })} km`
-    : formatNZD(value);
+  return unit === "km" ? formatKm(value) : formatNZD(value);
 }
 
 /**

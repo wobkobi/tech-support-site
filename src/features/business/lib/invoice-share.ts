@@ -3,7 +3,9 @@
 // domain, the same link in every email and text, rebuilt from the record each time it opens.
 
 import { generateInvoicePdf, serialiseInvoice } from "@/features/business/lib/invoice-pdf";
+import { escapeHtml } from "@/features/reviews/lib/email-core";
 import { getIdentity } from "@/shared/lib/business-identity.server";
+import { toE164NZ } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";
 import { getSiteUrl } from "@/shared/lib/site-url";
 import type { Invoice } from "@prisma/client";
@@ -72,16 +74,42 @@ export async function invoiceShareUrlOrNull(
   try {
     return await ensureInvoiceShareUrl(invoice);
   } catch (err) {
-    console.error(`[invoice-share] Couldn't make the link for ${invoice.id}:`, err);
+    console.error("[invoice-share] Couldn't make the link for %s:", invoice.id, err);
     return null;
   }
 }
 
 /**
+ * The page for a link that matches nothing: phone-sized text and a number to tap, since
+ * these links mostly open from a text message.
+ * @param phone - Business phone number.
+ * @returns A complete HTML document.
+ */
+function deadLinkPage(phone: string): string {
+  const shown = escapeHtml(phone);
+  const dial = escapeHtml(toE164NZ(phone) || phone);
+  return `<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Link not found</title>
+</head>
+<body style="margin:0;padding:24px;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;font-size:18px;line-height:1.5;color:#1e293b;background:#fff">
+<main style="max-width:32rem;margin:0 auto">
+<h1 style="font-size:24px;color:#0c0a3e;margin:0 0 12px">This link doesn't open anything</h1>
+<p style="margin:0 0 16px">Ring <a href="tel:${dial}" style="color:#0c0a3e;font-weight:700">${shown}</a> and I'll send you a fresh copy.</p>
+</main>
+</body>
+</html>`;
+}
+
+/**
  * Answers a customer link: the PDF inline, rebuilt so later edits and the paid or voided
- * stamp show, or a short note when the code matches nothing.
+ * stamp show, or a short page when the code matches nothing.
  * @param token - The code from the link.
- * @returns The PDF response, or a 404 note.
+ * @returns The PDF response, or a 404 page.
  */
 export async function sharedInvoiceResponse(token: string): Promise<Response> {
   const invoice = TOKEN_RE.test(token)
@@ -89,13 +117,14 @@ export async function sharedInvoiceResponse(token: string): Promise<Response> {
     : null;
   if (!invoice) {
     const { phone } = await getIdentity();
-    return new Response(
-      `This link doesn't open anything. Ring ${phone} and I'll send you a fresh copy.`,
-      {
-        status: 404,
-        headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex" },
+    return new Response(deadLinkPage(phone), {
+      status: 404,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "private, no-store",
+        "X-Robots-Tag": "noindex",
       },
-    );
+    });
   }
   const pdfBytes = await generateInvoicePdf(serialiseInvoice(invoice));
   const kind = invoice.isQuote ? "Quote" : "Invoice";

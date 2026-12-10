@@ -11,6 +11,7 @@ import { InvoiceStatusBadge } from "@/features/business/components/invoice/Invoi
 import { InvoiceTimeline } from "@/features/business/components/invoice/InvoiceTimeline";
 import {
   balanceDue,
+  dueTermsLine,
   formatNZD,
   goldCardLineLabel,
   lineItemPriceLabel,
@@ -18,6 +19,7 @@ import {
   promoLineLabel,
   quoteAcceptLine,
   quoteCalloutLines,
+  quoteExpiredLine,
   settledCallout,
   settlementRows,
   UNSUCCESSFUL_LINE_LABEL,
@@ -26,8 +28,9 @@ import { findRecordedPayment } from "@/features/business/lib/invoice-payment-mat
 import { invoiceRecipient } from "@/features/business/lib/invoice-recipient";
 import { findLiveReplacement } from "@/features/business/lib/invoice-replacement.server";
 import { invoiceShareUrl } from "@/features/business/lib/invoice-share";
-import { isInvoiceOverdue } from "@/features/business/lib/invoice-status";
+import { isInvoiceOverdue, isQuoteExpired } from "@/features/business/lib/invoice-status";
 import { bankCode, bankParticulars } from "@/features/business/lib/payment-fields";
+import { parseObjectId } from "@/features/business/lib/validation";
 import {
   jobWhollyFailed,
   reviewAskClockStart,
@@ -109,8 +112,8 @@ async function InvoiceRail({
         : Promise.resolve(null),
       invoice.contactId
         ? prisma.contact
-            .findUnique({
-              where: { id: invoice.contactId },
+            .findFirst({
+              where: { id: invoice.contactId, deletedAt: null },
               select: { id: true, name: true, email: true, phone: true, company: true },
             })
             .catch(() => null)
@@ -187,6 +190,15 @@ async function InvoiceRail({
           </dl>
         ) : isVoided ? (
           <p className="text-sm text-admin-muted">Voided - no payment due.</p>
+        ) : invoice.isQuote ? (
+          <div className="space-y-1 text-sm">
+            <p className="text-admin-muted">Quote - nothing is due until it's converted.</p>
+            {invoice.quoteValidUntil && (
+              <dl>
+                <InfoRow label="Valid until">{formatDateShort(invoice.quoteValidUntil)}</InfoRow>
+              </dl>
+            )}
+          </div>
         ) : (
           <dl className="space-y-1 text-sm">
             {invoice.alreadyPaid != null && invoice.alreadyPaid > 0 && (
@@ -321,10 +333,12 @@ export default async function InvoiceViewPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ send?: string }>;
 }): Promise<React.ReactElement> {
-  const { id } = await params;
+  // A malformed id would make Prisma throw (a 500) instead of a 404.
+  const id = parseObjectId((await params).id);
   // `?send=1` (from the calculator's "Save & send") opens the send preview on mount.
   const { send } = await searchParams;
   await requireAdminAuth();
+  if (!id) notFound();
   const timer = new ServerTimer();
 
   // Batch 1: invoice, identity and linked income, all keyed on the route id, in parallel.
@@ -354,6 +368,7 @@ export default async function InvoiceViewPage({
   const replacedBy = invoice.status === "VOIDED" ? await findLiveReplacement(invoice.number) : null;
   const settled = settledCallout(invoice, replacedBy?.number ?? null);
   const quoteLines = quoteCalloutLines(invoice.lineItems, invoice.quoteValidUntil);
+  const quoteExpired = invoice.isQuote && isQuoteExpired(invoice.quoteValidUntil);
 
   return (
     <div>
@@ -516,7 +531,7 @@ export default async function InvoiceViewPage({
               {invoice.isQuote ? (
                 invoice.quoteValidUntil && (
                   <p className="flex justify-between gap-4">
-                    <span className="text-slate-500">Valid to:</span>
+                    <span className="text-slate-500">Valid until:</span>
                     <span className="font-bold text-slate-800">
                       {formatDateShort(invoice.quoteValidUntil)}
                     </span>
@@ -636,8 +651,16 @@ export default async function InvoiceViewPage({
             )}
           </div>
 
-          {/* The PDF's box: accept a quote, a settled note, or the bank details to pay. */}
-          {invoice.isQuote && !settled ? (
+          {/* The PDF's box: accept a quote (or say it has expired), a settled note, or the bank
+              details to pay. */}
+          {invoice.isQuote && !settled && quoteExpired && invoice.quoteValidUntil ? (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500">
+              <p className="mb-1 text-sm font-bold text-russian-violet">This quote has expired</p>
+              <p className="text-slate-700">
+                {quoteExpiredLine(invoice.quoteValidUntil, identity.phone)}
+              </p>
+            </div>
+          ) : invoice.isQuote && !settled ? (
             <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500">
               <p className="mb-1 text-sm font-bold text-russian-violet">Accepting this quote</p>
               <p className="text-slate-700">{quoteAcceptLine(identity.phone)}</p>
@@ -658,10 +681,7 @@ export default async function InvoiceViewPage({
                 Particulars: {bankParticulars(invoice.clientName)}
               </p>
               <p className="font-semibold text-slate-700">Code: {bankCode(invoice.number)}</p>
-              <p>
-                Due within {identity.paymentTermsDays} days of issue (by{" "}
-                {formatDateShort(invoice.dueDate)}).
-              </p>
+              <p>{dueTermsLine(invoice.issueDate, invoice.dueDate)}</p>
             </div>
           )}
           {invoice.notes && (

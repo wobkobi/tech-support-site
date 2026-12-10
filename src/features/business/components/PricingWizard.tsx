@@ -11,6 +11,7 @@ import {
   FIELD_INPUT,
 } from "@/features/booking/lib/form-styles";
 import { PromoCodeField } from "@/features/business/components/PromoCodeField";
+import { formatMoneyCompact } from "@/features/business/lib/business-format";
 import {
   meetingModifiers,
   priceRangeFor,
@@ -240,12 +241,29 @@ function buildPriceRange(
     return lines;
   })();
 
+  // A fixed-amount promo comes off the labour total after the task split, so it gets its own
+  // line, or the lines wouldn't add up to the Total.
+  const labourOffLow = pricedRange.low - promoRange.low;
+  const labourOffHigh = pricedRange.high - promoRange.high;
+  const promoLine =
+    promo && (labourOffLow > 0 || labourOffHigh > 0)
+      ? [
+          {
+            label: describePromoDiscount({ ...promo, tiers: [] }),
+            low: -labourOffLow,
+            high: -labourOffHigh,
+            note: null,
+          },
+        ]
+      : [];
+
   // Assemble the final price range
   const range: PriceRange = {
     low: promoRange.low,
     high: promoRange.high,
     breakdown: [
       ...taskLines,
+      ...promoLine,
       ...(promoRange.travel > 0
         ? [
             {
@@ -654,7 +672,7 @@ export function PricingWizard({
     const earned = promoForSpend(resolved, next);
     if (!earned) return null;
     // Tiers stripped so the phrase names only the band this threshold unlocks.
-    return `Jobs over $${next} get ${describePromoDiscount({ ...earned, tiers: [] })}.`;
+    return `Jobs over ${formatMoneyCompact(next)} get ${describePromoDiscount({ ...earned, tiers: [] })}.`;
   })();
 
   // The quote has no date, so it prices a weekday and names what other days add.

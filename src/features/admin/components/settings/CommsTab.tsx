@@ -317,6 +317,7 @@ export function CommsTab({ initial, defaults }: Props): React.ReactElement {
       <SettingsHistory
         key={form.savedAt ?? 0}
         group="comms"
+        defaults={defaults}
         onRestore={(v: CommsSettings) => setDraft(v)}
       />
 

@@ -199,7 +199,8 @@ export async function POST(
         }
       } catch (err) {
         console.error(
-          `[invoice-pay] Sheet write-through failed for income ${incomeEntry.id}:`,
+          "[invoice-pay] Sheet write-through failed for income %s:",
+          incomeEntry.id,
           err,
         );
         sheetWarning = true;
@@ -221,7 +222,7 @@ export async function POST(
     }
   } catch (err) {
     // Hand the claim back, or the retry would read it as paid and never record the income.
-    console.error(`[invoice-pay] Income write failed for ${invoice.number}:`, err);
+    console.error("[invoice-pay] Income write failed for %s:", invoice.number, err);
     await prisma.invoice
       .updateMany({
         where: { id, paidAt },
@@ -232,7 +233,9 @@ export async function POST(
           paymentReference: invoice.paymentReference,
         },
       })
-      .catch((e: unknown) => console.error(`[invoice-pay] Couldn't release ${invoice.number}:`, e));
+      .catch((e: unknown) =>
+        console.error("[invoice-pay] Couldn't release %s:", invoice.number, e),
+      );
     return errorResponse(
       "Couldn't record the payment in the income ledger. The invoice is still unpaid - try again.",
       500,

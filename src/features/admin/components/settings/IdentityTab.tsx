@@ -368,6 +368,7 @@ export function IdentityTab({ initial, defaults, bookableSchedule }: Props): Rea
       <SettingsHistory
         key={form.savedAt ?? 0}
         group="identity"
+        defaults={defaults}
         onRestore={(v: IdentitySettings) => setDraft(v)}
       />
     </SettingsTabBody>

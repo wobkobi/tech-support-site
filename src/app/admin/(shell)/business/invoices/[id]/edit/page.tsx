@@ -17,6 +17,7 @@ import { chosenSurcharge, dateSurcharge } from "@/features/business/lib/pricing-
 import { getPolicy, lookupPublicHoliday } from "@/features/business/lib/pricing-policy.server";
 import { lockedInPromo } from "@/features/business/lib/promos";
 import { isSurchargeLine } from "@/features/business/lib/surcharge-line";
+import { parseObjectId } from "@/features/business/lib/validation";
 import type { RateConfig } from "@/features/business/types/business";
 import { requireAdminAuth } from "@/shared/lib/auth";
 import { getIdentity } from "@/shared/lib/business-identity.server";
@@ -45,8 +46,10 @@ export default async function EditInvoicePage({
 }: {
   params: Promise<{ id: string }>;
 }): Promise<React.ReactElement> {
-  const { id } = await params;
+  // A malformed id would make Prisma throw (a 500) instead of a 404.
+  const id = parseObjectId((await params).id);
   await requireAdminAuth();
+  if (!id) notFound();
 
   const invoice = await prisma.invoice.findUnique({ where: { id } });
   if (!invoice) notFound();
@@ -77,7 +80,10 @@ export default async function EditInvoicePage({
       : Promise.resolve(null),
     invoice.contactId
       ? prisma.contact
-          .findUnique({ where: { id: invoice.contactId }, select: { company: true } })
+          .findFirst({
+            where: { id: invoice.contactId, deletedAt: null },
+            select: { company: true },
+          })
           .catch(() => null)
       : Promise.resolve(null),
   ]);
@@ -164,6 +170,7 @@ export default async function EditInvoicePage({
     // NZ calendar dates: before midday NZ is still the previous day in UTC.
     issueDate: nzDateKey(invoice.issueDate),
     dueDate: nzDateKey(invoice.dueDate),
+    quoteValidUntil: invoice.quoteValidUntil ? nzDateKey(invoice.quoteValidUntil) : "",
     lineItems: invoice.lineItems,
     notes: invoice.notes ?? "",
     alreadyPaid: invoice.alreadyPaid
@@ -189,6 +196,7 @@ export default async function EditInvoicePage({
         invoiceNumber={invoice.number}
         jobDate={invoice.jobDate}
         replacesNumber={invoice.replacesNumber}
+        isQuote={invoice.isQuote === true}
         initial={initial}
         preservedDiscounts={{
           promoTitle: invoice.promoTitle,

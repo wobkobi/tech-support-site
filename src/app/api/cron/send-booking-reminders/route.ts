@@ -67,7 +67,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         address: true,
         unit: true,
         meetingType: true,
-        rescheduleCount: true,
         createdAt: true,
       },
     });
@@ -102,11 +101,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           promoTitleAtBooking: b.promoTitleAtBooking,
           address: combineUnitAndAddress(b.unit ?? "", b.address ?? ""),
           meetingType: b.meetingType,
-          rescheduleCount: b.rescheduleCount,
         });
       } catch (error) {
         results.errors.push(`email ${b.id}: ${String(error)}`);
-        console.error(`[cron/send-booking-reminders] email for ${b.id} failed:`, error);
+        console.error("[cron/send-booking-reminders] email for %s failed:", b.id, error);
       }
       if (ok) {
         results.emailsSent++;
@@ -119,12 +117,14 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           data: { emailReminderSentAt: null },
         })
         .catch((err: unknown) =>
-          console.error(`[cron/send-booking-reminders] Couldn't release ${b.id}:`, err),
+          console.error("[cron/send-booking-reminders] Couldn't release %s:", b.id, err),
         );
     }
 
     console.log(
-      `[cron/send-booking-reminders] done: emails=${results.emailsSent} failed=${results.failed}`,
+      "[cron/send-booking-reminders] done: emails=%s failed=%s",
+      results.emailsSent,
+      results.failed,
     );
     // A failed send was handed back for the next run; the 500 makes cron-job.org flag the run,
     // so a Resend outage that fails every reminder doesn't pass as done.

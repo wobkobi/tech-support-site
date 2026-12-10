@@ -1,5 +1,6 @@
 // src/app/review/error.tsx
-// Review-segment error boundary. Offers a retry on the review form.
+// Review-segment error boundary. Catches load and render failures only; submit errors stay
+// inside the form.
 
 "use client";
 
@@ -23,13 +24,8 @@ export default function ReviewError({
 }): React.ReactElement {
   return (
     <ErrorPageShell
-      title="Something went wrong with the review page"
-      body={
-        <>
-          Your review wasn't submitted. Please try again - and thank you for taking the time to
-          leave one.
-        </>
-      }
+      title="The review page couldn't load"
+      body={<>Please try again in a minute. Thank you for taking the time to leave a review.</>}
       error={error}
       onReset={reset}
       secondary={{
@@ -37,7 +33,6 @@ export default function ReviewError({
         label: "Go home",
         icon: <FaHouse className="h-5 w-5" aria-hidden />,
       }}
-      showMessage
     />
   );
 }

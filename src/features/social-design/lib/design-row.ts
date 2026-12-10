@@ -106,7 +106,7 @@ export function toDesignSummary(design: SocialDesign): DesignSummary {
 export function toDesignRow(design: SocialDesign): DesignRow {
   const parsed = parseDesignDoc(design.doc);
   if ("error" in parsed)
-    console.error(`[social-design] ${design.id} doc unreadable:`, parsed.error);
+    console.error("[social-design] %s doc unreadable:", design.id, parsed.error);
   return {
     id: design.id,
     name: design.name,

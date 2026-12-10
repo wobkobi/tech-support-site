@@ -27,7 +27,7 @@ export async function removeBookingEvent(params: {
     return true;
   } catch (err) {
     if (isEventGone(err)) return true;
-    console.error(`[calendar] Couldn't delete event ${params.eventId}; queued a retry:`, err);
+    console.error("[calendar] Couldn't delete event %s; queued a retry:", params.eventId, err);
   }
   try {
     await prisma.pendingCalendarDelete.upsert({
@@ -36,7 +36,7 @@ export async function removeBookingEvent(params: {
       update: {},
     });
   } catch (err) {
-    console.error(`[calendar] Couldn't queue the delete of event ${params.eventId}:`, err);
+    console.error("[calendar] Couldn't queue the delete of event %s:", params.eventId, err);
   }
   return false;
 }
@@ -71,12 +71,14 @@ export async function retryPendingCalendarDeletes(): Promise<CalendarDeleteRetry
         result.cleared++;
         continue;
       }
-      console.warn(`[calendar] Retry delete of event ${row.eventId} failed:`, err);
+      console.warn("[calendar] Retry delete of event %s failed:", row.eventId, err);
     }
 
     if (row.attempts + 1 >= MAX_ATTEMPTS) {
       console.error(
-        `[calendar] Gave up deleting event ${row.eventId} after ${MAX_ATTEMPTS} tries; remove it from the booking calendar by hand`,
+        "[calendar] Gave up deleting event %s after %s tries; remove it from the booking calendar by hand",
+        row.eventId,
+        MAX_ATTEMPTS,
       );
       await prisma.pendingCalendarDelete.delete({ where: { id: row.id } });
       await sendOwnerPush({

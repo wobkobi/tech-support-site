@@ -16,7 +16,10 @@ import {
 import { AdminButton } from "@/features/admin/components/ui/AdminButton";
 import { AdminInput } from "@/features/admin/components/ui/AdminInput";
 import { Card } from "@/features/admin/components/ui/Card";
-import { SEGMENTED_GROUP_CLS } from "@/features/admin/components/ui/chip-classes";
+import {
+  SEGMENTED_GROUP_CLS,
+  segmentedButtonClass,
+} from "@/features/admin/components/ui/chip-classes";
 import { ConfirmDialog } from "@/features/admin/components/ui/ConfirmDialog";
 import { EmptyState } from "@/features/admin/components/ui/EmptyState";
 import { ListToolbar } from "@/features/admin/components/ui/ListToolbar";
@@ -31,8 +34,10 @@ import { type PageQuery, queryValue, useQuerySync } from "@/features/admin/hooks
 import { useShowMore } from "@/features/admin/hooks/use-show-more";
 import { useBookingActions } from "@/features/booking/hooks/use-booking-actions";
 import { formatQuotedRange } from "@/features/business/lib/estimate-range";
+import { phoneMatchesQuery } from "@/features/contacts/lib/contact-search";
 import { cn } from "@/shared/lib/cn";
 import { formatDateTimeShort } from "@/shared/lib/date-format";
+import { displayNZPhone } from "@/shared/lib/normalise-phone";
 import { nzDateKey } from "@/shared/lib/timezone-utils";
 import Link from "next/link";
 import type React from "react";
@@ -171,8 +176,8 @@ export function BookingAdminList({
     const rows = bookings.filter((b) => {
       if (filter !== "all" && b.status !== filter) return false;
       if (q) {
-        const hay = `${b.name} ${b.email} ${b.phone ?? ""}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+        const hay = `${b.name} ${b.email}`.toLowerCase();
+        if (!hay.includes(q) && !phoneMatchesQuery(b.phone, q)) return false;
       }
       // NZ day, not the UTC one: a 9am NZ start is still yesterday in UTC.
       const day = nzDateKey(new Date(b.startAt));
@@ -345,18 +350,13 @@ export function BookingAdminList({
                         key={f}
                         onClick={() => selectFilter(f)}
                         aria-pressed={isActive}
-                        className={cn(
-                          "h-9 rounded-md px-3 text-sm font-semibold transition-colors",
-                          isActive
-                            ? "bg-admin-surface text-russian-violet shadow-sm"
-                            : "text-admin-muted hover:text-admin-text",
-                        )}
+                        className={segmentedButtonClass(isActive)}
                       >
                         {label}{" "}
                         <span
                           className={cn(
                             "font-normal",
-                            isActive ? "text-russian-violet/70" : "text-admin-muted",
+                            isActive ? "text-white/80" : "text-admin-muted",
                           )}
                         >
                           {count}
@@ -447,7 +447,7 @@ export function BookingAdminList({
                       href={`tel:${b.phone}`}
                       className="text-sm text-admin-muted hover:text-admin-text"
                     >
-                      {b.phone}
+                      {displayNZPhone(b.phone)}
                     </a>
                   )}
                   {b.quotedLow != null && b.quotedHigh != null && (
@@ -498,7 +498,11 @@ export function BookingAdminList({
                             {b.name}
                           </Link>
                           <div className="text-sm break-all text-admin-muted">{b.email}</div>
-                          {b.phone && <div className="text-sm text-admin-muted">{b.phone}</div>}
+                          {b.phone && (
+                            <div className="text-sm text-admin-muted">
+                              {displayNZPhone(b.phone)}
+                            </div>
+                          )}
                         </td>
                         <td
                           className={cn(

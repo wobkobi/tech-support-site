@@ -5,8 +5,10 @@
 import { BlockDayButton } from "@/features/admin/components/BlockDayButton";
 import { ManualBookingModal } from "@/features/admin/components/ManualBookingModal";
 import { AdminButton } from "@/features/admin/components/ui/AdminButton";
+import { useToast } from "@/features/admin/components/ui/Toast";
 import { useNowMinute } from "@/features/admin/hooks/use-now-minute";
 import { useOptimisticDayBlocks } from "@/features/admin/hooks/use-optimistic-day-blocks";
+import { newBookingStartIso } from "@/features/admin/lib/new-booking-start";
 import {
   KIND_STYLES,
   LegendDot,
@@ -22,6 +24,7 @@ import { cn } from "@/shared/lib/cn";
 import { isPastEditWindow, nzDayEndMs } from "@/shared/lib/edit-window";
 import {
   NZ_TZ,
+  addDaysToDateKey,
   dateKeyParts,
   nzDateKey,
   nzMidnightUtc,
@@ -73,6 +76,7 @@ export function WeekView({
   lockHours,
 }: WeekViewProps): React.ReactElement {
   const router = useRouter();
+  const { toast } = useToast();
   const [weekStartIso, setWeekStartIso] = useState(initialWeekStartIso);
   const [modalStartAt, setModalStartAt] = useState<string | null>(null);
   const { pendingDays, optimisticBlock, setPending, applyOptimisticBlock, debouncedRefresh } =
@@ -91,12 +95,13 @@ export function WeekView({
   const nowKey = nowMs === null ? null : nzDateKey(new Date(nowMs));
   const nowMinute = nowMs === null ? null : nzMinuteOfDay(new Date(nowMs).toISOString());
 
-  // Monday keys for the prev/next/Today buttons.
+  // Monday keys for the prev/next/Today buttons. Step date keys, not 168h, so a DST change
+  // inside the week doesn't land on a Sunday.
   const { prevWeekKey, nextWeekKey, todayWeekKey } = useMemo(() => {
-    const ws = new Date(weekStartIso);
+    const wsKey = nzDateKey(new Date(weekStartIso));
     return {
-      prevWeekKey: nzDateKey(new Date(ws.getTime() - 7 * 86_400_000)),
-      nextWeekKey: nzDateKey(new Date(ws.getTime() + 7 * 86_400_000)),
+      prevWeekKey: addDaysToDateKey(wsKey, -7),
+      nextWeekKey: addDaysToDateKey(wsKey, 7),
       todayWeekKey: mondayOf(nzDateKey(new Date())),
     };
   }, [weekStartIso]);
@@ -280,7 +285,29 @@ export function WeekView({
     const hour = range.startHour + Math.floor(rounded / 60);
     const minute = rounded % 60;
     const [y2, m, d] = dateKeyParts(dayKey);
-    const startAt = nzWallClockUtc(y2, m, d, hour, minute);
+    openModalAt(nzWallClockUtc(y2, m, d, hour, minute));
+  }
+
+  /**
+   * Keyboard add on a day column: opens the modal at the day's default start, as the agenda's
+   * Add booking does.
+   * @param dayKey - YYYY-MM-DD key for the focused day column.
+   */
+  function handleColumnKeyAdd(dayKey: string): void {
+    openModalAt(new Date(newBookingStartIso(dayKey, nzDateKey(new Date()), new Date())));
+  }
+
+  /**
+   * Opens the booking modal at a start, or toasts when it's more than an hour gone, since the
+   * server rejects that start.
+   * @param startAt - Proposed start.
+   */
+  function openModalAt(startAt: Date): void {
+    // nowMs is null only before hydration, when no slot can be clicked yet.
+    if (nowMs !== null && startAt.getTime() < nowMs - 60 * 60_000) {
+      toast("That time has passed. Pick a slot from now on.", { tone: "error" });
+      return;
+    }
     setModalStartAt(startAt.toISOString());
   }
 
@@ -433,6 +460,7 @@ export function WeekView({
                   day={day}
                   range={range}
                   onClick={(e) => handleColumnClick(e, day.key)}
+                  onKeyAdd={() => handleColumnKeyAdd(day.key)}
                   onOpenBooking={(id) => router.push(`/admin/bookings/${id}`)}
                   nowLineTop={
                     nowOffsetMin !== null &&
@@ -453,7 +481,7 @@ export function WeekView({
               <LegendDot kind="personal" label="Personal" />
               <LegendDot kind="travel" label="Travel" />
               <span className="ml-auto text-admin-faint">
-                Click an empty slot to add · click a booking to edit
+                Click an empty upcoming slot to add · click a booking to edit
               </span>
             </div>
           </div>
@@ -472,9 +500,11 @@ export function WeekView({
 }
 
 interface DayColumnProps {
-  day: { key: string; timedEvents: WeekEvent[] };
+  day: { key: string; subLabel: string; timedEvents: WeekEvent[] };
   range: HourRange;
   onClick: (event: React.MouseEvent<HTMLDivElement>) => void;
+  /** Enter or Space on the focused column: adds a booking at the day's default start. */
+  onKeyAdd: () => void;
   onOpenBooking: (bookingId: string) => void;
   /** Pixel offset of the current-time line, or null when today isn't this column. */
   nowLineTop: number | null;
@@ -486,6 +516,7 @@ interface DayColumnProps {
  * @param props.day - Day bucket with the day key and its events.
  * @param props.range - Visible hour window shared across the week.
  * @param props.onClick - Click handler forwarded from the parent week view.
+ * @param props.onKeyAdd - Keyboard add handler forwarded from the parent week view.
  * @param props.onOpenBooking - Opens a booking's detail page by id (on click).
  * @param props.nowLineTop - Current-time line offset in px, or null if not today.
  * @returns Day column element.
@@ -494,6 +525,7 @@ function DayColumn({
   day,
   range,
   onClick,
+  onKeyAdd,
   onOpenBooking,
   nowLineTop,
 }: DayColumnProps): React.ReactElement {
@@ -504,7 +536,13 @@ function DayColumn({
     <div
       role="button"
       tabIndex={0}
+      aria-label={`Add booking on ${day.subLabel}`}
       onClick={onClick}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+        e.preventDefault();
+        onKeyAdd();
+      }}
       className={cn(
         "relative cursor-pointer border-r border-admin-border last:border-r-0 hover:bg-admin-bg/40",
       )}

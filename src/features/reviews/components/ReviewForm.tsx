@@ -119,6 +119,8 @@ export default function ReviewFormProtected({
   const [sent, setSent] = useState(false);
   /** True when the submission auto-approved, so the copy can say it's already live. */
   const [liveNow, setLiveNow] = useState(false);
+  /** True when an edited review was live before the edit, so the copy can say "reappear". */
+  const [wasLive, setWasLive] = useState(false);
   // Bumped by each stopped submit, so the summary takes focus even when the
   // same error comes back twice in a row.
   const [attention, setAttention] = useState(0);
@@ -146,8 +148,8 @@ export default function ReviewFormProtected({
 
   const textMax = 1000;
   const textMin = 10;
-  const textCount = text.length;
-  const remaining = textMax - textCount;
+  // Trimmed, so the count matches what validation checks.
+  const textCount = text.trim().length;
   const isAnonymous = nameDisplay === "anonymous";
 
   const phoneInvalid = validatePhone(phoneInput, { nzOnly: true }).result === "invalid";
@@ -227,9 +229,9 @@ export default function ReviewFormProtected({
 
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
-        // A 4xx body says what to fix (too short, already reviewed). A 5xx or
-        // an auth refusal is server shorthand, so say it plainly instead.
-        const usable = res.status < 500 && res.status !== 401 && res.status !== 403;
+        // A 4xx body says what to fix (too short, already reviewed, link not matched).
+        // A 5xx is server shorthand, so say it plainly instead.
+        const usable = res.status < 500;
         setSubmitError(
           usable && data?.error
             ? data.error
@@ -242,8 +244,12 @@ export default function ReviewFormProtected({
       // Persistent success view instead of a flash + auto-redirect: a 2-second
       // banner is easy to miss, and being bounced home mid-read gives no chance
       // to see what actually happened.
-      const data = (await res.json().catch(() => null)) as { status?: string } | null;
+      const data = (await res.json().catch(() => null)) as {
+        status?: string;
+        previousStatus?: string;
+      } | null;
       setLiveNow(data?.status === "approved");
+      setWasLive(data?.previousStatus === "approved");
       setSent(true);
     } catch {
       // fetch only throws when the request never completed.
@@ -269,7 +275,9 @@ export default function ReviewFormProtected({
           {liveNow
             ? "It's on the site now - thank you, it genuinely helps."
             : isEditing
-              ? "It'll reappear on the site soon."
+              ? wasLive
+                ? "I check edits before they go back up, so it'll reappear on the site soon."
+                : "It'll appear on the site soon."
               : "It'll appear on the site soon. Thank you - it genuinely helps."}
         </p>
         {/* Offered to every reviewer, never filtered by what they wrote: Google
@@ -306,9 +314,9 @@ export default function ReviewFormProtected({
     <form onSubmit={handleSubmit} aria-busy={loading} className="space-y-4">
       {/* Personal-link banner: reassures without the "Verified" jargon. */}
       {isVerified && (
-        <div className="flex items-center gap-2 border border-moonstone-500/50 bg-moonstone-400/10 p-3 text-base text-moonstone-800">
+        <div className="flex items-start gap-2 border border-moonstone-500/50 bg-moonstone-400/10 p-3 text-base text-moonstone-800">
           <svg
-            className="h-5 w-5 shrink-0"
+            className="mt-0.5 h-5 w-5 shrink-0"
             fill="currentColor"
             viewBox="0 0 20 20"
             aria-hidden="true"
@@ -319,10 +327,13 @@ export default function ReviewFormProtected({
               clipRule="evenodd"
             />
           </svg>
-          <span className="font-semibold">Your personal review link</span>
-          <span className="text-moonstone-800/80">
-            • tied to your appointment, no sign-in needed
-          </span>
+          {/* One paragraph, so the line wraps as a sentence on a phone instead of as columns. */}
+          <p>
+            <strong className="font-semibold">Your personal review link.</strong>{" "}
+            <span className="text-moonstone-800/80">
+              It's tied to your appointment, so there's no need to sign in.
+            </span>
+          </p>
         </div>
       )}
 
@@ -533,15 +544,10 @@ export default function ReviewFormProtected({
           </label>
           <span
             id={counterId}
+            // Red only once over the limit; a long review isn't a mistake.
             className={cn(
-              "text-sm tabular-nums transition-colors duration-200",
-              textCount > textMax
-                ? "font-bold text-error"
-                : remaining <= 50
-                  ? "font-semibold text-error"
-                  : remaining <= 150 || (textCount > 0 && textCount < textMin)
-                    ? "font-medium text-error"
-                    : "text-rich-black/70",
+              "text-base tabular-nums transition-colors duration-200",
+              textCount > textMax ? "font-bold text-error" : "text-rich-black/70",
             )}
           >
             {textCount}/{textMax}

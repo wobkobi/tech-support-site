@@ -157,6 +157,8 @@ export function TripsView({
   const activeSuggestions = suggestions.filter((s) => !s.dismissed);
   const dismissedSuggestions = suggestions.filter((s) => s.dismissed);
   const claimedTrips = trips.length - unclaimed.size;
+  // The key, not the label: the first year's label carries "(partial)".
+  const yearPhrase = fyCurrent ? "this year" : `in FY ${fyKey}`;
 
   /** Opens the dialog for a new trip. */
   function openAdd(): void {
@@ -550,8 +552,7 @@ export function TripsView({
         onLookUp={(s) => void handleLookUp(s)}
         onAdd={(s) => void handleAdd(s)}
         onAddAll={() => void handleAddAll()}
-        // The key, not the label: the first year's label carries "(partial)".
-        yearPhrase={fyCurrent ? "this year" : `in FY ${fyKey}`}
+        yearPhrase={yearPhrase}
         className="mb-6"
       />
 
@@ -559,6 +560,7 @@ export function TripsView({
         trips={trips}
         unclaimed={unclaimed}
         fyLabel={fyLabel}
+        yearPhrase={yearPhrase}
         onAdd={openAdd}
         onEdit={openEdit}
         onDelete={setDeleting}

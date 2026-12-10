@@ -666,8 +666,8 @@ function BestTimes({ times }: { times: AnalyticsData["times"] }): React.ReactEle
           <table className="w-full min-w-120 border-separate border-spacing-1 text-sm">
             <thead>
               <tr>
-                <th scope="col" className="sr-only">
-                  Day
+                <th scope="col">
+                  <span className="sr-only">Day</span>
                 </th>
                 {TIME_BANDS.map((band) => (
                   <th

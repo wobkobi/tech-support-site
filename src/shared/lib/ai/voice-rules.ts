@@ -29,7 +29,7 @@ SPELLING AND PUNCTUATION
 - New Zealand English: colour, organise, centre, favourite, cancelled, licence (noun), practise (verb).
 - INVARIANT: never write an em dash or an en dash. Use a comma, a full stop or a plain hyphen with spaces ( - ) instead.
 - INVARIANT: every apostrophe is the straight ' and every quote mark the straight ", never the curly ’ ‘ “ ”.
-- Dates as "Friday 3 October". Money as "$65".
+- Dates as "3 October", with the weekday in front ("Friday 3 October") only when the brief gives it. Money as "$65".
 
 BUSINESS FACTS
 What the website says today. Some lines name ${name} or read like a listing: when you use one, put it in ${name}'s own words ("I", "my place"). The rates are the standard ones, before any promo.

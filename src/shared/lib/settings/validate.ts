@@ -67,12 +67,31 @@ function nonNeg(n: unknown): n is number {
 export const MAX_TAX_BANDS = 10;
 
 /**
- * True for a plain `{}` object; also tells get-settings.ts's deep merge what it can merge into.
+ * True for a plain `{}` object; also tells {@link deepMerge} what it can merge into.
  * @param v - Candidate value.
  * @returns Whether `v` is a plain object.
  */
 export function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/**
+ * Overlays an override onto a base: plain objects merge recursively; arrays, scalars and an
+ * explicit `null` ("off") replace. Extra override keys are kept. Used to resolve stored rows
+ * over the defaults, both on read and when the admin restores an older version.
+ * @param base - Default value for this branch.
+ * @param override - Stored override (may be partial or undefined).
+ * @returns Merged value of the base's type.
+ */
+export function deepMerge<T>(base: T, override: unknown): T {
+  if (override === undefined) return base;
+  if (!isPlainObject(base) || !isPlainObject(override)) return override as T;
+  const out: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(override)) {
+    if (value === undefined) continue;
+    out[key] = key in base ? deepMerge((base as Record<string, unknown>)[key], value) : value;
+  }
+  return out as T;
 }
 
 /**
@@ -823,6 +842,12 @@ export function checkGuardrails(s: Settings): GuardrailIssue[] {
       level: "warn",
       message:
         "Reschedule cutoff is later than the free-cancellation window, so customers can cancel free but not reschedule. Double-check that's intended.",
+    });
+  } else if (p.reschedule.cutoffHours < p.cancellation.freeNoticeHours) {
+    // 0 (off) counts too: a move inside the fee window can carry the booking clear of it.
+    issues.push({
+      level: "warn",
+      message: `Reschedule cutoff (${p.reschedule.cutoffHours === 0 ? "off" : `${p.reschedule.cutoffHours}h`}) is shorter than the free-cancellation window (${p.cancellation.freeNoticeHours}h), so a customer inside the fee window can move the booking out past it and then cancel free. Set the cutoff to at least ${p.cancellation.freeNoticeHours}h to close that gap.`,
     });
   }
 

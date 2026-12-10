@@ -57,19 +57,21 @@ export function UnsubscribeForm({
             You're unsubscribed. You won't get any more of these emails.
           </p>
           <p className="text-base text-rich-black/80">
-            You'll still get emails about your own bookings and invoices. Changed your mind?
+            I won't ask you for a review either. You'll still get emails about your own bookings and
+            invoices. Changed your mind?
           </p>
           <div>
             <Button variant="outline" disabled={busy} onClick={() => void change("resubscribe")}>
-              {busy ? "Saving..." : "Keep getting emails"}
+              {busy ? "Saving..." : "Add me back"}
             </Button>
           </div>
         </>
       ) : (
         <>
           <p className="text-base text-rich-black/80">
-            Press the button to stop getting emails like promos and updates. You'll still get emails
-            about your own bookings and invoices.
+            Press the button to stop getting the occasional email about offers, holiday hours or
+            scam warnings. I won't ask you for a review either. You'll still get emails about your
+            own bookings and invoices.
           </p>
           <div>
             <Button disabled={busy} onClick={() => void change("unsubscribe")}>

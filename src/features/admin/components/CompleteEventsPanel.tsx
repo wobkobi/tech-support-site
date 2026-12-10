@@ -3,8 +3,8 @@
 // Dashboard panel listing past confirmed bookings still to be completed. Completing only
 // changes the status; the review ask goes out on its own a few days after the invoice.
 
+import { DashboardPanel } from "@/features/admin/components/dashboard/DashboardPanel";
 import { AdminButton } from "@/features/admin/components/ui/AdminButton";
-import { Card } from "@/features/admin/components/ui/Card";
 import { StatusPill } from "@/features/admin/components/ui/StatusPill";
 import { useBookingActions } from "@/features/booking/hooks/use-booking-actions";
 import { formatDateShort } from "@/shared/lib/date-format";
@@ -33,22 +33,32 @@ interface PastBookingRow {
  * Props for {@link CompleteEventsPanel}.
  */
 interface CompleteEventsPanelProps {
-  /** Confirmed bookings with a start time in the past */
+  /** Confirmed bookings with a start time in the past (the newest ten) */
   pastConfirmedBookings: PastBookingRow[];
+  /** How many past confirmed bookings there are in all, listed or not */
+  totalCount: number;
 }
 
 /**
  * Past confirmed bookings, each with a button to mark it complete.
  * @param props - Component props.
  * @param props.pastConfirmedBookings - Past confirmed bookings awaiting completion.
+ * @param props.totalCount - How many there are in all, for the badge and the View all link.
  * @returns The panel element.
  */
 export function CompleteEventsPanel({
-  pastConfirmedBookings: initial,
+  pastConfirmedBookings,
+  totalCount,
 }: CompleteEventsPanelProps): React.ReactElement {
   const router = useRouter();
   const actions = useBookingActions();
-  const [bookings, setBookings] = useState<PastBookingRow[]>(initial);
+  // Derived from props so a refresh brings in new rows; removed hides completed ones until the
+  // refreshed props drop them too.
+  const [removed, setRemoved] = useState<Set<string>>(new Set());
+  const bookings = pastConfirmedBookings.filter((b) => !removed.has(b.id));
+  // Rows removed here but not yet gone from the refreshed count.
+  const pendingRemovals = pastConfirmedBookings.length - bookings.length;
+  const remaining = Math.max(0, totalCount - pendingRemovals);
   const [completing, setCompleting] = useState<string | null>(null);
   const [done, setDone] = useState<Set<string>>(new Set());
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -75,7 +85,7 @@ export function CompleteEventsPanel({
     router.refresh();
     // Remove from list after a short delay so the user sees the success state
     setTimeout(() => {
-      setBookings((prev) => prev.filter((b) => b.id !== id));
+      setRemoved((prev) => new Set(prev).add(id));
       setDone((prev) => {
         const next = new Set(prev);
         next.delete(id);
@@ -93,27 +103,25 @@ export function CompleteEventsPanel({
   }
 
   return (
-    <Card padding="none">
-      <div className="border-b border-admin-border px-5 py-4">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-admin-text">
-          Complete events
-          {bookings.length > 0 && <StatusPill tone="critical">{bookings.length}</StatusPill>}
-        </h2>
-        <p className="mt-0.5 text-sm text-admin-muted">
-          Past confirmed bookings waiting to be marked complete
-        </p>
-      </div>
-
-      {bookings.length === 0 ? (
-        <p className="px-5 py-6 text-sm text-admin-faint">No events waiting to be completed.</p>
-      ) : (
+    <DashboardPanel
+      title="Complete events"
+      description="Past confirmed bookings waiting to be marked complete"
+      badge={remaining > 0 ? <StatusPill tone="critical">{remaining}</StatusPill> : undefined}
+      action={
+        remaining > bookings.length
+          ? { label: "View all", href: "/admin/bookings?status=confirmed" }
+          : undefined
+      }
+      empty="No events waiting to be completed."
+    >
+      {bookings.length === 0 ? null : (
         <ul className="divide-y divide-admin-border">
           {bookings.map((b) => {
             const isDone = done.has(b.id);
             const isRunning = completing === b.id;
             const err = errors[b.id];
             return (
-              <li key={b.id} className="flex items-center justify-between gap-3 px-5 py-3">
+              <li key={b.id} className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-admin-text">{b.name}</p>
                   <p className="text-sm wrap-anywhere text-admin-muted">
@@ -142,6 +150,6 @@ export function CompleteEventsPanel({
           })}
         </ul>
       )}
-    </Card>
+    </DashboardPanel>
   );
 }

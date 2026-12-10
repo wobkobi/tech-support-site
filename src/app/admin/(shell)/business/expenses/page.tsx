@@ -5,6 +5,7 @@
 import { PageHeader } from "@/features/admin/components/ui/PageHeader";
 import { ExpensesPageView } from "@/features/business/components/ExpensesPageView";
 import { loadGstStatus } from "@/features/business/lib/tax/load";
+import { loadFiledYears } from "@/features/business/lib/tax/view.server";
 import { requireAdminAuth } from "@/shared/lib/auth";
 import { prisma } from "@/shared/lib/prisma";
 import { getSettings } from "@/shared/lib/settings/get-settings";
@@ -24,10 +25,11 @@ export const metadata: Metadata = {
  */
 export default async function ExpensesPage(): Promise<React.ReactElement> {
   await requireAdminAuth();
-  const [gst, settings, assets] = await Promise.all([
+  const [gst, settings, assets, filedYears] = await Promise.all([
     loadGstStatus(),
     getSettings(),
     prisma.asset.findMany({ select: { expenseId: true } }),
+    loadFiledYears(new Date()),
   ]);
   const linkedExpenseIds = assets.flatMap((a) => (a.expenseId ? [a.expenseId] : []));
 
@@ -41,6 +43,7 @@ export default async function ExpensesPage(): Promise<React.ReactElement> {
         gst={gst}
         assetThreshold={settings.tax.lowValueThreshold}
         linkedExpenseIds={linkedExpenseIds}
+        filedYears={filedYears}
       />
     </>
   );

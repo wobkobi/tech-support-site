@@ -300,7 +300,7 @@ export async function runReviewAsks(
     } catch (error) {
       result.failed++;
       result.errors.push(`${invoice.number}: ${error instanceof Error ? error.message : "error"}`);
-      console.error(`[review-asks] ${invoice.number} failed:`, error);
+      console.error("[review-asks] %s failed:", invoice.number, error);
     }
   }
   return result;

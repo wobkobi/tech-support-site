@@ -3,6 +3,7 @@
 // linking and conflict surfacing. Every merge folds through one helper; readers skip soft-deleted rows.
 
 import { contactRepointOps, mergedIdsAfter } from "@/features/contacts/lib/merge-links";
+import { normaliseName } from "@/shared/lib/normalise-name";
 import { isNZMobileKey, normaliseContactPhone } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";
 import type { ReviewLinkMode } from "@prisma/client";
@@ -170,7 +171,7 @@ async function foldContactInto(keeper: MergeableContact, dup: MergeableContact):
       prisma.contact.delete({ where: { id: dup.id } }),
     ]);
   } catch (err) {
-    console.error(`[contacts/maintenance] merge of ${dup.id} into ${keeper.id} failed:`, err);
+    console.error("[contacts/maintenance] merge of %s into %s failed:", dup.id, keeper.id, err);
     return false;
   }
 
@@ -511,9 +512,10 @@ export async function matchReviewsToContacts(): Promise<number> {
             const candidates = contactIdsByPhone.get(phone);
             if (candidates && candidates.length > 1) {
               console.warn(
-                `[contacts/maintenance] Ambiguous phone ${phone} for review ${r.id}: ` +
-                  `${candidates.length} contacts share it (${candidates.join(", ")}). ` +
-                  `Left unlinked - merge the duplicates to resolve.`,
+                "[contacts/maintenance] Ambiguous phone for review %s: %s contacts share it (%s). Left unlinked - merge the duplicates to resolve.",
+                r.id,
+                candidates.length,
+                candidates.join(", "),
               );
             } else if (candidates) {
               contactId = candidates[0];
@@ -533,14 +535,6 @@ export async function matchReviewsToContacts(): Promise<number> {
   return linked;
 }
 
-/**
- * Trims a name and collapses whitespace runs (including non-breaking spaces) to one space.
- * @param name - Raw name.
- * @returns The name with surrounding and repeated whitespace normalised.
- */
-function collapseWhitespace(name: string): string {
-  return name.replace(/\s+/g, " ").trim();
-}
 /**
  * Fills missing phone, address and full name on live contacts from the latest matching
  * Booking, and returns booking-sourced conflicts.
@@ -626,8 +620,8 @@ export async function enrichContactsFromBookings(): Promise<ConflictEntry[]> {
     }
 
     // Compare names whitespace-normalised so cosmetic spacing is not a difference.
-    const proposedName = collapseWhitespace(booking.name);
-    const contactName = collapseWhitespace(contact.name);
+    const proposedName = normaliseName(booking.name);
+    const contactName = normaliseName(contact.name);
     // Fill name when contact has only a first name and the booking has the full one.
     if (
       proposedName &&
@@ -732,10 +726,10 @@ export async function enrichContactsFromReviews(): Promise<ConflictEntry[]> {
 
     if (!review.lastName) continue;
     // Whitespace-normalised on both sides so cosmetic spacing is not a difference.
-    const proposedName = collapseWhitespace(
+    const proposedName = normaliseName(
       [review.firstName, review.lastName].filter(Boolean).join(" "),
     );
-    const contactName = collapseWhitespace(contact.name);
+    const contactName = normaliseName(contact.name);
     if (!proposedName || !contactName) continue;
     if (proposedName.toLowerCase() === contactName.toLowerCase()) continue;
 

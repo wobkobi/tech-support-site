@@ -136,6 +136,7 @@ export function SchedulingTab({ initial, defaults }: Props): React.ReactElement 
       <SettingsHistory
         key={form.savedAt ?? 0}
         group="scheduling"
+        defaults={defaults}
         onRestore={(v: SchedulingSettings) => setDraft(v)}
       />
     </SettingsTabBody>

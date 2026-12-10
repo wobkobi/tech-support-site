@@ -1,9 +1,9 @@
 // src/features/reviews/lib/email-booking.ts
 // Booking emails: owner notifications, customer confirmations, reminders and manage links.
 
-import { buildAppointmentDescription, parseBookingNotes } from "@/features/booking/lib/booking";
+import { parseBookingNotes } from "@/features/booking/lib/booking";
+import { BOOKING_ICS_FILENAME, buildBookingIcs } from "@/features/booking/lib/booking-ics.server";
 import { reminderDayPhrase } from "@/features/booking/lib/booking-reminder";
-import { buildIcs } from "@/features/booking/lib/ics";
 import type { OwnerBookingSummary } from "@/features/booking/lib/owner-booking-summary.server";
 import type { OwnerQuoteBreakdown } from "@/features/booking/lib/owner-quote";
 import {
@@ -17,12 +17,15 @@ import { getPolicy } from "@/features/business/lib/pricing-policy.server";
 import {
   brandName,
   buildEmailSignature,
+  EMAIL_BUTTON_STYLE,
+  EMAIL_LINK_COLOUR,
+  EMAIL_SECONDARY_BUTTON_STYLE,
   escapeHtml,
   htmlToText,
   missingEmailEnv,
   outreachHoldUntil,
-  renderEmphasisedHtml,
   renderNotificationEmail,
+  renderParagraphsHtml,
   sendNow,
   sendOutreach,
   type MailPayload,
@@ -56,17 +59,20 @@ export interface BookingNotificationData {
   promoTitleAtBooking?: string | null;
   /** The days or times that promo covers ("Tuesdays 9am to 5pm"), or null when it has no limit. */
   promoWindowAtBooking?: string | null;
-  /** Address with any unit; drives the map link and calendar LOCATION. Omit for remote jobs. */
+  /** Address with any unit; drives the where line and the owner's map link. Omit for remote jobs. */
   address?: string | null;
   /** Null on older bookings; only an explicit "remote" suppresses the address ({@link onSiteAddress}). */
   meetingType?: "in_person" | "remote" | null;
-  /** How many times the booking has moved; becomes the calendar SEQUENCE. */
+  /** The calendar file's SEQUENCE: it must rise on each move so the event updates, not duplicates. */
   rescheduleCount?: number;
   /** Parking, directions and other visit details from the booking form's second box. */
   accessNotes?: string | null;
   /** Owner email only: phone, customer history and the priced quote; null or absent hides them. */
   ownerSummary?: OwnerBookingSummary | null;
 }
+
+/** One cancellation-policy paragraph: 15px so the fees stay readable on a phone. */
+const POLICY_P_STYLE = "margin:0 0 10px;color:#444;font-size:15px;line-height:1.6";
 
 /**
  * Amber promo panel for a booking email, or "" when there is nothing to say. A lapsed title
@@ -83,7 +89,7 @@ function promoPanel(booking: BookingNotificationData, lapsedTitle?: string | nul
    * @returns HTML fragment.
    */
   const box = (heading: string, body: string): string =>
-    `<div style="background:#fef3c7;border:1px solid #fbbf24;border-radius:8px;padding:12px 16px;margin-bottom:16px"><p style="margin:0 0 4px;font-size:13px;font-weight:600;color:#0c0a3e">🏷 ${heading}</p><p style="margin:0;font-size:13px;color:#444;line-height:1.5">${body}</p></div>`;
+    `<div style="background:#fef3c7;border:1px solid #fbbf24;border-radius:8px;padding:12px 16px;margin-bottom:16px"><p style="margin:0 0 4px;font-size:16px;font-weight:600;color:#0c0a3e">🏷 ${heading}</p><p style="margin:0;font-size:15px;color:#444;line-height:1.5">${body}</p></div>`;
   if (booking.promoTitleAtBooking) {
     const windowNote = booking.promoWindowAtBooking
       ? ` It only covers ${escapeHtml(booking.promoWindowAtBooking)}, so moving to another day or time drops it.`
@@ -111,20 +117,24 @@ function accessNotesPanel(booking: BookingNotificationData): string {
   const text = booking.accessNotes?.trim();
   if (!text) return "";
   return `<div style="background:#f6f7f8;border-radius:8px;padding:16px;margin-bottom:24px">
-      <p style="margin:0 0 4px;font-size:13px;color:#888">Other notes for the visit</p>
-      <p style="margin:0;font-size:14px;color:#444;line-height:1.6">${escapeHtml(text).replace(/\n/g, "<br>")}</p>
+      <p style="margin:0 0 4px;font-size:15px;color:#666">Other notes for the visit</p>
+      <p style="margin:0;font-size:16px;color:#444;line-height:1.6">${escapeHtml(text).replace(/\n/g, "<br>")}</p>
     </div>`;
 }
 
 /**
- * Cancellation copy from live settings, narrowed to the tier that binds this booking.
+ * Cancellation copy from live settings, narrowed to the tier that binds this booking, with the
+ * closing line that points at the email's own Cancel button.
  * @param booking - The booking being emailed about.
  * @returns Policy copy in the `**…**` emphasis convention.
  */
 async function liveCancellationCopy(booking: BookingNotificationData): Promise<string> {
   const { CANCELLATION: live } = await getPolicy();
   // A null meetingType (older rows) can't be narrowed - show both tiers.
-  return cancellationCopy(live, booking.meetingType ? { only: booking.meetingType } : undefined);
+  return cancellationCopy(live, {
+    only: booking.meetingType ?? undefined,
+    inEmail: true,
+  });
 }
 
 /**
@@ -148,7 +158,7 @@ function ownerMapHtml(booking: BookingNotificationData): string {
   // Just the action - the notes block above already prints the full address.
   return `<p style="margin:0 0 20px"><a href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(
     address,
-  )}" style="color:#43bccd;font-size:14px;font-weight:600">📍 Get directions</a></p>`;
+  )}" style="color:${EMAIL_LINK_COLOUR};font-size:14px;font-weight:600">📍 Get directions</a></p>`;
 }
 
 /**
@@ -255,40 +265,20 @@ function ownerBreakdownHtml(b: OwnerQuoteBreakdown): string {
 }
 
 /**
- * Builds the `.ics` attachment sent with the customer's booking emails.
+ * The booking's calendar file as an email attachment.
  * @param booking - The booking being emailed about.
+ * @param cancelled - True for the cancel file that takes the event off the customer's calendar.
  * @returns A Resend attachment list holding one calendar file.
  */
 async function bookingIcsAttachment(
   booking: BookingNotificationData,
+  cancelled = false,
 ): Promise<Array<{ filename: string; content: Buffer }>> {
-  const siteUrl = getSiteUrl();
-  const identity = await getIdentity();
-  const isRemote = booking.meetingType === "remote";
-  const address = onSiteAddress(booking);
-
-  const ics = buildIcs({
-    uid: `booking-${booking.id}@tothepointtech.co.nz`,
-    start: booking.startAt,
-    end: booking.endAt,
-    summary: `${identity.company} appointment`,
-    description: buildAppointmentDescription({
-      company: identity.company,
-      phone: identity.phone,
-      email: identity.email,
-      isRemote,
-      userNotes: parseBookingNotes(booking.notes).userNotes,
-      accessNotes: booking.accessNotes,
-      manageUrl: `${siteUrl}/booking/edit?token=${encodeURIComponent(booking.cancelToken)}`,
-      cancelUrl: `${siteUrl}/booking/cancel?token=${encodeURIComponent(booking.cancelToken)}`,
-    }),
-    location: address || undefined,
-    url: `${siteUrl}/booking/edit?token=${encodeURIComponent(booking.cancelToken)}`,
-    sequence: booking.rescheduleCount ?? 0,
-    organiserEmail: identity.email,
-  });
-
-  return [{ filename: "appointment.ics", content: Buffer.from(ics, "utf-8") }];
+  const ics = await buildBookingIcs(
+    { ...booking, location: onSiteAddress(booking) || undefined },
+    { cancelled },
+  );
+  return [{ filename: BOOKING_ICS_FILENAME, content: Buffer.from(ics, "utf-8") }];
 }
 
 /**
@@ -310,7 +300,8 @@ export async function sendOwnerBookingNotification(
 
   if (!adminEmail || !from || !process.env.RESEND_API_KEY) {
     console.warn(
-      `[email] Not configured (${missingEmailEnv("ADMIN_EMAIL", "EMAIL_FROM", "RESEND_API_KEY")}) - skipping owner booking notification.`,
+      "[email] Not configured (%s) - skipping owner booking notification.",
+      missingEmailEnv("ADMIN_EMAIL", "EMAIL_FROM", "RESEND_API_KEY"),
     );
     return;
   }
@@ -336,7 +327,7 @@ export async function sendOwnerBookingNotification(
     : "";
   const phoneLine =
     summary?.phone && summary.phoneTel
-      ? `<p style="margin:0 0 4px;font-size:14px;color:#444">${label("Phone")}<a href="tel:${summary.phoneTel.replace(/[^+\d]/g, "")}" style="color:#43bccd">${escapeHtml(summary.phone)}</a></p>`
+      ? `<p style="margin:0 0 4px;font-size:14px;color:#444">${label("Phone")}<a href="tel:${summary.phoneTel.replace(/[^+\d]/g, "")}" style="color:${EMAIL_LINK_COLOUR}">${escapeHtml(summary.phone)}</a></p>`
       : "";
 
   const heading =
@@ -367,7 +358,7 @@ export async function sendOwnerBookingNotification(
       <p style="margin:0 0 ${historyLine ? "2px" : "12px"};font-size:15px;color:#0c0a3e;font-weight:600">${safeName}</p>
       ${historyLine}
       ${phoneLine}
-      <p style="margin:0 0 12px;font-size:14px;color:#444">${summary ? label("Email") : ""}<a href="mailto:${safeMailto}" style="color:#43bccd">${safeEmail}</a></p>
+      <p style="margin:0 0 12px;font-size:14px;color:#444">${summary ? label("Email") : ""}<a href="mailto:${safeMailto}" style="color:${EMAIL_LINK_COLOUR}">${safeEmail}</a></p>
       <p style="margin:0;font-size:14px;color:#444;line-height:1.6">${notesHtml}</p>
     </div>
 
@@ -410,7 +401,8 @@ export async function sendOwnerBookingCancellation(
 
   if (!adminEmail || !from || !process.env.RESEND_API_KEY) {
     console.warn(
-      `[email] Not configured (${missingEmailEnv("ADMIN_EMAIL", "EMAIL_FROM", "RESEND_API_KEY")}) - skipping owner cancellation notification.`,
+      "[email] Not configured (%s) - skipping owner cancellation notification.",
+      missingEmailEnv("ADMIN_EMAIL", "EMAIL_FROM", "RESEND_API_KEY"),
     );
     return;
   }
@@ -431,7 +423,7 @@ export async function sendOwnerBookingCancellation(
     <div style="background:#f6f7f8;border-radius:8px;padding:16px;margin-bottom:20px">
       <p style="margin:0 0 4px;font-size:14px;color:#888">Customer</p>
       <p style="margin:0 0 12px;font-size:15px;color:#0c0a3e;font-weight:600">${safeName}</p>
-      <p style="margin:0;font-size:14px;color:#444"><a href="mailto:${safeMailto}" style="color:#43bccd">${safeEmail}</a></p>
+      <p style="margin:0;font-size:14px;color:#444"><a href="mailto:${safeMailto}" style="color:${EMAIL_LINK_COLOUR}">${safeEmail}</a></p>
     </div>
 `);
 
@@ -453,8 +445,8 @@ export async function sendOwnerBookingCancellation(
 /**
  * Tells the customer their appointment is cancelled, with a link to book again. Held for quiet
  * hours but not tied to the booking, so the cancel's own recall of held emails can't drop it.
- * Google's own "event cancelled" email still goes out too: it is what takes the event off a
- * non-Google calendar, since the invite came from Google under its own event id.
+ * Attaches a cancel file for the copy the customer imported from the confirmation; Google's
+ * own "event cancelled" email covers the invite, which has a different event id.
  * Failures are caught and logged - never throws.
  * @param booking - The cancelled booking's details.
  * @param options - Optional flags.
@@ -472,7 +464,8 @@ export async function sendCustomerBookingCancellation(
 
   if (!from || !process.env.RESEND_API_KEY) {
     console.warn(
-      `[email] Not configured (${missingEmailEnv("EMAIL_FROM", "RESEND_API_KEY")}) - skipping customer cancellation email.`,
+      "[email] Not configured (%s) - skipping customer cancellation email.",
+      missingEmailEnv("EMAIL_FROM", "RESEND_API_KEY"),
     );
     return;
   }
@@ -484,23 +477,23 @@ export async function sendCustomerBookingCancellation(
       ? "I've had to cancel your appointment. Sorry for the change of plans."
       : "Your appointment has been cancelled, as you asked.";
   const feeLine = options.lateCancellation
-    ? `<p style="margin:0 0 20px;color:#444;font-size:14px;line-height:1.6">Because this was close to the appointment time, a cancellation fee may apply under the cancellation policy. If it does, the invoice comes in a separate email.</p>`
+    ? `<p style="margin:0 0 20px;color:#444;font-size:16px;line-height:1.6">Because this was close to the appointment time, a cancellation fee may apply under the cancellation policy. If it does, the invoice comes in a separate email.</p>`
     : "";
 
   const html = renderNotificationEmail(`
     <h2 style="margin:0 0 12px;color:#0c0a3e;font-size:20px">Appointment cancelled, ${escapeHtml(firstName)}</h2>
-    <p style="margin:0 0 20px;color:#444;line-height:1.6">${intro}</p>
+    <p style="margin:0 0 20px;color:#444;font-size:16px;line-height:1.6">${intro}</p>
 
-    <p style="margin:0 0 8px;color:#888;font-size:13px;text-transform:uppercase;letter-spacing:.05em;font-weight:600">Cancelled appointment</p>
+    <p style="margin:0 0 8px;color:#666;font-size:14px;text-transform:uppercase;letter-spacing:.05em;font-weight:600">Cancelled appointment</p>
     <p style="margin:0 0 20px;font-size:16px;font-weight:600;color:#0c0a3e"><s>${escapeHtml(start)}</s></p>
 
     ${feeLine}
 
-    <p style="margin:0 0 20px;color:#444;font-size:14px;line-height:1.6">
+    <p style="margin:0 0 20px;color:#444;font-size:16px;line-height:1.6">
       Still need a hand? You can book a new time whenever suits, or just reply to this email.
     </p>
 
-    <a href="${siteUrl}/booking" style="display:inline-block;background:#43bccd;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-size:13px;font-weight:600;margin:0 0 10px">📅 Book a new time</a>
+    <a href="${siteUrl}/booking" style="${EMAIL_BUTTON_STYLE};margin:0 0 10px">📅 Book a new time</a>
 ${await buildEmailSignature(siteUrl)}
 `);
 
@@ -512,12 +505,13 @@ ${await buildEmailSignature(siteUrl)}
       subject: `Appointment cancelled - ${start}`,
       html,
       text: htmlToText(html),
+      attachments: await bookingIcsAttachment(booking, true),
     });
     if (result.error) {
-      console.error(`[email] Resend rejected cancellation for ${booking.id}:`, result.error);
+      console.error("[email] Resend rejected cancellation for %s:", booking.id, result.error);
     }
   } catch (error) {
-    console.error(`[email] Failed to send cancellation email for booking ${booking.id}:`, error);
+    console.error("[email] Failed to send cancellation email for booking %s:", booking.id, error);
   }
 }
 
@@ -553,7 +547,8 @@ export async function sendCustomerBookingConfirmation(
 
   if (!from || !process.env.RESEND_API_KEY) {
     console.warn(
-      `[email] Not configured (${missingEmailEnv("EMAIL_FROM", "RESEND_API_KEY")}) - skipping customer booking confirmation.`,
+      "[email] Not configured (%s) - skipping customer booking confirmation.",
+      missingEmailEnv("EMAIL_FROM", "RESEND_API_KEY"),
     );
     return;
   }
@@ -574,9 +569,9 @@ export async function sendCustomerBookingConfirmation(
   const onSite = onSiteAddress(booking);
   const whereLine =
     booking.meetingType === "remote"
-      ? `<p style="margin:0 0 20px;color:#444;font-size:14px">💻 Remote session - no visit needed.</p>`
+      ? `<p style="margin:0 0 20px;color:#444;font-size:16px">💻 Remote session - no visit needed.</p>`
       : onSite
-        ? `<p style="margin:0 0 20px;color:#444;font-size:14px">📍 ${escapeHtml(onSite)}</p>`
+        ? `<p style="margin:0 0 20px;color:#444;font-size:16px">📍 ${escapeHtml(onSite)}</p>`
         : "";
   const cancellationText = await liveCancellationCopy(booking);
 
@@ -601,7 +596,7 @@ export async function sendCustomerBookingConfirmation(
         : `Booking confirmed - ${start}`;
   const previousLine =
     kind === "rescheduled" && previous
-      ? `<p style="margin:0 0 20px;color:#888;font-size:13px"><s>${escapeHtml(previous)}</s></p>`
+      ? `<p style="margin:0 0 20px;color:#666;font-size:15px"><s>${escapeHtml(previous)}</s></p>`
       : "";
   // A second file with an unchanged SEQUENCE is ignored or added twice by calendar apps.
   const attachments = kind === "updated" ? undefined : await bookingIcsAttachment(booking);
@@ -610,10 +605,10 @@ export async function sendCustomerBookingConfirmation(
   // Render the email body
   const html = renderNotificationEmail(`
     <h2 style="margin:0 0 12px;color:#0c0a3e;font-size:20px">${heading}</h2>
-    <p style="margin:0 0 20px;color:#444;line-height:1.6">${intro}</p>
+    <p style="margin:0 0 20px;color:#444;font-size:16px;line-height:1.6">${intro}</p>
 
-    <p style="margin:0 0 8px;color:#888;font-size:13px;text-transform:uppercase;letter-spacing:.05em;font-weight:600">Your appointment</p>
-    <p style="margin:0 0 4px;font-size:16px;font-weight:600;color:#0c0a3e">${start}</p>
+    <p style="margin:0 0 8px;color:#666;font-size:14px;text-transform:uppercase;letter-spacing:.05em;font-weight:600">Your appointment</p>
+    <p style="margin:0 0 4px;font-size:18px;font-weight:600;color:#0c0a3e">${start}</p>
     ${previousLine}
     ${whereLine}
 
@@ -622,23 +617,23 @@ export async function sendCustomerBookingConfirmation(
     ${
       userNotesHtml
         ? `<div style="background:#f6f7f8;border-radius:8px;padding:16px;margin-bottom:24px">
-      <p style="margin:0 0 4px;font-size:13px;color:#888">What you told me</p>
-      <p style="margin:0;font-size:14px;color:#444;line-height:1.6">${userNotesHtml}</p>
+      <p style="margin:0 0 4px;font-size:15px;color:#666">What you told me</p>
+      <p style="margin:0;font-size:16px;color:#444;line-height:1.6">${userNotesHtml}</p>
     </div>`
         : ""
     }
 
     ${accessNotesPanel(booking)}
 
-    <p style="margin:0 0 20px;color:#444;font-size:14px;line-height:1.6">
+    <p style="margin:0 0 20px;color:#444;font-size:16px;line-height:1.6">
       Need to change anything? Use the buttons below, or just reply to this email.
     </p>
 
-    <a href="${editUrl}" style="display:inline-block;background:#43bccd;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-size:13px;font-weight:600;margin:0 8px 10px 0">✏️ Change appointment</a>
-    <a href="${cancelUrl}" style="display:inline-block;background:#e8e8e8;color:#333;text-decoration:none;padding:12px 20px;border-radius:8px;font-size:13px;font-weight:600;margin:0 0 10px">❌ Cancel appointment</a>
+    <a href="${editUrl}" style="${EMAIL_BUTTON_STYLE};margin:0 8px 10px 0">✏️ Change appointment</a>
+    <a href="${cancelUrl}" style="${EMAIL_SECONDARY_BUTTON_STYLE};margin:0 0 10px">❌ Cancel appointment</a>
 
-    <p style="margin:28px 0 6px;color:#888;font-size:13px;text-transform:uppercase;letter-spacing:.05em;font-weight:600">Cancellation policy</p>
-    <p style="margin:0;color:#444;font-size:13px;line-height:1.6">${renderEmphasisedHtml(cancellationText)}</p>
+    <p style="margin:28px 0 6px;color:#666;font-size:14px;text-transform:uppercase;letter-spacing:.05em;font-weight:600">Cancellation policy</p>
+    ${renderParagraphsHtml(cancellationText, POLICY_P_STYLE)}
 ${await buildEmailSignature(siteUrl)}
 `);
 
@@ -654,10 +649,10 @@ ${await buildEmailSignature(siteUrl)}
       attachments,
     });
     if (result.error) {
-      console.error(`[email] Resend rejected confirmation for ${booking.id}:`, result.error);
+      console.error("[email] Resend rejected confirmation for %s:", booking.id, result.error);
     }
   } catch (error) {
-    console.error(`[email] Failed to send booking confirmation for booking ${booking.id}:`, error);
+    console.error("[email] Failed to send booking confirmation for booking %s:", booking.id, error);
   }
 }
 
@@ -674,7 +669,8 @@ export async function sendBookingReminderEmail(booking: BookingNotificationData)
 
   if (!from || !process.env.RESEND_API_KEY) {
     console.warn(
-      `[email] Not configured (${missingEmailEnv("EMAIL_FROM", "RESEND_API_KEY")}) - skipping booking reminder email.`,
+      "[email] Not configured (%s) - skipping booking reminder email.",
+      missingEmailEnv("EMAIL_FROM", "RESEND_API_KEY"),
     );
     return false;
   }
@@ -692,24 +688,23 @@ export async function sendBookingReminderEmail(booking: BookingNotificationData)
   const onSite = onSiteAddress(booking);
   const whereLine =
     booking.meetingType === "remote"
-      ? `<p style="margin:0 0 20px;color:#444;font-size:14px">💻 Remote session - no visit needed.</p>`
+      ? `<p style="margin:0 0 20px;color:#444;font-size:16px">💻 Remote session - no visit needed.</p>`
       : onSite
-        ? `<p style="margin:0 0 20px;color:#444;font-size:14px">📍 ${escapeHtml(onSite)}</p>`
+        ? `<p style="margin:0 0 20px;color:#444;font-size:16px">📍 ${escapeHtml(onSite)}</p>`
         : "";
   const cancellationText = await liveCancellationCopy(booking);
   const identity = await getIdentity();
   const promoLine = promoPanel(booking);
-  const attachments = await bookingIcsAttachment(booking);
   // One hold for both the copy and the send, so "today" can't go out as "tomorrow".
   const holdUntil = await outreachHoldUntil();
   const dayPhrase = reminderDayPhrase(booking.startAt, holdUntil ?? new Date());
 
   const html = renderNotificationEmail(`
     <h2 style="margin:0 0 12px;color:#0c0a3e;font-size:20px">Hi ${safeFirstName}, just a reminder</h2>
-    <p style="margin:0 0 20px;color:#444;line-height:1.6">Your appointment with ${escapeHtml(brandName(identity))} is coming up ${dayPhrase}.</p>
+    <p style="margin:0 0 20px;color:#444;font-size:16px;line-height:1.6">Your appointment with ${escapeHtml(brandName(identity))} is coming up ${dayPhrase}.</p>
 
-    <p style="margin:0 0 8px;color:#888;font-size:13px;text-transform:uppercase;letter-spacing:.05em;font-weight:600">When</p>
-    <p style="margin:0 0 4px;font-size:16px;font-weight:600;color:#0c0a3e">${start}</p>
+    <p style="margin:0 0 8px;color:#666;font-size:14px;text-transform:uppercase;letter-spacing:.05em;font-weight:600">When</p>
+    <p style="margin:0 0 4px;font-size:18px;font-weight:600;color:#0c0a3e">${start}</p>
     ${whereLine}
 
     ${promoLine}
@@ -717,23 +712,23 @@ export async function sendBookingReminderEmail(booking: BookingNotificationData)
     ${
       userNotesHtml
         ? `<div style="background:#f6f7f8;border-radius:8px;padding:16px;margin-bottom:24px">
-      <p style="margin:0 0 4px;font-size:13px;color:#888">What you told me</p>
-      <p style="margin:0;font-size:14px;color:#444;line-height:1.6">${userNotesHtml}</p>
+      <p style="margin:0 0 4px;font-size:15px;color:#666">What you told me</p>
+      <p style="margin:0;font-size:16px;color:#444;line-height:1.6">${userNotesHtml}</p>
     </div>`
         : ""
     }
 
     ${accessNotesPanel(booking)}
 
-    <p style="margin:0 0 20px;color:#444;font-size:14px;line-height:1.6">
+    <p style="margin:0 0 20px;color:#444;font-size:16px;line-height:1.6">
       Need to change anything? Use the buttons below, or just reply to this email.
     </p>
 
-    <a href="${editUrl}" style="display:inline-block;background:#43bccd;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-size:13px;font-weight:600;margin:0 8px 10px 0">✏️ Change appointment</a>
-    <a href="${cancelUrl}" style="display:inline-block;background:#e8e8e8;color:#333;text-decoration:none;padding:12px 20px;border-radius:8px;font-size:13px;font-weight:600;margin:0 0 10px">❌ Cancel appointment</a>
+    <a href="${editUrl}" style="${EMAIL_BUTTON_STYLE};margin:0 8px 10px 0">✏️ Change appointment</a>
+    <a href="${cancelUrl}" style="${EMAIL_SECONDARY_BUTTON_STYLE};margin:0 0 10px">❌ Cancel appointment</a>
 
-    <p style="margin:28px 0 6px;color:#888;font-size:13px;text-transform:uppercase;letter-spacing:.05em;font-weight:600">Cancellation policy</p>
-    <p style="margin:0;color:#444;font-size:13px;line-height:1.6">${renderEmphasisedHtml(cancellationText)}</p>
+    <p style="margin:28px 0 6px;color:#666;font-size:14px;text-transform:uppercase;letter-spacing:.05em;font-weight:600">Cancellation policy</p>
+    ${renderParagraphsHtml(cancellationText, POLICY_P_STYLE)}
 ${await buildEmailSignature(siteUrl)}
 `);
 
@@ -747,7 +742,6 @@ ${await buildEmailSignature(siteUrl)}
         subject: `Reminder: appointment ${dayPhrase} - ${start}`,
         html,
         text: htmlToText(html),
-        attachments,
       },
       booking.id,
       undefined,
@@ -755,12 +749,12 @@ ${await buildEmailSignature(siteUrl)}
     );
     // Resend rejects with { error }, not a throw; returning true would stop the cron retrying.
     if (result.error) {
-      console.error(`[email] Resend rejected reminder for ${booking.id}:`, result.error);
+      console.error("[email] Resend rejected reminder for %s:", booking.id, result.error);
       return false;
     }
     return true;
   } catch (error) {
-    console.error(`[email] Failed to send reminder for booking ${booking.id}:`, error);
+    console.error("[email] Failed to send reminder for booking %s:", booking.id, error);
     return false;
   }
 }
@@ -790,7 +784,8 @@ export async function sendBookingManageLinksEmail(
 
   if (!from || !process.env.RESEND_API_KEY) {
     console.warn(
-      `[email] Not configured (${missingEmailEnv("EMAIL_FROM", "RESEND_API_KEY")}) - skipping manage-links email.`,
+      "[email] Not configured (%s) - skipping manage-links email.",
+      missingEmailEnv("EMAIL_FROM", "RESEND_API_KEY"),
     );
     return false;
   }
@@ -803,8 +798,8 @@ export async function sendBookingManageLinksEmail(
       return `
     <div style="background:#f6f7f8;border-radius:8px;padding:16px;margin-bottom:16px">
       <p style="margin:0 0 12px;font-size:16px;font-weight:600;color:#0c0a3e">${formatDateTimeLong(b.startAt)}</p>
-      <a href="${editUrl}" style="display:inline-block;background:#43bccd;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-size:13px;font-weight:600;margin:0 8px 10px 0">✏️ Change appointment</a>
-      <a href="${cancelUrl}" style="display:inline-block;background:#e8e8e8;color:#333;text-decoration:none;padding:12px 20px;border-radius:8px;font-size:13px;font-weight:600;margin:0 0 10px">❌ Cancel appointment</a>
+      <a href="${editUrl}" style="${EMAIL_BUTTON_STYLE};margin:0 8px 10px 0">✏️ Change appointment</a>
+      <a href="${cancelUrl}" style="${EMAIL_SECONDARY_BUTTON_STYLE};margin:0 0 10px">❌ Cancel appointment</a>
     </div>`;
     })
     .join("");
@@ -812,9 +807,9 @@ export async function sendBookingManageLinksEmail(
   const plural = bookings.length === 1 ? "appointment" : "appointments";
   const html = renderNotificationEmail(`
     <h2 style="margin:0 0 12px;color:#0c0a3e;font-size:20px">Your upcoming ${plural}</h2>
-    <p style="margin:0 0 20px;color:#444;line-height:1.6">Here are the links to change or cancel. If you didn't ask for this email you can safely ignore it.</p>
+    <p style="margin:0 0 20px;color:#444;font-size:16px;line-height:1.6">Here are the links to change or cancel. If you didn't ask for this email you can safely ignore it.</p>
     ${rows}
-    <p style="margin:20px 0 0;color:#444;font-size:14px;line-height:1.6">Prefer to talk it through? Just reply to this email.</p>
+    <p style="margin:20px 0 0;color:#444;font-size:16px;line-height:1.6">Prefer to talk it through? Just reply to this email.</p>
 ${await buildEmailSignature(siteUrl)}
 `);
 

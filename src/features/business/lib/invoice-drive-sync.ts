@@ -49,7 +49,7 @@ export async function syncInvoicePdfToDrive(
       });
     }
   } catch (err) {
-    console.error(`${logPrefix} Drive sync failed:`, err);
+    console.error("%s Drive sync failed:", logPrefix, err);
   }
 }
 
@@ -68,6 +68,6 @@ export async function syncInvoicePdfToDriveById(
     const pdfBytes = await generateInvoicePdf(serialiseInvoice(inv));
     await syncInvoicePdfToDrive(inv, pdfBytes, logPrefix);
   } catch (err) {
-    console.error(`${logPrefix} Drive sync (by id) failed:`, err);
+    console.error("%s Drive sync (by id) failed:", logPrefix, err);
   }
 }

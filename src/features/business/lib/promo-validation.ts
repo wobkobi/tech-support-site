@@ -1,6 +1,8 @@
 // src/features/business/lib/promo-validation.ts
 // One place deciding whether a promo is well formed, shared by the create and edit routes.
 
+import { formatMoneyCompact } from "@/features/business/lib/business-format";
+
 /** The four shapes a promo's discount can take. */
 export type PromoDiscountType = "flat_hourly" | "percent" | "fixed_amount" | "free_travel";
 
@@ -66,7 +68,7 @@ export function validateDiscount(
       }
       const standard = options.standardRate;
       return standard != null && values.flatHourlyRate >= standard
-        ? `flatHourlyRate must be below the Standard rate ($${standard}/hr), or it takes nothing off`
+        ? `flatHourlyRate must be below the Standard rate (${formatMoneyCompact(standard)}/hr), or it takes nothing off`
         : null;
     }
     case "percent":
@@ -229,7 +231,7 @@ export function validateTiers(
       { discountType, flatHourlyRate, percentDiscount, fixedAmount, travelPercent },
       options,
     );
-    if (valueError) return `tier at $${tier.minSpend}: ${valueError}`;
+    if (valueError) return `tier at ${formatMoneyCompact(tier.minSpend)}: ${valueError}`;
   }
 
   if (new Set(floors).size !== floors.length) {

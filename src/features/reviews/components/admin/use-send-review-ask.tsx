@@ -8,8 +8,9 @@ import { Modal } from "@/features/admin/components/ui/Modal";
 import { useToast } from "@/features/admin/components/ui/Toast";
 import { apiFetch } from "@/shared/lib/api-client";
 import { formatDateShort } from "@/shared/lib/date-format";
+import { useRouter } from "next/navigation";
 import type React from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 /** The person a review ask is about to go to. */
 export interface ReviewAskTarget {
@@ -62,7 +63,11 @@ export function useSendReviewAsk(
   onSent?: (target: ReviewAskTarget, channel: "email" | "sms") => void,
 ): SendReviewAsk {
   const { toast } = useToast();
+  const router = useRouter();
   const [state, setState] = useState<DialogState>({ kind: "closed" });
+  // Bumped by every start() and close(), so a load that finishes after the dialog was closed
+  // (or reopened for someone else) is dropped instead of reopening it.
+  const requestSeq = useRef(0);
   const [sending, setSending] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -72,6 +77,7 @@ export function useSendReviewAsk(
    * @param channel - Email or text.
    */
   async function start(target: ReviewAskTarget, channel: "email" | "sms"): Promise<void> {
+    const seq = ++requestSeq.current;
     setCopied(false);
     if (channel === "email") {
       setState({ kind: "email", target, html: null });
@@ -79,6 +85,7 @@ export function useSendReviewAsk(
         method: "POST",
         json: { name: target.name },
       });
+      if (seq !== requestSeq.current) return;
       if (!res.ok) {
         toast(res.error, { tone: "error" });
         setState({ kind: "closed" });
@@ -95,6 +102,7 @@ export function useSendReviewAsk(
         json: { name: target.name, phone: target.phone, mode: "sms", resend: true },
       },
     );
+    if (seq !== requestSeq.current) return;
     if (!res.ok) {
       toast(res.error, { tone: "error" });
       setState({ kind: "closed" });
@@ -120,6 +128,7 @@ export function useSendReviewAsk(
     toast(`Review ask sent to ${target.name}.`, { tone: "success" });
     setState({ kind: "closed" });
     onSent?.(target, "email");
+    router.refresh();
   }
 
   /** Copies the composed text, then records the ask once. */
@@ -128,17 +137,20 @@ export function useSendReviewAsk(
     await navigator.clipboard.writeText(state.text);
     setCopied(true);
     if (!state.contactId) return;
+    const seq = requestSeq.current;
     const error = await markReviewAskTexted(state.contactId);
     if (error) {
       toast(`Copied, but it isn't marked as asked: ${error}`, { tone: "error" });
       return;
     }
-    setState({ ...state, contactId: null });
+    if (seq === requestSeq.current) setState({ ...state, contactId: null });
     onSent?.(state.target, "sms");
+    router.refresh();
   }
 
-  /** Closes whichever dialog is open. */
+  /** Closes whichever dialog is open and drops any load still in flight. */
   function close(): void {
+    requestSeq.current++;
     setState({ kind: "closed" });
   }
 

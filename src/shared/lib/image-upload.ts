@@ -54,7 +54,7 @@ export async function handleImageUpload(
     });
     return okResponse({ url: blob.url });
   } catch (error) {
-    console.error(`[${folder}/upload] Error:`, error);
+    console.error("[%s/upload] Error:", folder, error);
     return errorResponse("Couldn't upload the image.", 500);
   }
 }

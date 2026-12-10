@@ -3,7 +3,11 @@
 // Inline "get a rough estimate" block under the booking form's description.
 
 import type { JobDuration } from "@/features/booking/lib/booking";
-import { durationRangeText, type InlineQuote } from "@/features/booking/lib/booking-form";
+import {
+  durationRangeText,
+  durationText,
+  type InlineQuote,
+} from "@/features/booking/lib/booking-form";
 import { formatMoneyCompact } from "@/features/business/lib/business";
 import { Button } from "@/shared/components/Button";
 import { Notice } from "@/shared/components/Notice";
@@ -24,8 +28,10 @@ export interface BookingEstimatePanelProps {
   quoteStale: boolean;
   /** Error from the last estimate attempt, or null. */
   quoteError: string | null;
-  /** Chosen job duration; a short booking with a long estimate offers the 2-hour switch. */
+  /** Chosen job duration; a short booking with a long estimate offers the switch to long. */
   duration: JobDuration;
+  /** Live job durations in minutes, for the switch-to-long nudge. */
+  durations: { short: number; long: number };
   /** Runs (or re-runs) the estimate. */
   onEstimate: () => void;
   /** Switches the booking to the long duration. */
@@ -42,6 +48,7 @@ export interface BookingEstimatePanelProps {
  * @param props.quoteStale - True when the form has changed since the shown estimate.
  * @param props.quoteError - Error from the last estimate attempt, or null.
  * @param props.duration - Chosen job duration.
+ * @param props.durations - Live job durations in minutes.
  * @param props.onEstimate - Runs (or re-runs) the estimate.
  * @param props.onBookLong - Switches the booking to the long duration.
  * @returns The estimate block.
@@ -54,6 +61,7 @@ export function BookingEstimatePanel({
   quoteStale,
   quoteError,
   duration,
+  durations,
   onEstimate,
   onBookLong,
 }: BookingEstimatePanelProps): React.ReactElement {
@@ -125,6 +133,9 @@ export function BookingEstimatePanel({
               + {formatMoneyCompact(quote.travelCharge)} round-trip travel
             </p>
           )}
+          {quote.travelLeftOut && (
+            <p className="mt-1 text-base font-medium text-rich-black/80">Travel isn't included.</p>
+          )}
           {quote.surchargeNote && (
             <p className="mt-1 text-base font-medium text-rich-black/80">{quote.surchargeNote}</p>
           )}
@@ -132,25 +143,24 @@ export function BookingEstimatePanel({
             This is a guide only, based on what you've written. The final cost is confirmed with you
             before any work starts.
           </p>
-          {/* Gate on the MIDDLE of the range, not its high end: a wide
-              band like 25m-1h10m has a typical case well under an hour,
-              and nudging those to a 2-hour visit fires on almost every
-              estimate. Only suggest it when the likely time runs over. */}
-          {duration === "short" && (quote.minsLow + quote.minsHigh) / 2 > 60 && (
+          {/* Gate on the MIDDLE of the range, not its high end: a wide band like 25m-1h10m has
+              a typical case well inside a standard visit, and nudging on the high end fires on
+              almost every estimate. Only suggest it when the likely time runs over. */}
+          {duration === "short" && (quote.minsLow + quote.minsHigh) / 2 > durations.short && (
             <Notice
               onGrey
               className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
             >
               <p className="text-base text-rich-black/80">
-                This looks like it might take around 2 hours. You can book a 2-hour visit so the
-                time is set aside.
+                This looks like it might take longer than {durationText(durations.short)}. You can
+                book {durationText(durations.long)} so the time is set aside.
               </p>
               <Button
                 variant="outline"
                 className="self-start sm:shrink-0 sm:self-auto"
                 onClick={onBookLong}
               >
-                Book 2 hours
+                Book {durationText(durations.long)}
               </Button>
             </Notice>
           )}

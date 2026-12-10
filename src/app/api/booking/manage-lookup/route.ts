@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 /** Said back for every well-formed request, match or not. */
 const UNIFORM_MESSAGE =
-  "If we found an upcoming booking for that email address, we've sent the change and cancel links to it. Please check your inbox (and your spam folder).";
+  "If I found an upcoming booking for that email address, I've sent the change and cancel links to it. Please check your inbox and your spam folder.";
 
 /**
  * POST /api/booking/manage-lookup - body `{ email }`.

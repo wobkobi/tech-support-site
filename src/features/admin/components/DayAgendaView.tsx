@@ -11,6 +11,7 @@ import { ManualBookingModal } from "@/features/admin/components/ManualBookingMod
 import { AdminButton } from "@/features/admin/components/ui/AdminButton";
 import { useNowMinute } from "@/features/admin/hooks/use-now-minute";
 import { useOptimisticDayBlocks } from "@/features/admin/hooks/use-optimistic-day-blocks";
+import { newBookingStartIso } from "@/features/admin/lib/new-booking-start";
 import {
   KIND_STYLES,
   LegendDot,
@@ -25,7 +26,6 @@ import {
   NZ_TZ,
   addDaysToDateKey,
   dateKeyParts,
-  getPacificAucklandOffset,
   nzDateKey,
   nzWallClockUtc,
 } from "@/shared/lib/timezone-utils";
@@ -101,7 +101,6 @@ export function DayAgendaView({
   const LONG_PRESS_MOVE_THRESHOLD = 10;
 
   const [yy, mm, dd] = dateKeyParts(selectedDayKey);
-  const offset = getPacificAucklandOffset(yy, mm, dd);
 
   const { dayLabel, prevDayKey, nextDayKey } = useMemo(() => {
     const noonUtc = nzWallClockUtc(yy, mm, dd, 12);
@@ -345,25 +344,7 @@ export function DayAgendaView({
    * Opens the booking modal at the next half-hour today, or 9am NZ otherwise.
    */
   function handleAddBooking(): void {
-    if (isToday) {
-      const now = new Date();
-      const parts = new Intl.DateTimeFormat("en-NZ", {
-        timeZone: NZ_TZ,
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      }).formatToParts(now);
-      const h = Number(parts.find((p) => p.type === "hour")?.value ?? "0");
-      const min = Number(parts.find((p) => p.type === "minute")?.value ?? "0");
-      const totalMin = Math.min(21 * 60, Math.max(6 * 60, Math.ceil((h * 60 + min + 1) / 30) * 30));
-      const startH = Math.floor(totalMin / 60);
-      const startM = totalMin % 60;
-      const startAt = new Date(Date.UTC(yy, mm - 1, dd, startH - offset, startM, 0));
-      setModalStartAt(startAt.toISOString());
-      return;
-    }
-    const startAt = new Date(Date.UTC(yy, mm - 1, dd, 9 - offset, 0, 0));
-    setModalStartAt(startAt.toISOString());
+    setModalStartAt(newBookingStartIso(selectedDayKey, todayKey, new Date()));
   }
 
   return (
@@ -438,14 +419,18 @@ export function DayAgendaView({
         onCardPointerMove={onCardPointerMove}
         onClearLongPress={clearLongPress}
         onCardClick={handleCardClick}
+        onOpenActions={setActionSheetEvent}
       />
 
-      {/* The wrapper carries data-no-swipe, which AdminButton doesn't forward. */}
-      <div data-no-swipe className="mt-6">
-        <AdminButton onClick={handleAddBooking} className="h-12 w-full">
-          Add booking on this day
-        </AdminButton>
-      </div>
+      {/* Past days are hidden: the server rejects a start more than an hour ago. The wrapper
+          carries data-no-swipe, which AdminButton doesn't forward. */}
+      {selectedDayKey >= todayKey && (
+        <div data-no-swipe className="mt-6">
+          <AdminButton onClick={handleAddBooking} className="h-12 w-full">
+            Add booking on this day
+          </AdminButton>
+        </div>
+      )}
 
       <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-admin-muted">
         <LegendDot kind="booking" label="Booking" />

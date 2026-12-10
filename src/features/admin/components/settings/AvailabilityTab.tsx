@@ -485,6 +485,7 @@ export function AvailabilityTab({ initial, defaults }: Props): React.ReactElemen
       <SettingsHistory
         key={form.savedAt ?? 0}
         group="availability"
+        defaults={defaults}
         onRestore={(v: AvailabilitySettings) => setDraft(v)}
       />
     </SettingsTabBody>

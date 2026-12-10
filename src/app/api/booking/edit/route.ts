@@ -10,6 +10,7 @@ import {
   isBookingClosed,
   isSlotFree,
   parseHourLabel,
+  SLOT_TAKEN,
   splitUnitFromAddress,
   validateBookingPayloadFields,
   validateBookingRequest,
@@ -425,7 +426,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       if (newEventId) await removeBookingEvent({ eventId: newEventId });
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
         return NextResponse.json(
-          { ok: false, error: "This time slot is no longer available." },
+          {
+            ok: false,
+            error: "That time has just been taken. Please pick another time.",
+            code: SLOT_TAKEN,
+          },
           { status: 409 },
         );
       }
@@ -438,7 +443,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
      */
     const replaceGoneEvent = async (): Promise<void> => {
       console.warn(
-        `[booking/edit] ${booking.id}'s event is gone from Calendar; creating a new one`,
+        "[booking/edit] %s's event is gone from Calendar; creating a new one",
+        booking.id,
       );
       const { eventId } = await createBookingEvent({
         summary: eventSummary,
@@ -457,7 +463,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           data: { calendarEventId: eventId, calendarEventMissingAt: null },
         })
         .catch((err: unknown) => {
-          console.error(`[booking/edit] Couldn't store ${booking.id}'s new event:`, err);
+          console.error("[booking/edit] Couldn't store %s's new event:", booking.id, err);
           return { count: 0 };
         });
       // Cancelled meanwhile, or the write failed: nothing points at the new event.
@@ -480,7 +486,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         });
         return true;
       } catch (err) {
-        console.error(`[booking/edit] ${booking.id} couldn't be reverted:`, err);
+        console.error("[booking/edit] %s couldn't be reverted:", booking.id, err);
         return false;
       }
     };
@@ -492,12 +498,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       const others = await loadBlockingBookings(now, { excludeId: booking.id });
       if (!isSlotFree(startAt, endAt, others, [], 0)) {
         console.warn(
-          `[booking/edit] ${booking.id} overlaps a booking made alongside it; reverting`,
+          "[booking/edit] %s overlaps a booking made alongside it; reverting",
+          booking.id,
         );
         if (await revertMove()) {
           if (newEventId) await removeBookingEvent({ eventId: newEventId });
           return NextResponse.json(
-            { ok: false, error: "This time slot is no longer available." },
+            {
+              ok: false,
+              error: "That time has just been taken. Please pick another time.",
+              code: SLOT_TAKEN,
+            },
             { status: 409 },
           );
         }

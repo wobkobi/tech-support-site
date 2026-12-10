@@ -26,7 +26,7 @@ import {
   usageNote,
   type PromoStats,
 } from "@/features/business/components/promo-list-helpers";
-import { formatNZD } from "@/features/business/lib/business";
+import { formatMoneyCompact, formatNZD } from "@/features/business/lib/business";
 import { endIsoToInclusiveDate } from "@/features/business/lib/promo-form";
 import { describeRecurringWindow } from "@/features/business/lib/promos";
 import { cn } from "@/shared/lib/cn";
@@ -110,7 +110,7 @@ function PromoChips({ promo }: PromoChipsProps): React.ReactElement | null {
   const window = describeRecurringWindow(promo);
   if (window) chips.push(window);
   if (promo.tiers.length > 0) chips.push(`${promo.tiers.length} spend tiers`);
-  else if (promo.minSpend != null) chips.push(`Jobs over $${promo.minSpend}`);
+  else if (promo.minSpend != null) chips.push(`Jobs over ${formatMoneyCompact(promo.minSpend)}`);
   if (promo.newCustomersOnly) chips.push("New customers only");
   if (promo.maxRedemptions != null) chips.push(`${promo.maxRedemptions} uses total`);
   if (promo.perCustomerLimit != null) chips.push(`${promo.perCustomerLimit} per customer`);
@@ -153,6 +153,8 @@ interface PromoListRowsProps {
   onPost: (p: PromoRow) => void;
   /** Flips a promo's isActive. */
   onToggleActive: (p: PromoRow) => void;
+  /** Id of the promo whose Enable/Disable request is running. */
+  togglingId: string | null;
   /** Loads a promo into the form for editing. */
   onEdit: (p: PromoRow) => void;
   /** Loads a promo into the form as a new copy. */
@@ -176,6 +178,7 @@ interface PromoListRowsProps {
  * @param props.onEmail - Starts an email draft.
  * @param props.onPost - Starts a social post draft.
  * @param props.onToggleActive - Flips isActive.
+ * @param props.togglingId - Id of the promo whose Enable/Disable request is running.
  * @param props.onEdit - Loads a promo into the form.
  * @param props.onDuplicate - Loads a promo into the form as a copy.
  * @param props.onDelete - Opens the delete confirm.
@@ -194,6 +197,7 @@ export function PromoListRows({
   onEmail,
   onPost,
   onToggleActive,
+  togglingId,
   onEdit,
   onDuplicate,
   onDelete,
@@ -272,7 +276,12 @@ export function PromoListRows({
                           {postingId === p.id ? "Opening..." : "Post it"}
                         </AdminButton>
                       )}
-                      <AdminButton variant="secondary" size="xs" onClick={() => onToggleActive(p)}>
+                      <AdminButton
+                        variant="secondary"
+                        size="xs"
+                        busy={togglingId === p.id}
+                        onClick={() => onToggleActive(p)}
+                      >
                         {p.isActive ? "Disable" : "Enable"}
                       </AdminButton>
                       <AdminButton variant="secondary" size="xs" onClick={() => onEdit(p)}>
@@ -357,7 +366,11 @@ export function PromoListRows({
                     Post this promo
                   </AdminButton>
                 )}
-                <AdminButton variant="secondary" onClick={() => onToggleActive(p)}>
+                <AdminButton
+                  variant="secondary"
+                  busy={togglingId === p.id}
+                  onClick={() => onToggleActive(p)}
+                >
                   {p.isActive ? "Disable" : "Enable"}
                 </AdminButton>
                 <AdminButton variant="secondary" onClick={() => onEdit(p)}>

@@ -99,11 +99,10 @@ async function getTabSheetId(spreadsheetId: string, tabName: string): Promise<nu
   const tab = meta.data.sheets?.find((s) => s.properties?.title?.trim().toLowerCase() === wanted);
   if (tab?.properties?.sheetId == null) {
     console.warn(
-      `[sheets-sync] Tab "${tabName}" not found in ${spreadsheetId}; tabs: ${(
-        meta.data.sheets ?? []
-      )
-        .map((s) => JSON.stringify(s.properties?.title ?? ""))
-        .join(", ")}`,
+      "[sheets-sync] Tab %s not found in %s; tabs: %s",
+      JSON.stringify(tabName),
+      spreadsheetId,
+      (meta.data.sheets ?? []).map((s) => JSON.stringify(s.properties?.title ?? "")).join(", "),
     );
     return null;
   }

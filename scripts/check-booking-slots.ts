@@ -83,11 +83,23 @@ function main(): void {
   expectEqual(
     "the day after is refused",
     check("2026-11-11"),
-    "Cannot book more than 14 days in advance",
+    "I take bookings up to 14 days ahead. Please pick an earlier day.",
   );
-  expectEqual("31 February is refused", check("2026-02-31"), "Invalid date format");
-  expectEqual("an unpadded key is refused", check("2026-10-8"), "Invalid date format");
-  expectEqual("a trailing time is refused", check("2026-10-28T00"), "Invalid date format");
+  expectEqual(
+    "31 February is refused",
+    check("2026-02-31"),
+    "That date isn't valid. Please pick a day from the list.",
+  );
+  expectEqual(
+    "an unpadded key is refused",
+    check("2026-10-8"),
+    "That date isn't valid. Please pick a day from the list.",
+  );
+  expectEqual(
+    "a trailing time is refused",
+    check("2026-10-28T00"),
+    "That date isn't valid. Please pick a day from the list.",
+  );
 
   // Close at 8pm: the last hour offered is 6pm, the latest a 2hr job fits, so no 7pm hour with
   // a single start in it.

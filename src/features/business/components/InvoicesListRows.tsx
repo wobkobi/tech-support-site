@@ -21,10 +21,11 @@ import { InvoiceStatusBadge } from "@/features/business/components/invoice/Invoi
 import {
   canPay,
   COLUMNS,
+  dueColumnDate,
   type SortDir,
   type SortKey,
 } from "@/features/business/components/invoices-list-options";
-import { formatNZD } from "@/features/business/lib/business";
+import { balanceDue, formatNZD } from "@/features/business/lib/business";
 import type { Invoice } from "@/features/business/types/business";
 import { cn } from "@/shared/lib/cn";
 import { formatDateShort } from "@/shared/lib/date-format";
@@ -36,6 +37,29 @@ import { FaCaretRight } from "react-icons/fa6";
 const CELL_CLS = cn(TD_CLS, "max-xl:px-3");
 /** Header cell with the same tighter padding. */
 const HEAD_CLS = cn(TH_CLS, "max-xl:px-3");
+
+/**
+ * The Due column's text: a quote's Valid until, since its stored due date is a placeholder.
+ * @param inv - The invoice.
+ * @returns The label, or null for a quote with no validity date.
+ */
+function dueText(inv: Invoice): string | null {
+  const date = dueColumnDate(inv);
+  if (!date) return null;
+  return inv.isQuote ? `Valid until ${formatDateShort(date)}` : formatDateShort(date);
+}
+
+/**
+ * The amount still owed on a part-paid sent invoice, so the rows add up to the Outstanding
+ * card; null when nothing was paid ahead.
+ * @param inv - The invoice.
+ * @returns The balance owing, or null.
+ */
+function owingOf(inv: Invoice): number | null {
+  return inv.status === "SENT" && !inv.isQuote && (inv.alreadyPaid ?? 0) > 0
+    ? balanceDue(inv)
+    : null;
+}
 
 /**
  * Send (DRAFT) or Record payment (SENT invoice) for one row; never both.
@@ -121,8 +145,20 @@ export function InvoicesListCards({
           </Link>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-admin-muted">
             <span>Issued {formatDateShort(inv.issueDate)}</span>
-            <span>Due {formatDateShort(inv.dueDate)}</span>
-            <span className="font-semibold text-admin-text">{formatNZD(inv.total)}</span>
+            {inv.isQuote ? (
+              dueText(inv) && <span>{dueText(inv)}</span>
+            ) : (
+              <span>Due {dueText(inv)}</span>
+            )}
+            <span className="font-semibold text-admin-text">
+              {formatNZD(inv.total)}
+              {owingOf(inv) !== null && (
+                <span className="font-normal text-admin-muted">
+                  {" "}
+                  - {formatNZD(owingOf(inv)!)} owing
+                </span>
+              )}
+            </span>
             {inv.driveWebUrl ? (
               <a
                 href={inv.driveWebUrl}
@@ -210,10 +246,15 @@ export function InvoicesListTable({
                 {formatDateShort(inv.issueDate)}
               </td>
               <td className={cn(CELL_CLS, "whitespace-nowrap text-admin-text-secondary")}>
-                {formatDateShort(inv.dueDate)}
+                {dueText(inv) ?? "-"}
               </td>
               <td className={cn(CELL_CLS, "font-semibold whitespace-nowrap text-admin-text")}>
                 {formatNZD(inv.total)}
+                {owingOf(inv) !== null && (
+                  <span className="block text-sm font-normal text-admin-muted">
+                    {formatNZD(owingOf(inv)!)} owing
+                  </span>
+                )}
               </td>
               <td className={CELL_CLS}>
                 <InvoiceStatusBadge invoice={inv} />

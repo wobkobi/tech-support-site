@@ -72,6 +72,22 @@ const SKIPPED_LABEL: Record<NonNullable<LastRun["skipped"]>, string> = {
 const LIVE_STALE_MS = 40 * 60_000;
 const MORNING_STALE_MS = 26 * 60 * 60_000;
 
+/** The comms fields this page shows. Save and reset touch only these. */
+const SHOWN_FIELDS = [
+  "pushOnRunningLate",
+  "runningLateThresholdMin",
+  "runningLateWindowHours",
+  "runningLateRepeatMin",
+  "pushDailySummary",
+  "pushLeaveReminder",
+  "leaveReminderLeadMin",
+  "pushPhoneQuiet",
+  "phoneCheckGapMin",
+  "phoneLocationFreshHours",
+  "phoneLocationMaxAccuracyM",
+  "atHomeRadiusM",
+] as const satisfies readonly (keyof CommsSettings)[];
+
 /**
  * "5 min ago" style label.
  * @param iso - Past instant.
@@ -214,7 +230,7 @@ export function TravelAlertsView({
 }: Props): React.ReactElement {
   const router = useRouter();
   const { toast } = useToast();
-  const form = useSettingsForm("comms", initial, defaults, { sparse: true });
+  const form = useSettingsForm("comms", initial, defaults, { sparse: SHOWN_FIELDS });
   const { draft, setDraft, fieldErrors, baseline } = form;
   const m = COMMS_FIELD_META;
   const [running, setRunning] = useState<"live" | "morning" | null>(null);
@@ -448,6 +464,7 @@ export function TravelAlertsView({
               meta={m.runningLateThresholdMin}
               value={draft.runningLateThresholdMin}
               min={1}
+              max={60}
               error={fieldErrors.runningLateThresholdMin}
               customised={draft.runningLateThresholdMin !== defaults.runningLateThresholdMin}
               onChange={(v) => set({ runningLateThresholdMin: v ?? 1 })}

@@ -136,6 +136,8 @@ interface Props {
   surchargeDay: { holidayName: string | null; weekday: number; rules: SurchargeRules };
   /** Account number shown under the total for a bank transfer. */
   bankAccount: string;
+  /** NZ YYYY-MM-DD of the matched job, or null for a blank form (priced as today). */
+  jobDate: string | null;
   /** NZ wall-clock HH:MM at page load; seeds the end time without a hydration mismatch. */
   initialEnd: string;
   /** Today's booking-calendar events, earliest first. */
@@ -153,6 +155,7 @@ interface Props {
  * @param props.surcharge - The job's labour surcharge at page load, or null.
  * @param props.surchargeDay - The job day's holiday, weekday and rules for re-judging on Start.
  * @param props.bankAccount - Account number for bank transfers.
+ * @param props.jobDate - The matched job's NZ date, or null for a blank form.
  * @param props.initialEnd - End time to start with (now, at page load).
  * @param props.events - Today's events to match against.
  * @param props.prefill - Seed from the matched event, or null.
@@ -165,6 +168,7 @@ export function QuickPriceView({
   surcharge: loadedSurcharge,
   surchargeDay,
   bankAccount,
+  jobDate,
   initialEnd,
   events,
   prefill,
@@ -282,7 +286,8 @@ export function QuickPriceView({
         jobAddress: target,
         aggregateStart: start,
         aggregateEnd: end,
-        jobDate: todayISO(),
+        // The job's own day, not today, for a job settled after midnight or from another day.
+        jobDate: jobDate ?? todayISO(),
         durationMins: billedMins,
         travelRatePerHour: pricing.travelRatePerHour,
         minTravelCharge: pricing.minTravelCharge,
@@ -321,8 +326,8 @@ export function QuickPriceView({
     .join(" + ")} to income`;
 
   /**
-   * Records the money taken as today's income: one row, or a Cash row and a Bank row for a
-   * split. Rows already in are skipped, so a retry after a partial failure never doubles one.
+   * Records the money taken as income on the job's day (today for a blank form): one row, or
+   * a Cash row and a Bank row for a split. Rows already in are skipped, so a retry after a partial failure never doubles one.
    */
   async function addToIncome(): Promise<void> {
     setSaving(true);
@@ -346,7 +351,7 @@ export function QuickPriceView({
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
-            date: todayISO(),
+            date: jobDate ?? todayISO(),
             customer: customer.trim() || "Walk-in",
             description,
             amount: row.amount,
@@ -447,7 +452,7 @@ export function QuickPriceView({
                 <button
                   type="button"
                   onClick={() => setStart(nzNowTime())}
-                  className="text-sm font-medium text-russian-violet underline underline-offset-2 hover:text-russian-violet/80"
+                  className="inline-flex items-center text-sm font-medium text-russian-violet underline underline-offset-2 hover:text-russian-violet/80 pointer-coarse:min-h-11"
                 >
                   Now
                 </button>
@@ -468,7 +473,7 @@ export function QuickPriceView({
                 <button
                   type="button"
                   onClick={() => setEnd(nzNowTime())}
-                  className="text-sm font-medium text-russian-violet underline underline-offset-2 hover:text-russian-violet/80"
+                  className="inline-flex items-center text-sm font-medium text-russian-violet underline underline-offset-2 hover:text-russian-violet/80 pointer-coarse:min-h-11"
                 >
                   Now
                 </button>
@@ -552,7 +557,7 @@ export function QuickPriceView({
           bookedAt={prefill?.bookedAt ?? null}
           goldCardPercent={appliedGoldCard}
           bankAccount={bankAccount}
-          clientName={prefill?.clientName ?? null}
+          clientName={customer.trim() || null}
         />
       </StickyRail>
 
@@ -596,7 +601,7 @@ export function QuickPriceView({
                   <button
                     type="button"
                     onClick={() => setReceived(null)}
-                    className="font-medium text-russian-violet underline underline-offset-2 hover:text-russian-violet/80"
+                    className="inline-flex items-center font-medium text-russian-violet underline underline-offset-2 hover:text-russian-violet/80 pointer-coarse:min-h-11"
                   >
                     Use total
                   </button>

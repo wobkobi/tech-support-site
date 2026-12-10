@@ -103,7 +103,15 @@ export default async function TaxPage({
           <AdminButton href="/admin/business/assets" variant="secondary">
             Assets
           </AdminButton>
-          <AdminButton href="/admin/business/trips" variant="secondary">
+          {/* Assets has no FY view; Trips opens on the same year as this page. */}
+          <AdminButton
+            href={
+              selected
+                ? `/admin/business/trips?fy=${encodeURIComponent(fyKeyOf(selected.label))}`
+                : "/admin/business/trips"
+            }
+            variant="secondary"
+          >
             Trips
           </AdminButton>
         </>

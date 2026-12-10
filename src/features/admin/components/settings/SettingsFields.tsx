@@ -115,7 +115,10 @@ interface NumberFieldProps {
   meta: FieldMeta;
   value: number | null;
   onChange: (value: number | null) => void;
-  /** When true an empty input means `null` (disabled); otherwise it coerces to 0. */
+  /**
+   * When true an empty input means `null` (disabled). Otherwise the box may sit empty while
+   * typing and sends `null` on blur, so the caller's `v ?? fallback` applies.
+   */
   nullable?: boolean;
   min?: number;
   max?: number;
@@ -144,7 +147,7 @@ function formatMinutesHint(mins: number): string {
  * @param props.meta - Field metadata.
  * @param props.value - Current numeric value (or null when disabled).
  * @param props.onChange - Called with the parsed value (or null when blank + nullable).
- * @param props.nullable - Whether blank maps to null rather than 0.
+ * @param props.nullable - Whether blank means off (null) straight away, not only on blur.
  * @param props.min - Minimum accepted value.
  * @param props.max - Maximum accepted value.
  * @param props.step - Input step.
@@ -166,6 +169,8 @@ export function NumberField({
   customised,
   minutesHint,
 }: NumberFieldProps): React.ReactElement {
+  // Text being typed, so a cleared box stays empty (rather than jumping to 0) until blur.
+  const [typed, setTyped] = useState<string | null>(null);
   return (
     <FieldShell id={id} meta={meta} error={error} customised={customised}>
       <div className="flex items-center gap-2">
@@ -173,18 +178,23 @@ export function NumberField({
           id={id}
           type="number"
           inputMode="decimal"
-          value={value ?? ""}
+          value={typed ?? value ?? ""}
           min={min}
           max={max}
           step={step ?? "any"}
           onChange={(e) => {
             const raw = e.target.value;
+            setTyped(raw);
             if (raw === "") {
-              onChange(nullable ? null : 0);
+              if (nullable) onChange(null);
               return;
             }
             const n = Number(raw);
             if (Number.isFinite(n)) onChange(n);
+          }}
+          onBlur={() => {
+            if (typed === "" && !nullable) onChange(null);
+            setTyped(null);
           }}
           aria-invalid={error ? true : undefined}
           className={cn("w-32", error && "border-coquelicot-600 focus:border-coquelicot-600")}

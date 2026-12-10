@@ -2,6 +2,7 @@
 // Admin single invoice. PATCH handles a contactId backfill or a content edit (VOIDED is
 // terminal; payment and voiding go through /pay and /void); DELETE removes DRAFTs only.
 
+import { validateEmail } from "@/features/booking/lib/booking";
 import {
   calcInvoiceTotals,
   isValidLineItem,
@@ -29,6 +30,7 @@ import { attachEmailIfMissing, rememberBilledEmail } from "@/features/contacts/l
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
 import { normaliseEmail } from "@/shared/lib/normalise-email";
+import { normaliseName } from "@/shared/lib/normalise-name";
 import { validatePhone } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
@@ -140,6 +142,7 @@ export async function PATCH(
     body.dueDate !== undefined ||
     body.lineItems !== undefined ||
     body.alreadyPaid !== undefined ||
+    body.quoteValidUntil !== undefined ||
     body.notes !== undefined
   ) {
     if (current.status === "VOIDED") {
@@ -154,7 +157,8 @@ export async function PATCH(
       body.issueDate !== undefined ||
       body.dueDate !== undefined ||
       body.lineItems !== undefined ||
-      body.alreadyPaid !== undefined;
+      body.alreadyPaid !== undefined ||
+      body.quoteValidUntil !== undefined;
     if (current.status !== "DRAFT" && editsContent) {
       return NextResponse.json(
         {
@@ -173,7 +177,7 @@ export async function PATCH(
       return errorResponse("Enter a valid mobile number", 400);
     }
     const nameValue =
-      clientName !== undefined && typeof clientName === "string" ? clientName.trim() : "";
+      clientName !== undefined && typeof clientName === "string" ? normaliseName(clientName) : "";
     if (clientName !== undefined && !nameValue) {
       return errorResponse("Enter the client's name", 400);
     }
@@ -181,6 +185,10 @@ export async function PATCH(
     // when one changes, so a notes edit on an imported invoice with neither still saves.
     const emailAfter =
       clientEmail !== undefined ? normaliseEmail(clientEmail) : current.clientEmail;
+    // Same check as sending, or a typo like "jo@gmail" lands on the contact too.
+    if (clientEmail !== undefined && emailAfter && validateEmail(emailAfter) !== "ok") {
+      return errorResponse("Enter a valid email address", 400);
+    }
     const phoneAfter = phone ? phone.e164 : current.clientPhone;
     if ((clientEmail !== undefined || phone) && !emailAfter && !phoneAfter) {
       return errorResponse("Add an email or a mobile number", 400);
@@ -200,6 +208,14 @@ export async function PATCH(
     const dueDateValue = dueDate !== undefined ? parseDate(dueDate) : undefined;
     if (issueDateValue === null || dueDateValue === null) {
       return errorResponse("Enter a valid issue date and due date", 400);
+    }
+    // Only a quote has a validity date; an invoice ignores it.
+    const quoteValidValue =
+      current.isQuote && body.quoteValidUntil !== undefined
+        ? parseDate(body.quoteValidUntil)
+        : undefined;
+    if (quoteValidValue === null) {
+      return errorResponse("Enter a valid date for Valid until", 400);
     }
     // alreadyPaid and alreadyPaidMethod travel together; a null amount clears both.
     const prepaid =
@@ -259,6 +275,7 @@ export async function PATCH(
         ...(phone && { clientPhone: phone.e164 || null }),
         ...(issueDateValue && { issueDate: issueDateValue }),
         ...(dueDateValue && { dueDate: dueDateValue }),
+        ...(quoteValidValue && { quoteValidUntil: quoteValidValue }),
         ...(lines !== undefined && {
           lineItems: lines,
           subtotal,

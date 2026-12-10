@@ -77,8 +77,9 @@ function rangesOverlap(a: PromoRow, b: PromoRow): boolean {
 }
 
 /**
- * IDs of active promos whose ranges overlap each other. Compared within a kind
- * only: a valid code always wins over an automatic promo, so they never compete.
+ * IDs of running or upcoming promos whose ranges overlap each other. Expired
+ * promos can't apply again, so they're left out. Compared within a kind only: a
+ * valid code always wins over an automatic promo, so they never compete.
  * @param promos - All promos.
  * @returns Set of overlapping IDs.
  */
@@ -88,7 +89,11 @@ export function findOverlaps(promos: PromoRow[]): {
 } {
   const ids = new Set<string>();
   const winners = new Map<string, string>();
-  const active = promos.filter((p) => p.isActive);
+  const now = new Date();
+  const active = promos.filter((p) => {
+    const status = getStatus(p, now);
+    return status === "active" || status === "upcoming";
+  });
   for (let i = 0; i < active.length; i++) {
     for (let j = i + 1; j < active.length; j++) {
       const a = active[i]!;

@@ -91,7 +91,7 @@ async function drawOver(redraw: Redraw, data: DesignData): Promise<SocialDesign 
   if (count === 0) return null;
   // The last try goes in the design's History, in case it read better.
   await snapshotBeforeSave(redraw.id, true, before).catch((error: unknown) =>
-    console.error(`[mailing/ai-picture] ${redraw.id} version copy failed:`, error),
+    console.error("[mailing/ai-picture] %s version copy failed:", redraw.id, error),
   );
   return prisma.socialDesign.findUnique({ where: { id: redraw.id } });
 }

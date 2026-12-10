@@ -202,7 +202,7 @@ export async function calculateTravelMinutes(
         const status = element?.status ?? "missing";
         // ZERO_RESULTS and NOT_FOUND are address faults that never recover on
         // retry; other element errors stay retryable.
-        console.warn(`[travel-time] Element status: ${status} for "${origin}" > "${destination}"`);
+        console.warn("[travel-time] Element status:", status);
         if (status === "ZERO_RESULTS" || status === "NOT_FOUND") {
           await rememberUnroutable(key0);
         }

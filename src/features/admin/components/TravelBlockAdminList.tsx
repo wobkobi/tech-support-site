@@ -236,6 +236,12 @@ export function TravelBlockAdminList({
           // and "recalculate" hints below are noise. A finished job is past by a wide
           // margin, so this stays stable across SSR + hydration.
           const isPast = new Date(b.eventEndAt) < new Date();
+          // A chained block has no back leg on purpose. The PATCH reprices at once, so a leg
+          // still empty after a mode or origin change means the API found no route.
+          const missingLeg =
+            !isPast &&
+            (b.rawTravelMinutes === null ||
+              (!b.travelBackSuppressed && b.rawTravelBackMinutes === null));
 
           return (
             <Card key={b.id} padding="none" className="p-4">
@@ -283,13 +289,11 @@ export function TravelBlockAdminList({
                       </button>
                     ))}
                   </div>
-                  {!isPast &&
-                    (b.rawTravelMinutes === null || b.rawTravelBackMinutes === null) &&
-                    b.transportMode !== null && (
-                      <p className="mt-1 text-sm text-amber-700">
-                        Mode changed - recalculate to update travel times
-                      </p>
-                    )}
+                  {missingLeg && b.transportMode !== null && (
+                    <p className="mt-1 text-sm text-amber-700">
+                      No route found for this mode. Recalculate to try again.
+                    </p>
+                  )}
                 </div>
 
                 {/* Origin */}
@@ -359,13 +363,11 @@ export function TravelBlockAdminList({
                       </AdminButton>
                     </div>
                   )}
-                  {!isPast &&
-                    (b.rawTravelMinutes === null || b.rawTravelBackMinutes === null) &&
-                    b.customOrigin !== null && (
-                      <p className="mt-1 text-sm text-amber-700">
-                        Origin changed - recalculate to update travel times
-                      </p>
-                    )}
+                  {missingLeg && b.customOrigin !== null && (
+                    <p className="mt-1 text-sm text-amber-700">
+                      No route found from this origin. Recalculate to try again.
+                    </p>
+                  )}
                 </div>
 
                 {/* Travel times grid */}

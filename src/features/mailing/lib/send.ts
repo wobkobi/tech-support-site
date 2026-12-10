@@ -175,7 +175,7 @@ async function refreshPendingRows(campaign: Campaign): Promise<void> {
         await removeFromSegment(row.email, campaign.segmentId!);
         removed.push(row);
       } catch (err) {
-        console.warn(`[mailing] Couldn't take send ${row.id} off its list:`, err);
+        console.warn("[mailing] Couldn't take send %s off its list:", row.id, err);
       }
     }
   }
@@ -254,7 +254,8 @@ async function deliverPending(campaign: Campaign, parts: SharedRenderParts): Pro
     // Retry, whose new key could send a second copy.
     if (outcomes.every((o) => !o.ok && o.uncertain)) {
       console.warn(
-        `[mailing] Resend didn't answer a batch of campaign ${campaign.id}; the cron re-sends it.`,
+        "[mailing] Resend didn't answer a batch of campaign %s; the cron re-sends it.",
+        campaign.id,
       );
       return true;
     }
@@ -292,7 +293,7 @@ async function deliver(campaign: Campaign, parts: SharedRenderParts): Promise<bo
     return (await deliverByBroadcast(campaign.id, parts)) === "waiting";
   } catch (err) {
     const message = err instanceof Error ? err.message : "Send failed";
-    console.error(`[mailing] Broadcast for campaign ${campaign.id} failed:`, err);
+    console.error("[mailing] Broadcast for campaign %s failed:", campaign.id, err);
     await prisma.campaignSend.updateMany({
       where: { campaignId: campaign.id, status: "pending" },
       data: { status: "failed", error: message.slice(0, 500) },

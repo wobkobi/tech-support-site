@@ -5,6 +5,7 @@ import { revalidateReviewPaths } from "@/features/reviews/lib/revalidate";
 import { reviewTextError } from "@/features/reviews/lib/validation";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { normaliseName } from "@/shared/lib/normalise-name";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -32,8 +33,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if (textErr) return errorResponse(textErr, 400);
 
     const isAnonymous = body.isAnonymous ?? false;
-    const firstName = isAnonymous ? null : body.firstName?.trim() || null;
-    const lastName = isAnonymous ? null : body.lastName?.trim() || null;
+    const firstName = isAnonymous ? null : normaliseName(body.firstName ?? "") || null;
+    const lastName = isAnonymous ? null : normaliseName(body.lastName ?? "") || null;
 
     const review = await prisma.review.create({
       data: {

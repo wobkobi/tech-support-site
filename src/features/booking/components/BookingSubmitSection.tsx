@@ -10,8 +10,8 @@ import type React from "react";
 export interface BookingErrorSummaryProps {
   /** Anchors the summary so a submit failure can be focused. */
   ref: React.Ref<HTMLDivElement>;
-  /** True when the server returned 409 (someone booked the same slot first). */
-  slotStale: boolean;
+  /** Why the picked time has closed since the page loaded (taken, past, inside the notice), or null. */
+  slotStale: string | null;
   /** Clears the stale-slot state and reloads the available times. */
   onRefreshSlots: () => void;
   /** True once a submit has been attempted, so field errors join the summary. */
@@ -29,7 +29,7 @@ export interface BookingErrorSummaryProps {
  * button. Collapses (empty:hidden) when there is nothing to show.
  * @param props - Component props.
  * @param props.ref - Anchors the summary so a submit failure can be focused.
- * @param props.slotStale - True when the server returned 409.
+ * @param props.slotStale - Why the picked time has closed, or null.
  * @param props.onRefreshSlots - Clears the stale-slot state and reloads the times.
  * @param props.showFieldErrors - True once a submit has been attempted.
  * @param props.fieldErrors - Submit-time validation errors keyed by field.
@@ -57,9 +57,7 @@ export function BookingErrorSummary({
             "flex flex-col gap-2",
           )}
         >
-          <p className="text-base font-medium text-error">
-            That time slot was just taken by another customer.
-          </p>
+          <p className="text-base font-medium text-error">{slotStale}</p>
           <p className="text-base text-rich-black/70">
             Tap below to load the up-to-date availability - your form details will stay where they
             are.

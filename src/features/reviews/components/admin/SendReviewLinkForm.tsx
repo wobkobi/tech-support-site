@@ -17,8 +17,9 @@ import { PhoneInput } from "@/shared/components/PhoneInput";
 import { cn } from "@/shared/lib/cn";
 import { formatDateShort } from "@/shared/lib/date-format";
 import { formatNZPhone, validatePhone } from "@/shared/lib/normalise-phone";
+import { useRouter } from "next/navigation";
 import type React from "react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CopyLinkButton } from "./CopyLinkButton";
 import { markReviewAskTexted } from "./use-send-review-ask";
 
@@ -48,6 +49,8 @@ interface SendReviewLinkFormProps {
   defaultOpen?: boolean;
   /** Pre-fill the fields for one person, e.g. arriving from a contact's detail page. SMS mode is chosen when they have a phone but no email. */
   prefill?: { name: string; email: string | null; phone: string | null };
+  /** Scroll the form into view and focus its first field on mount (the quick actions shortcut). */
+  focusOnMount?: boolean;
 }
 
 /**
@@ -57,15 +60,24 @@ interface SendReviewLinkFormProps {
  * @param props.contactSuggestions - Contacts worth asking (not already reviewed, not sent a link recently), shown in a pre-fill dropdown.
  * @param props.defaultOpen - Start the form expanded. Defaults to false.
  * @param props.prefill - Pre-fill the fields for one person (name + email/phone).
+ * @param props.focusOnMount - Scroll into view and focus the first field on mount.
  * @returns Send review link form element.
  */
 export function SendReviewLinkForm({
   contactSuggestions = [],
   defaultOpen = false,
   prefill,
+  focusOnMount = false,
 }: SendReviewLinkFormProps): React.ReactElement {
   const { toast } = useToast();
+  const router = useRouter();
   const [open, setOpen] = useState(defaultOpen);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!focusOnMount) return;
+    rootRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    rootRef.current?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+  }, [focusOnMount]);
   // Prefer email; fall back to SMS only when there's a phone but no email.
   const [mode, setMode] = useState<"email" | "sms">(
     prefill && !prefill.email && prefill.phone ? "sms" : "email",
@@ -156,6 +168,7 @@ export function SendReviewLinkForm({
         setExisting(null);
         toast("Review link sent.", { tone: "success" });
         clearFields();
+        router.refresh();
       }
     } catch (err) {
       toast(err instanceof Error ? err.message : "Something went wrong.", { tone: "error" });
@@ -232,6 +245,7 @@ export function SendReviewLinkForm({
       return;
     }
     setSmsContactId(null);
+    router.refresh();
   }
 
   const phoneCheck = validatePhone(phoneInput);
@@ -252,7 +266,7 @@ export function SendReviewLinkForm({
   }
 
   return (
-    <div>
+    <div ref={rootRef}>
       {!defaultOpen && (
         <button
           type="button"

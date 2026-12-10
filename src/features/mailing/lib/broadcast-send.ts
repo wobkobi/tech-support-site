@@ -35,6 +35,7 @@ import {
   type MarketingContact,
 } from "@/features/mailing/lib/resend-marketing";
 import { signUnsubscribeToken } from "@/features/mailing/lib/unsubscribe-token";
+import { normaliseEmail } from "@/shared/lib/normalise-email";
 import { prisma } from "@/shared/lib/prisma";
 import { getSiteUrl } from "@/shared/lib/site-url";
 import type { Campaign, Prisma } from "@prisma/client";
@@ -78,7 +79,7 @@ async function claimStep(
     data: { [field]: value },
   });
   if (won.count === 0 && undo) {
-    await undo().catch((err) => console.warn(`[mailing] Couldn't undo a spare ${field}:`, err));
+    await undo().catch((err) => console.warn("[mailing] Couldn't undo a spare %s:", field, err));
   }
   return prisma.campaign.findUniqueOrThrow({ where: { id } });
 }
@@ -96,7 +97,8 @@ export async function syncResendContacts(): Promise<void> {
       (await prisma.emailOptOut.findMany({ select: { email: true } })).map((o) => o.email),
     );
     for (const c of contacts) {
-      if (c.unsubscribed && !known.has(c.email)) await optOutByEmail(c.email, "one_click");
+      const email = normaliseEmail(c.email);
+      if (c.unsubscribed && !known.has(email)) await optOutByEmail(email, "one_click");
     }
     const { recipients } = await loadRecipients();
     const onList = new Set(recipients.map((r) => r.email));
@@ -146,7 +148,7 @@ async function freeSegments(): Promise<void> {
   });
   for (const c of holders) {
     await removeSegment(c.segmentId!).catch((err) =>
-      console.warn(`[mailing] Couldn't remove segment ${c.segmentId}:`, err),
+      console.warn("[mailing] Couldn't remove segment %s:", c.segmentId, err),
     );
     const unsent = c.broadcastId && !c.broadcastSentAt ? c.broadcastId : null;
     if (unsent) await removeBroadcast(unsent).catch(() => undefined);
@@ -194,7 +196,7 @@ async function failUnlisted(campaign: Campaign): Promise<void> {
   try {
     members = await listMarketingContacts(campaign.segmentId!);
   } catch (err) {
-    console.warn(`[mailing] Couldn't read back campaign ${campaign.id}'s list:`, err);
+    console.warn("[mailing] Couldn't read back campaign %s's list:", campaign.id, err);
     return;
   }
   if (members.length === 0) return;
@@ -361,7 +363,7 @@ export async function finishBroadcasts(): Promise<void> {
       await removeSegment(c.segmentId!);
       await prisma.campaign.update({ where: { id: c.id }, data: { segmentId: null } });
     } catch (err) {
-      console.warn(`[mailing] Couldn't finish broadcast for campaign ${c.id}:`, err);
+      console.warn("[mailing] Couldn't finish broadcast for campaign %s:", c.id, err);
     }
   }
 }
@@ -397,6 +399,6 @@ export async function recordBroadcastFailure(failure: BroadcastFailure): Promise
 export async function releaseSegment(segmentId: string | null): Promise<void> {
   if (!segmentId) return;
   await removeSegment(segmentId).catch((err) =>
-    console.warn(`[mailing] Couldn't remove segment ${segmentId}:`, err),
+    console.warn("[mailing] Couldn't remove segment %s:", segmentId, err),
   );
 }

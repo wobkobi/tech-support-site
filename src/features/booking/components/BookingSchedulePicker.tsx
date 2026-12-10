@@ -25,6 +25,7 @@ import {
 } from "@/features/booking/lib/form-styles";
 import { dateSurchargeNote, eveningTickLabel } from "@/features/business/lib/pricing-policy";
 import { cn } from "@/shared/lib/cn";
+import { dateKeyParts } from "@/shared/lib/timezone-utils";
 import type React from "react";
 
 /** One hourly window of a bookable day. */
@@ -45,6 +46,22 @@ type SlotLook = "open" | "booked" | "hidden";
 function slotLook(available: boolean, booked: boolean, isToday: boolean): SlotLook {
   if (available) return "open";
   return booked && !isToday ? "booked" : "hidden";
+}
+
+/**
+ * The booking window as offered, for the no-availability line: first to last day inclusive,
+ * so it follows the live max-advance setting.
+ * @param days - The days offered.
+ * @returns e.g. "in the next 15 days", or "right now" for a one-day window.
+ */
+function windowText(days: BookableDay[]): string {
+  if (days.length < 2) return "right now";
+  const stamps = days.map((day) => {
+    const [y, m, d] = dateKeyParts(day.dateKey);
+    return Date.UTC(y, m - 1, d);
+  });
+  const span = Math.round((Math.max(...stamps) - Math.min(...stamps)) / 86_400_000) + 1;
+  return `in the next ${span} days`;
 }
 
 /**
@@ -188,8 +205,9 @@ export function BookingSchedulePicker({
           ))}
         </div>
         <p className="mt-2 text-base text-rich-black/70">
-          Duration is just an estimate for scheduling. Most appointments are 1 hour. Choose 2 hours
-          if you have multiple issues or complex setup needs.
+          Duration is just an estimate for scheduling. Most appointments are{" "}
+          {durationText(durations.short)}. Choose {durationText(durations.long)} if you have several
+          issues or a complex setup.
         </p>
       </fieldset>
 
@@ -199,7 +217,7 @@ export function BookingSchedulePicker({
 
         {!availableDays.some((d) => d.hasAnySlots) ? (
           <p className="text-base text-rich-black/70">
-            No availability in the next two weeks. Please call or text me
+            I have no free times {windowText(availableDays)}. Please call or text me
             {phoneLink ? <> on {phoneLink}</> : " directly"}.
           </p>
         ) : (

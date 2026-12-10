@@ -370,7 +370,7 @@ export function snapTaskQtyMins(qty: number, explicit: boolean, incrementMins: n
  * @param n - Number of hours.
  * @returns e.g. "1 hour", "12 hours".
  */
-function hours(n: number): string {
+export function hours(n: number): string {
   return `${n} hour${n === 1 ? "" : "s"}`;
 }
 
@@ -399,7 +399,7 @@ function minutes(n: number): string {
  * @returns e.g. "free / $35 cancellation fee / $65 late-cancellation fee + travel".
  */
 export function cancellationTiersCopy(p: CancellationPolicy = CANCELLATION): string {
-  return `free / $${p.callOutFee} cancellation fee / $${p.fullCallOutFee} late-cancellation fee + travel`;
+  return `free / ${formatMoneyCompact(p.callOutFee)} cancellation fee / ${formatMoneyCompact(p.fullCallOutFee)} late-cancellation fee + travel`;
 }
 
 /**
@@ -415,41 +415,47 @@ export function noShowCopy(p: CancellationPolicy = CANCELLATION): {
   return {
     charge:
       `A missed in-person appointment is billed like a cancellation inside ` +
-      `${hours(p.travelChargeHours)}: the $${p.fullCallOutFee} late-cancellation fee plus the round-trip ` +
-      `travel I would have made to your address. A missed remote session is the $${p.remoteFee} ` +
+      `${hours(p.travelChargeHours)}: the ${formatMoneyCompact(p.fullCallOutFee)} late-cancellation fee plus the round-trip ` +
+      `travel I would have made to your address. A missed remote session is the ${formatMoneyCompact(p.remoteFee)} ` +
       `remote fee.`,
     notice:
       `If you realise you can't make it, let me know as soon as you can. With more than ` +
-      `${hours(p.travelChargeHours)} notice it drops to the $${p.callOutFee} cancellation fee ` +
+      `${hours(p.travelChargeHours)} notice it drops to the ${formatMoneyCompact(p.callOutFee)} cancellation fee ` +
       `with no travel, and with ${hours(p.freeNoticeHours)} or more there's no fee at all.`,
   };
 }
 
 /**
- * Cancellation policy text (pricing accordion + booking emails + cancel page).
+ * Cancellation policy text (pricing accordion, FAQ, booking emails, success page). Paragraphs
+ * are separated by a blank line, so render it one paragraph per "\n\n" part.
  * @param p - Cancellation policy (defaults to the module constant).
  * @param opts - Optional narrowing for a context that knows the meeting type.
  * @param opts.only - Show just this tier; omit to show both (the general case).
- * @returns Multi-line copy describing the cancellation rules.
+ * @param opts.inEmail - True inside a booking email, whose closing points at its own Cancel
+ * button rather than "the link in your confirmation email".
+ * @returns Copy describing the cancellation rules, paragraphs split by "\n\n".
  */
 export function cancellationCopy(
   p: CancellationPolicy = CANCELLATION,
-  opts?: { only?: "in_person" | "remote" },
+  opts?: { only?: "in_person" | "remote"; inEmail?: boolean },
 ): string {
   const inPerson =
     `**In-person visits:** free if cancelled at least **${hours(p.freeNoticeHours)}** before your ` +
-    `appointment. Inside that window, a **$${p.callOutFee} cancellation fee** applies. If ` +
+    `appointment. Inside that window, a **${formatMoneyCompact(p.callOutFee)} cancellation fee** applies. If ` +
     `cancelled within **${hours(p.travelChargeHours)}** of the appointment (when I would already ` +
-    `be on the way), or if nobody is there when I arrive, a **$${p.fullCallOutFee} ` +
+    `be on the way), or if nobody is there when I arrive, a **${formatMoneyCompact(p.fullCallOutFee)} ` +
     `late-cancellation fee** applies instead, plus **round-trip travel**.`;
   const remote =
     `**Remote sessions:** free if cancelled at least **${hours(p.remoteFreeNoticeHours)}** before ` +
-    `your appointment. Inside that window, or if you are not there, a **$${p.remoteFee} fee** ` +
+    `your appointment. Inside that window, or if you are not there, a **${formatMoneyCompact(p.remoteFee)} fee** ` +
     `applies.`;
   const grace =
     `Changed your mind? Cancelling within **${hours(FREE_CANCEL_GRACE_HOURS)}** of making the ` +
     `booking is always free.`;
-  const closing = `Please cancel using the link in your confirmation email, or by phone or text.`;
+  // One channel list everywhere: the link or button, a reply to the email, or phone or text.
+  const closing = opts?.inEmail
+    ? `To cancel, use the Cancel appointment button above, reply to this email, or phone or text me.`
+    : `To cancel, use the link in your confirmation email, reply to that email, or phone or text me.`;
 
   // A booking's emails show just its own tier; general pages (pricing, FAQ) get both.
   const tiers =

@@ -37,6 +37,8 @@ interface TripLogProps {
   unclaimed: ReadonlyMap<string, UnclaimedReason>;
   /** FY display label for the empty state. */
   fyLabel: string;
+  /** "this year" for the current FY, else "in FY 2025-26". */
+  yearPhrase: string;
   /** Opens the add dialog. */
   onAdd: () => void;
   /** Opens the edit dialog for a trip. */
@@ -118,6 +120,7 @@ function RowActions({
     <div className="flex justify-end gap-2">
       <AdminButton
         variant="secondary"
+        size="xs"
         onClick={() => onEdit(trip)}
         aria-label={`Edit trip on ${when}`}
       >
@@ -125,6 +128,7 @@ function RowActions({
       </AdminButton>
       <AdminButton
         variant="danger"
+        size="xs"
         onClick={() => onDelete(trip)}
         aria-label={`Delete trip on ${when}`}
       >
@@ -140,6 +144,7 @@ function RowActions({
  * @param props.trips - Trips in the FY.
  * @param props.unclaimed - Trips that earn no km claim, with the reason.
  * @param props.fyLabel - FY display label.
+ * @param props.yearPhrase - "this year" or "in FY X", for the card description.
  * @param props.onAdd - Opens the add dialog.
  * @param props.onEdit - Opens the edit dialog.
  * @param props.onDelete - Asks to delete a trip.
@@ -149,16 +154,20 @@ export function TripLog({
   trips,
   unclaimed,
   fyLabel,
+  yearPhrase,
   onAdd,
   onEdit,
   onDelete,
 }: TripLogProps): React.ReactElement {
+  const totalKm = sumTripKm(trips);
+  // Matches the Business km card, which leaves out trips with no km-rate vehicle.
+  const claimedKm = sumTripKm(trips.filter((t) => !unclaimed.has(t.id)));
   return (
     <Card padding="none">
       {/* No bottom margin: the header's rule doubles as the table's top edge. */}
       <CardHeader
         title="Trip log"
-        description="Business trips this year. Km is the whole round trip."
+        description={`Business trips ${yearPhrase}. Km is the whole round trip.`}
         actions={
           <AdminButton onClick={onAdd}>
             <FaPlus aria-hidden />
@@ -219,13 +228,24 @@ export function TripLog({
               <tfoot className="border-t border-admin-border">
                 <tr>
                   <td colSpan={2} className={cn(TD_CLS, "font-bold")}>
-                    Total
+                    Total logged
                   </td>
                   <td className={cn(TD_CLS, "text-right font-bold whitespace-nowrap tabular-nums")}>
-                    {formatKm(sumTripKm(trips))}
+                    {formatKm(totalKm)}
                   </td>
                   <td className={TD_CLS} />
                 </tr>
+                {unclaimed.size > 0 && (
+                  <tr>
+                    <td colSpan={2} className={TD_CLS}>
+                      Claimed at km rates
+                    </td>
+                    <td className={cn(TD_CLS, "text-right whitespace-nowrap tabular-nums")}>
+                      {formatKm(claimedKm)}
+                    </td>
+                    <td className={TD_CLS} />
+                  </tr>
+                )}
               </tfoot>
             </table>
           </div>
@@ -249,6 +269,18 @@ export function TripLog({
                 </div>
               </li>
             ))}
+            <li className="px-4 py-3">
+              <p className="flex justify-between gap-3 font-bold text-admin-text">
+                <span>Total logged</span>
+                <span className="tabular-nums">{formatKm(totalKm)}</span>
+              </p>
+              {unclaimed.size > 0 && (
+                <p className="mt-1 flex justify-between gap-3 text-admin-text">
+                  <span>Claimed at km rates</span>
+                  <span className="tabular-nums">{formatKm(claimedKm)}</span>
+                </p>
+              )}
+            </li>
           </ul>
         </>
       )}

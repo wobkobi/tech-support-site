@@ -29,10 +29,12 @@ import {
 } from "@/features/business/components/ExpensesListRows";
 import { LedgerListToolbar } from "@/features/business/components/LedgerListToolbar";
 import { MigrateToSubscriptionDialog } from "@/features/business/components/MigrateToSubscriptionDialog";
+import { FiledYearWarning } from "@/features/business/components/tax/FiledYearWarning";
 import { calcGstFromInclusive, formatNZD, todayISO } from "@/features/business/lib/business";
 import { PAYMENT_METHODS } from "@/features/business/lib/constants";
 import { fyKeyOf, listFinancialYears } from "@/features/business/lib/financial-year";
 import { expenseTaxBasis, isGstRegisteredOn } from "@/features/business/lib/tax/gst-basis";
+import type { FiledYearRef } from "@/features/business/lib/tax/snapshot";
 import type { GstStatus } from "@/features/business/lib/tax/types";
 import type { ExpenseEntry, Subscription } from "@/features/business/types/business";
 import { cn } from "@/shared/lib/cn";
@@ -62,6 +64,8 @@ interface ExpensesViewProps {
   assetThreshold: number;
   /** Expenses already linked to an asset; their rows offer "View asset" instead. */
   linkedExpenseIds: readonly string[];
+  /** Filed years the form and delete confirm warn about. */
+  filedYears: readonly FiledYearRef[];
 }
 
 /**
@@ -94,6 +98,7 @@ async function fetchSubscribedKeys(): Promise<Set<string>> {
  * @param props.gst - GST registration status from the pricing settings.
  * @param props.assetThreshold - Cost (on the GST basis) above which a row offers "Turn into an asset".
  * @param props.linkedExpenseIds - Expenses already linked to an asset.
+ * @param props.filedYears - Filed years the form and delete confirm warn about.
  * @returns Expenses view element.
  */
 export function ExpensesView({
@@ -102,6 +107,7 @@ export function ExpensesView({
   gst,
   assetThreshold,
   linkedExpenseIds,
+  filedYears,
 }: ExpensesViewProps): React.ReactElement {
   const { toast } = useToast();
   const [entries, setEntries] = useState<ExpenseEntry[]>([]);
@@ -170,6 +176,7 @@ export function ExpensesView({
   );
   const recurringRuns = useMemo(() => findRecurring(entries), [entries]);
   const linkedSet = useMemo(() => new Set(linkedExpenseIds), [linkedExpenseIds]);
+  const confirmDeleteEntry = entries.find((e) => e.id === confirmDeleteId) ?? null;
 
   useEffect(() => {
     fetchEntries()
@@ -493,6 +500,8 @@ export function ExpensesView({
         inclNum={inclNum}
         rate={rate}
         previewGst={previewGst}
+        filedYears={filedYears}
+        savedDate={entries.find((en) => en.id === editingId)?.date.slice(0, 10) ?? null}
       />
 
       <StickyList
@@ -587,7 +596,25 @@ export function ExpensesView({
       <ConfirmDialog
         open={confirmDeleteId !== null}
         title="Delete this expense?"
-        body="This removes it from the ledger and its Expenses sheet row."
+        body={
+          <>
+            This removes it from the ledger and its Expenses sheet row.
+            {confirmDeleteEntry && linkedSet.has(confirmDeleteEntry.id) && (
+              <>
+                {" "}
+                It&apos;s linked to an asset on the register. The asset stays, but loses its link to
+                this purchase.
+              </>
+            )}
+            {confirmDeleteEntry && (
+              <FiledYearWarning
+                filedYears={filedYears}
+                spans={[{ from: confirmDeleteEntry.date, to: confirmDeleteEntry.date }]}
+                className="mt-3"
+              />
+            )}
+          </>
+        }
         confirmLabel="Delete"
         tone="danger"
         onConfirm={() => confirmDeleteId && void handleDelete(confirmDeleteId)}

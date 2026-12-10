@@ -126,7 +126,7 @@ export async function syncAlreadyPaidIncome(
           sheetRowGone = true;
         }
       } catch (err) {
-        console.error(`[already-paid] Sheet row delete failed for income ${existing.id}:`, err);
+        console.error("[already-paid] Sheet row delete failed for income %s:", existing.id, err);
       }
     }
     await prisma.invoice.update({ where: { id: invoiceId }, data: { alreadyPaidIncomeId: null } });
@@ -179,7 +179,7 @@ export async function syncAlreadyPaidIncome(
     }
     return { sheetSyncWarning: false };
   } catch (err) {
-    console.error(`[already-paid] Sheet write-through failed for income ${updated.id}:`, err);
+    console.error("[already-paid] Sheet write-through failed for income %s:", updated.id, err);
     return { sheetSyncWarning: true };
   }
 }

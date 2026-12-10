@@ -123,7 +123,8 @@ async function getCalendarEvents(now: Date, maxDate: Date): Promise<CalendarFetc
     if (hasExpired) {
       // Missed cron: serve the expired rows, refresh in the background.
       console.log(
-        `[booking/page] Serving ${cachedEvents.length} stale cached calendar events; refreshing in background`,
+        "[booking/page] Serving %s stale cached calendar events; refreshing in background",
+        cachedEvents.length,
       );
       void fetchLiveAndCache(now, maxDate).catch((err) =>
         console.error("[booking/page] Background calendar refresh failed:", err),
@@ -471,7 +472,7 @@ export default async function BookingPage(): Promise<React.ReactElement> {
                   </span>
                   <div>
                     <p className="text-base font-semibold text-rich-black">Choose length</p>
-                    <p className="text-base text-rich-black/70">1 or 2 hours</p>
+                    <p className="text-base text-rich-black/70">Standard or extended</p>
                   </div>
                 </li>
                 <li className="flex gap-3">
@@ -507,9 +508,8 @@ export default async function BookingPage(): Promise<React.ReactElement> {
             {/* Info card */}
             <Notice onGrey className="animate-slide-up animate-fill-both animate-delay-300">
               <p className="leading-relaxed text-rich-black/80">
-                <strong>Timing is flexible.</strong> Most appointments are 1 hour. Choose 2 hours if
-                you have multiple issues or need more time. Actual time may be shorter or longer as
-                needed.
+                <strong>Timing is flexible.</strong> The length you pick just sets the time aside.
+                The visit may be shorter or longer as needed.
               </p>
             </Notice>
           </aside>

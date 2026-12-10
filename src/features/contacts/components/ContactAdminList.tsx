@@ -26,6 +26,7 @@ import {
   ContactMergeDialog,
 } from "@/features/contacts/components/ContactMergePrompts";
 import { ContactTable } from "@/features/contacts/components/ContactTable";
+import { phoneMatchesQuery } from "@/features/contacts/lib/contact-search";
 import {
   compareContacts,
   CONTACT_SORT_KEYS,
@@ -174,8 +175,8 @@ export function ContactAdminList({
           c.name.toLowerCase().includes(q) ||
           c.email?.toLowerCase().includes(q) ||
           c.altEmails.some((e) => e.toLowerCase().includes(q)) ||
-          c.phone?.includes(q) ||
-          c.altPhones.some((p) => p.includes(q)) ||
+          phoneMatchesQuery(c.phone, q) ||
+          c.altPhones.some((p) => phoneMatchesQuery(p, q)) ||
           c.address?.toLowerCase().includes(q) ||
           c.company?.toLowerCase().includes(q),
       )

@@ -4,10 +4,13 @@
 // the cancellation cost before they fire the cancel.
 
 import { isBookingClosed } from "@/features/booking/lib/booking";
+import { formatMoneyCompact } from "@/features/business/lib/business-format";
 import {
   assessCancellation,
   CANCELLATION,
   FREE_CANCEL_GRACE_HOURS,
+  hours,
+  type CancellationCharge,
   type CancellationPolicy,
   type CancelMeetingType,
 } from "@/features/business/lib/pricing-policy";
@@ -39,13 +42,67 @@ type LoadState =
       bookedAt: Date | null;
       meetingType: CancelMeetingType;
       policy: CancellationInfo;
+      /** Round-trip travel a late cancel bills, from the booking's snapshot; null when unknown. */
+      travelCharge: number | null;
     }
   | { kind: "alreadyCancelled" }
   | { kind: "closed" }
   | { kind: "error"; message: string };
 
+type ReadyState = Extract<LoadState, { kind: "ready" }>;
+
 type SubmitState =
-  { kind: "idle" } | { kind: "submitting" } | { kind: "done" } | { kind: "error"; message: string };
+  | { kind: "idle" }
+  | { kind: "submitting" }
+  | { kind: "done"; fee: number; travelApplies: boolean; travelCharge: number | null }
+  | { kind: "error"; message: string };
+
+/** How often the fee banner re-checks the clock, so a tier boundary passing shows up. */
+const REASSESS_MS = 30_000;
+
+/**
+ * Runs the same assessment as the cancel itself, so the figure shown is the one charged.
+ * @param booking - The loaded booking.
+ * @param at - The moment to assess at.
+ * @returns The charge, and whether it is free only thanks to the just-booked grace period.
+ */
+function assessAt(
+  booking: ReadyState,
+  at: Date,
+): { charge: CancellationCharge; graceWaived: boolean } {
+  const terms = {
+    reason: "late-cancellation",
+    meetingType: booking.meetingType,
+    policy: { ...CANCELLATION, ...booking.policy },
+  } as const;
+  const charge = assessCancellation(booking.startAt, at, {
+    ...terms,
+    bookedAt: booking.bookedAt ?? undefined,
+  });
+  const graceWaived = charge.fee === 0 && assessCancellation(booking.startAt, at, terms).fee > 0;
+  return { charge, graceWaived };
+}
+
+/**
+ * The fee line, with the travel figure when the booking's snapshot has one.
+ * @param fee - Cancellation fee in dollars.
+ * @param travelApplies - Whether round-trip travel is added.
+ * @param travelCharge - Travel in dollars, or null when unknown.
+ * @param label - The fee's name, e.g. "late-cancellation fee".
+ * @returns e.g. "$65 late-cancellation fee plus $30 round-trip travel".
+ */
+function feeText(
+  fee: number,
+  travelApplies: boolean,
+  travelCharge: number | null,
+  label: string,
+): string {
+  const base = `${formatMoneyCompact(fee)} ${label}`;
+  if (!travelApplies) return base;
+  return travelCharge !== null
+    ? `${base} plus ${formatMoneyCompact(travelCharge)} round-trip travel`
+    : `${base} plus round-trip travel`;
+}
 
 /** Props shared by the cancel flow's pieces that offer the phone number. */
 interface PhoneProps {
@@ -57,48 +114,41 @@ interface PhoneProps {
 
 /**
  * Pre-cancellation fee banner. Green = no fee, amber = the cancellation fee, red = the
- * late-cancellation fee plus round-trip travel. Runs the same assessment as the cancel itself,
- * so the figure shown is the one charged, remote bookings included.
+ * late-cancellation fee plus round-trip travel.
  * @param props - Component props.
- * @param props.startAt - Booking start time.
- * @param props.bookedAt - When the booking was made, for the free grace period; null skips it.
+ * @param props.charge - The assessed charge (see {@link assessAt}).
+ * @param props.graceWaived - Free only because the booking was made moments ago.
  * @param props.meetingType - Whether the booking is on site or remote.
  * @param props.policy - Live cancellation figures from the cancel-info API.
+ * @param props.travelCharge - Round-trip travel from the booking's snapshot, or null.
  * @param props.phone - Display phone number.
  * @param props.phoneTel - tel: URI for the same number.
  * @returns Banner element for the current cancellation timing.
  */
 function FeeBanner({
-  startAt,
-  bookedAt,
+  charge,
+  graceWaived,
   meetingType,
   policy,
+  travelCharge,
   phone,
   phoneTel,
 }: PhoneProps & {
-  startAt: Date;
-  bookedAt: Date | null;
+  charge: CancellationCharge;
+  graceWaived: boolean;
   meetingType: CancelMeetingType;
   policy: CancellationInfo;
+  travelCharge: number | null;
 }): React.ReactElement {
-  const now = new Date();
-  const terms = {
-    reason: "late-cancellation",
-    meetingType,
-    policy: { ...CANCELLATION, ...policy },
-  } as const;
-  const charge = assessCancellation(startAt, now, { ...terms, bookedAt: bookedAt ?? undefined });
-  // Free only because it was booked moments ago: say so, so the customer knows why.
-  const graceWaived = charge.fee === 0 && assessCancellation(startAt, now, terms).fee > 0;
   if (charge.travelApplies) {
     return (
       <div
         role="alert"
         className="border-2 border-coquelicot-500/60 bg-coquelicot-50 p-4 text-base text-rich-black sm:text-lg"
       >
-        <strong>${charge.fee} late-cancellation fee plus round-trip travel</strong> will apply -
-        we're inside the {policy.travelChargeHours}-hour window when I would normally be on the way
-        to you. If anything has changed, call or text me on{" "}
+        <strong>{feeText(charge.fee, true, travelCharge, "late-cancellation fee")}</strong> will
+        apply. You're within {hours(policy.travelChargeHours)} of the appointment, when I would
+        normally be on the way to you. If anything has changed, call or text me on{" "}
         <PhoneLink phone={phone} phoneTel={phoneTel} /> first.
       </div>
     );
@@ -111,8 +161,8 @@ function FeeBanner({
         role="alert"
         className="border-2 border-mustard-300/60 bg-mustard-50/40 p-4 text-base text-rich-black sm:text-lg"
       >
-        <strong>${charge.fee} cancellation fee</strong> will apply - you're inside the {windowHours}
-        -hour cancellation window.
+        <strong>{formatMoneyCompact(charge.fee)} cancellation fee</strong> will apply. You're within{" "}
+        {hours(windowHours)} of the appointment.
       </div>
     );
   }
@@ -120,12 +170,12 @@ function FeeBanner({
     <div className="border-2 border-moonstone-500/50 bg-moonstone-400/10 p-4 text-base text-rich-black sm:text-lg">
       {graceWaived ? (
         <>
-          <strong>No fee</strong> applies - you're cancelling within {FREE_CANCEL_GRACE_HOURS} hour
-          {FREE_CANCEL_GRACE_HOURS === 1 ? "" : "s"} of making the booking.
+          <strong>No fee</strong> applies. You're cancelling within {hours(FREE_CANCEL_GRACE_HOURS)}{" "}
+          of making the booking.
         </>
       ) : (
         <>
-          <strong>No fee</strong> applies for this cancellation - thanks for the heads up.
+          <strong>No fee</strong> applies for this cancellation. Thanks for the heads up.
         </>
       )}
     </div>
@@ -180,6 +230,18 @@ export function CancelContent({ phone, phoneTel }: PhoneProps): React.ReactEleme
       : { kind: "error", message: "This cancel link is missing part of its address." },
   );
   const [submit, setSubmit] = useState<SubmitState>({ kind: "idle" });
+  // The clock the banner is assessed at, ticked so a tier boundary passing shows up.
+  const [now, setNow] = useState(() => new Date());
+  // Set when the fee moved between what was shown and the confirm click.
+  const [feeChanged, setFeeChanged] = useState(false);
+
+  const ready = load.kind === "ready" ? load : null;
+  useEffect(() => {
+    if (!ready) return;
+    const timer = setInterval(() => setNow(new Date()), REASSESS_MS);
+    return () => clearInterval(timer);
+  }, [ready]);
+  const shown = ready ? assessAt(ready, now) : null;
 
   useEffect(() => {
     if (!token) return;
@@ -198,6 +260,7 @@ export function CancelContent({ phone, phoneTel }: PhoneProps): React.ReactEleme
           status?: string;
           meetingType?: CancelMeetingType;
           cancellation?: CancellationInfo;
+          travelCharge?: number | null;
           error?: string;
         };
         if (cancelled) return;
@@ -226,7 +289,9 @@ export function CancelContent({ phone, phoneTel }: PhoneProps): React.ReactEleme
           bookedAt: data.bookedAt ? new Date(data.bookedAt) : null,
           meetingType: data.meetingType === "remote" ? "remote" : "in-person",
           policy: data.cancellation ?? CANCELLATION,
+          travelCharge: data.travelCharge ?? null,
         });
+        setNow(new Date());
       } catch {
         if (cancelled) return;
         setLoad({
@@ -247,6 +312,18 @@ export function CancelContent({ phone, phoneTel }: PhoneProps): React.ReactEleme
       setSubmit({ kind: "error", message: "This cancel link is missing part of its address." });
       return;
     }
+    // A tier boundary may have passed since the banner last updated: show the new fee and
+    // ask again rather than charge something the customer didn't see.
+    if (ready && shown) {
+      const at = new Date();
+      const fresh = assessAt(ready, at).charge;
+      if (fresh.fee !== shown.charge.fee || fresh.travelApplies !== shown.charge.travelApplies) {
+        setNow(at);
+        setFeeChanged(true);
+        return;
+      }
+    }
+    setFeeChanged(false);
     setSubmit({ kind: "submitting" });
     try {
       const res = await fetch("/api/booking/cancel", {
@@ -254,9 +331,20 @@ export function CancelContent({ phone, phoneTel }: PhoneProps): React.ReactEleme
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ cancelToken: token }),
       });
-      const data = (await res.json()) as { ok?: boolean; error?: string };
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        fee?: number;
+        travelChargeApplies?: boolean;
+        travelCharge?: number | null;
+      };
       if (data.ok) {
-        setSubmit({ kind: "done" });
+        setSubmit({
+          kind: "done",
+          fee: data.fee ?? 0,
+          travelApplies: data.travelChargeApplies === true,
+          travelCharge: data.travelCharge ?? null,
+        });
       } else {
         // A 500's message is the server's shorthand, not something to show a customer.
         setSubmit({
@@ -311,7 +399,11 @@ export function CancelContent({ phone, phoneTel }: PhoneProps): React.ReactEleme
 
         {load.kind === "ready" && submit.kind === "done" && (
           <p role="status" className="text-base text-rich-black sm:text-lg">
-            Booking cancelled. A confirmation email will follow shortly.
+            Booking cancelled.{" "}
+            {submit.fee > 0
+              ? `A ${feeText(submit.fee, submit.travelApplies, submit.travelCharge, "cancellation fee")} applies. `
+              : "No fee applies. "}
+            A confirmation email will follow shortly.
           </p>
         )}
 
@@ -321,14 +413,22 @@ export function CancelContent({ phone, phoneTel }: PhoneProps): React.ReactEleme
               You're about to cancel your appointment on{" "}
               <strong>{formatDateTimeLong(load.startAt)}</strong>.
             </p>
-            <FeeBanner
-              startAt={load.startAt}
-              bookedAt={load.bookedAt}
-              meetingType={load.meetingType}
-              policy={load.policy}
-              phone={phone}
-              phoneTel={phoneTel}
-            />
+            {shown && (
+              <FeeBanner
+                charge={shown.charge}
+                graceWaived={shown.graceWaived}
+                meetingType={load.meetingType}
+                policy={load.policy}
+                travelCharge={load.travelCharge}
+                phone={phone}
+                phoneTel={phoneTel}
+              />
+            )}
+            {feeChanged && (
+              <p role="alert" className="text-base font-medium text-error sm:text-lg">
+                The fee has changed since this page loaded. Please check it above and confirm again.
+              </p>
+            )}
             {submit.kind === "error" && (
               <CancelProblem
                 message={submit.message}
@@ -346,9 +446,10 @@ export function CancelContent({ phone, phoneTel }: PhoneProps): React.ReactEleme
               >
                 {submit.kind === "submitting" ? "Cancelling..." : "Confirm cancellation"}
               </Button>
-              {/* Moving the appointment is usually what someone actually
-                        wants when they land here - offer it before cancelling. */}
-              {token && (
+              {/* Moving the appointment is usually what someone actually wants here, but not
+                  once a fee applies: a move out past the fee window then a free cancel would
+                  dodge it. */}
+              {token && shown?.charge.fee === 0 && (
                 <Button href={`/booking/edit?token=${encodeURIComponent(token)}`} variant="outline">
                   Reschedule instead
                 </Button>

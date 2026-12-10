@@ -72,6 +72,12 @@ export function InboxView({
   const [checking, setChecking] = useState(false);
   const [marking, setMarking] = useState(false);
   const [words, setWords] = useState(query.q);
+  // Follow the address when a link or Back changes the search, so the box never holds old words.
+  const [shownQ, setShownQ] = useState(query.q);
+  if (shownQ !== query.q) {
+    setShownQ(query.q);
+    setWords(query.q);
+  }
   const nowMs = Date.parse(now);
   const openId = data.open?.id ?? null;
   const apps: InboxApp[] = ["all", ...SOCIAL_PLATFORMS.filter((p) => data.setUp.includes(p))];

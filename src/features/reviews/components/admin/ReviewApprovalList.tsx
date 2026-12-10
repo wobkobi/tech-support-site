@@ -14,11 +14,12 @@ import { StatusPill } from "@/features/admin/components/ui/StatusPill";
 import { useToast } from "@/features/admin/components/ui/Toast";
 import { useShowMore } from "@/features/admin/hooks/use-show-more";
 import { cn } from "@/shared/lib/cn";
+import { useRouter } from "next/navigation";
 import type React from "react";
 import { useState } from "react";
 import { ContactPicker, type ContactPickerEntry } from "./ContactPicker";
 import type { ReviewRow } from "./review-types";
-import { ReviewCard } from "./ReviewCard";
+import { ReviewCard, type ApproveLink } from "./ReviewCard";
 import { SendReviewLinkForm } from "./SendReviewLinkForm";
 
 /**
@@ -62,6 +63,7 @@ export function ReviewApprovalList({
   initialStatus = "all",
 }: ReviewApprovalListProps): React.ReactElement {
   const { toast } = useToast();
+  const router = useRouter();
   const [pending, setPending] = useState<ReviewRow[]>(initialPending);
   const [approved, setApproved] = useState<ReviewRow[]>(initialApproved);
   const [query, setQuery] = useState("");
@@ -93,14 +95,17 @@ export function ReviewApprovalList({
   }
 
   /**
-   * Moves a review from pending to approved.
+   * Moves a review from pending to approved, taking the contact the server auto-linked.
    * @param id - Review ID to approve.
+   * @param link - Contact the approve linked, or nulls when none matched.
    */
-  function handleApprove(id: string): void {
+  function handleApprove(id: string, link: ApproveLink): void {
     const row = pending.find((r) => r.id === id);
     if (!row) return;
+    const contact = link.contactId ? link : {};
     setPending((prev) => prev.filter((r) => r.id !== id));
-    setApproved((prev) => [{ ...row, status: "approved" }, ...prev]);
+    setApproved((prev) => [{ ...row, ...contact, status: "approved" }, ...prev]);
+    router.refresh();
   }
 
   /**
@@ -112,6 +117,7 @@ export function ReviewApprovalList({
     if (!row) return;
     setApproved((prev) => prev.filter((r) => r.id !== id));
     setPending((prev) => [{ ...row, status: "pending" }, ...prev]);
+    router.refresh();
   }
 
   /**
@@ -121,6 +127,7 @@ export function ReviewApprovalList({
   function handleDelete(id: string): void {
     setPending((prev) => prev.filter((r) => r.id !== id));
     setApproved((prev) => prev.filter((r) => r.id !== id));
+    router.refresh();
   }
 
   /**
@@ -182,7 +189,7 @@ export function ReviewApprovalList({
       return (
         <button
           onClick={() => setLinkingId(row.id)}
-          className="rounded-full bg-moonstone-400/10 px-2.5 py-0.5 text-sm font-semibold text-moonstone-700 transition-colors hover:bg-moonstone-400/20"
+          className="inline-flex items-center rounded-full bg-moonstone-400/10 px-2.5 py-0.5 text-sm font-semibold text-moonstone-700 transition-colors hover:bg-moonstone-400/20 pointer-coarse:min-h-11"
           title="Change linked contact"
         >
           {row.contactName}
@@ -193,7 +200,10 @@ export function ReviewApprovalList({
     return (
       <button
         onClick={() => setLinkingId(row.id)}
-        className={cn("rounded px-1 py-0.5 text-sm", ADMIN_LINK_CLS)}
+        className={cn(
+          "inline-flex items-center rounded px-1 py-0.5 text-sm pointer-coarse:min-h-11",
+          ADMIN_LINK_CLS,
+        )}
       >
         Link contact
       </button>
@@ -304,7 +314,7 @@ export function ReviewApprovalList({
                 <div key={row.id} className="flex flex-col gap-1">
                   <ReviewCard
                     row={row}
-                    onApprove={() => handleApprove(row.id)}
+                    onApprove={(link) => handleApprove(row.id, link)}
                     onDelete={() => handleDelete(row.id)}
                   />
                   <div className="pl-1">{renderContactLink(row)}</div>

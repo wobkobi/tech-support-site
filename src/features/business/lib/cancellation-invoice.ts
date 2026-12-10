@@ -2,6 +2,7 @@
 // Builds and saves the DRAFT invoice for a late cancellation or no-show, for both the
 // customer and operator cancel routes.
 
+import { combineUnitAndAddress } from "@/features/booking/lib/booking";
 import { calcInvoiceTotals } from "@/features/business/lib/business";
 import { syncInvoicePdfToDrive } from "@/features/business/lib/invoice-drive-sync";
 import {
@@ -127,7 +128,8 @@ export async function createDraftCancellationInvoice(
     const { contact } = await findOrCreateContactByEmail(booking.email.trim().toLowerCase(), {
       name: booking.name,
       phone: booking.phone,
-      address: booking.address ?? null,
+      // Unit rejoined: the booking column holds it apart, the contact keeps the whole address.
+      address: booking.address ? combineUnitAndAddress(booking.unit ?? "", booking.address) : null,
     });
     contactId = contact.id;
   } catch (err) {
@@ -181,7 +183,10 @@ export async function createDraftCancellationInvoice(
     throw new Error("Could not allocate a unique invoice number for the cancellation fee");
   }
   console.log(
-    `[cancellation-invoice] Drafted ${reason} invoice ${number} for booking ${booking.id}`,
+    "[cancellation-invoice] Drafted %s invoice %s for booking %s",
+    reason,
+    number,
+    booking.id,
   );
 
   await writeBackInvoiceCounter(sheetNextCount);
@@ -230,7 +235,8 @@ async function sendCancellationInvoice(
     });
     if (!ok) {
       console.warn(
-        `[cancellation-invoice] Email send failed for ${invoice.number}; left as draft.`,
+        "[cancellation-invoice] Email send failed for %s; left as draft.",
+        invoice.number,
       );
       return;
     }
@@ -244,6 +250,6 @@ async function sendCancellationInvoice(
     // Sync the sent PDF to Drive so the archive matches what the client got.
     await syncInvoicePdfToDrive(invoice, pdfBytes, "[cancellation-invoice]");
   } catch (err) {
-    console.error(`[cancellation-invoice] Auto-send failed for ${invoice.number}:`, err);
+    console.error("[cancellation-invoice] Auto-send failed for %s:", invoice.number, err);
   }
 }

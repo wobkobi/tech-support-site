@@ -60,9 +60,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json(result);
   } catch (error) {
     console.error("[social/video-upload] Error:", error);
-    return errorResponse(
-      error instanceof Error ? error.message : "Couldn't start the upload.",
-      400,
-    );
+    return errorResponse("Couldn't upload the video.", 400);
   }
 }

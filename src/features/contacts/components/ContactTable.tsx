@@ -33,7 +33,7 @@ import {
 import type { ContactSortKey, SortDir } from "@/features/contacts/lib/contact-sort";
 import { cn } from "@/shared/lib/cn";
 import { formatDateShort } from "@/shared/lib/date-format";
-import { formatNZPhone } from "@/shared/lib/normalise-phone";
+import { displayNZPhone } from "@/shared/lib/normalise-phone";
 import Link from "next/link";
 import type React from "react";
 
@@ -124,12 +124,12 @@ function ContactTableRow({
               href={`tel:${c.phone}`}
               className="text-sm whitespace-nowrap text-admin-text-secondary hover:text-admin-text"
             >
-              {formatNZPhone(c.phone)}
+              {displayNZPhone(c.phone)}
             </a>
           )}
           {c.altPhones.length > 0 && (
             <p className="text-sm text-admin-muted">
-              also: {c.altPhones.map((ph) => formatNZPhone(ph)).join(", ")}
+              also: {c.altPhones.map((ph) => displayNZPhone(ph)).join(", ")}
             </p>
           )}
         </td>

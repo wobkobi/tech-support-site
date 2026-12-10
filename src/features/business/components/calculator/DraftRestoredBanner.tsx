@@ -16,7 +16,7 @@ interface Props {
  * @param props - Component props.
  * @param props.draftRestoredAt - When the restored draft was last edited.
  * @param props.mountedAt - When the calculator mounted, the "now" for the relative time.
- * @param props.onDiscard - Throws the draft away and resets the form.
+ * @param props.onDiscard - Asks to throw the draft away and reset the form.
  * @returns Banner element.
  */
 export function DraftRestoredBanner({
@@ -30,7 +30,7 @@ export function DraftRestoredBanner({
       <button
         type="button"
         onClick={onDiscard}
-        className="font-semibold text-russian-violet underline underline-offset-2 hover:text-russian-violet/80"
+        className="inline-flex min-h-10 items-center font-semibold text-russian-violet underline underline-offset-2 hover:text-russian-violet/80 pointer-coarse:min-h-11"
       >
         Discard
       </button>

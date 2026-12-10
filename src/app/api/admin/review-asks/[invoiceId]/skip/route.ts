@@ -46,7 +46,7 @@ export async function POST(
     }
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error(`[admin/review-asks/${invoiceId}/skip] Error:`, error);
+    console.error("[admin/review-asks/%s/skip] Error:", invoiceId, error);
     return errorResponse("Couldn't skip the review ask.", 500);
   }
 }

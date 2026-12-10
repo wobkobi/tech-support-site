@@ -117,7 +117,7 @@ export async function loadBusinessFacts(): Promise<BusinessFacts> {
     "",
     `- Service area: ${identity.homeRegion}, within about ${identity.serviceRadiusKm} km of ${identity.baseAddress.locality}`,
     `- Hours: ${hours.join("; ")}`,
-    `- Standard rate: NZ$${pricing.baseRate} per hour at your place${otherRates ? ` (${otherRates})` : ""}; small-business rate NZ$${pricing.businessRate} per hour. Current offers: ${siteUrl}/pricing`,
+    `- Standard rate: NZ${formatMoneyCompact(pricing.baseRate)} per hour at your place${otherRates ? ` (${otherRates})` : ""}; small-business rate NZ${formatMoneyCompact(pricing.businessRate)} per hour. Current offers: ${siteUrl}/pricing`,
     ...(started ? [`- Running since: ${started}`] : []),
     `- Phone: ${identity.phone}`,
     `- Email: ${identity.email}`,

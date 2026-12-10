@@ -68,7 +68,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       if (balanceDue(inv) <= 0) {
         results.paid++;
         console.warn(
-          `[cron/send-invoice-reminders] ${inv.number} not chased: nothing left owing - mark it paid`,
+          "[cron/send-invoice-reminders] %s not chased: nothing left owing - mark it paid",
+          inv.number,
         );
         await sendOwnerPush(heldReminderPush(inv, null));
         continue;
@@ -81,7 +82,12 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       if (payment) {
         results.paid++;
         console.warn(
-          `[cron/send-invoice-reminders] ${inv.number} not chased: ${payment.strength} payment of ${payment.amount} from "${payment.customer}" on ${payment.date.toISOString()} - mark it paid`,
+          "[cron/send-invoice-reminders] %s not chased: %s payment of %s from %s on %s - mark it paid",
+          inv.number,
+          payment.strength,
+          payment.amount,
+          JSON.stringify(payment.customer),
+          payment.date.toISOString(),
         );
         await sendOwnerPush(heldReminderPush(inv, payment));
         continue;
@@ -91,7 +97,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       if (res.ok) {
         results.sent++;
         console.log(
-          `[cron/send-invoice-reminders] sent reminder ${res.reminderNumber} for ${inv.number}`,
+          "[cron/send-invoice-reminders] sent reminder %s for %s",
+          res.reminderNumber,
+          inv.number,
         );
       } else if (res.alreadyClaimed) {
         results.skipped++;
@@ -102,7 +110,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
 
     console.log(
-      `[cron/send-invoice-reminders] done: ${results.sent} sent, ${results.skipped} skipped, ${results.paid} already paid, ${results.failed} failed`,
+      "[cron/send-invoice-reminders] done: %s sent, %s skipped, %s already paid, %s failed",
+      results.sent,
+      results.skipped,
+      results.paid,
+      results.failed,
     );
     // A failed reminder is retried next run; the 500 makes cron-job.org flag this one.
     return NextResponse.json(

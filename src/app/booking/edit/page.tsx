@@ -19,6 +19,7 @@ import {
 } from "@/features/booking/lib/booking";
 import { withCustomerNotice } from "@/features/booking/lib/booking-travel.server";
 import { loadBlockingBookings } from "@/features/booking/lib/existing-bookings.server";
+import { hours } from "@/features/business/lib/pricing-policy";
 import { withDateSurcharges } from "@/features/business/lib/pricing-policy.server";
 import { fetchAllCalendarEvents } from "@/features/calendar/lib/google-calendar";
 import { Button } from "@/shared/components/Button";
@@ -208,19 +209,22 @@ export default async function EditBookingPage({
     getAvailabilityConfig(),
   ]);
   const availableDaysPromise = getAvailableDays(booking, availabilityConfig);
-  // Mirror the POST route's reschedule gate (api/booking/edit/route.ts) so the
-  // customer learns they can't change this booking BEFORE filling the form in,
-  // instead of getting a rejection after submitting. 0 / null means "rule off".
+  // Mirror the POST route's gates (api/booking/edit/route.ts) so the customer sees what's
+  // locked before filling the form in, not as a rejection after. 0 / null means "rule off".
   const { reschedule } = pricing;
   const now = new Date();
   const closed = isBookingClosed(booking, now);
   const hoursUntilStart = (booking.startAt.getTime() - now.getTime()) / 3_600_000;
-  const cutoffBlocked = reschedule.cutoffHours > 0 && hoursUntilStart < reschedule.cutoffHours;
-  // Only the customer's own moves count. At the limit just the time locks; details still save.
-  const timeLocked =
+  // Inside the cutoff, or at the move limit (only the customer's own moves count), just the
+  // time locks; details still save.
+  const cutoffReached = reschedule.cutoffHours > 0 && hoursUntilStart < reschedule.cutoffHours;
+  const moveLimitReached =
     reschedule.maxReschedules !== null &&
     booking.customerRescheduleCount >= reschedule.maxReschedules;
-  const blocked = closed || cutoffBlocked;
+  const timeLocked = cutoffReached || moveLimitReached;
+  const timeLockedReason = cutoffReached
+    ? `The time can't be changed online within ${hours(reschedule.cutoffHours)} of the appointment.`
+    : undefined;
   const changesLeft =
     reschedule.maxReschedules !== null
       ? Math.max(0, reschedule.maxReschedules - booking.customerRescheduleCount)
@@ -312,7 +316,7 @@ export default async function EditBookingPage({
             Edit booking
           </h1>
           <p className="text-base text-rich-black">
-            {blocked
+            {closed
               ? "This booking can no longer be changed online."
               : timeLocked
                 ? "Update your details below. The appointment time stays as it is."
@@ -320,18 +324,16 @@ export default async function EditBookingPage({
           </p>
         </section>
 
-        {blocked ? (
+        {closed ? (
           /* The server would reject a save anyway, so don't show a form that
                can only fail - explain why and offer the paths that still work. */
           <section className={cn(CARD, "animate-slide-up animate-fill-both animate-delay-100")}>
             <h2 className="mb-2 text-lg font-bold text-rich-black sm:text-xl">
-              {closed ? "This appointment has passed" : "Too close to your appointment"}
+              This appointment has passed
             </h2>
             <p className="mb-4 text-base text-rich-black/80 sm:text-lg">
-              {closed
-                ? "This appointment has already started or finished."
-                : `Bookings can't be changed within ${reschedule.cutoffHours} hours of the appointment.`}{" "}
-              Give me a call or text and I'll sort it out for you.
+              This appointment has already started or finished. Give me a call or text and I'll sort
+              it out for you.
             </p>
             <div className="flex flex-wrap gap-3">
               {identity.phoneTel && (
@@ -339,23 +341,14 @@ export default async function EditBookingPage({
                   Call {identity.phone}
                 </Button>
               )}
-              {/* A passed appointment has nothing left to cancel. */}
-              {!closed && (
-                <Button
-                  href={`/booking/cancel?token=${encodeURIComponent(cancelToken)}`}
-                  variant="outline"
-                >
-                  Cancel instead
-                </Button>
-              )}
             </div>
           </section>
         ) : (
           <section className={cn(CARD, "animate-slide-up animate-fill-both animate-delay-100")}>
             {/* Only worth saying when a limit is actually configured. */}
-            {((changesLeft !== null && !timeLocked) || reschedule.cutoffHours > 0) && (
+            {!timeLocked && (changesLeft !== null || reschedule.cutoffHours > 0) && (
               <p className="mb-4 border border-mustard-400 bg-mustard-50 px-4 py-3 text-base text-rich-black/80">
-                {changesLeft !== null && !timeLocked && (
+                {changesLeft !== null && (
                   <>
                     You can move this booking to a new time{" "}
                     <strong>
@@ -366,8 +359,8 @@ export default async function EditBookingPage({
                 )}
                 {reschedule.cutoffHours > 0 && (
                   <>
-                    Changes close <strong>{reschedule.cutoffHours} hours before</strong> your
-                    appointment.
+                    The time can be changed up to{" "}
+                    <strong>{hours(reschedule.cutoffHours)} before</strong> your appointment.
                   </>
                 )}
               </p>
@@ -381,6 +374,7 @@ export default async function EditBookingPage({
               phoneTel={identity.phoneTel}
               cancelTerms={pricing.cancellation}
               timeLocked={timeLocked}
+              timeLockedReason={timeLockedReason}
             />
           </section>
         )}

@@ -5,7 +5,7 @@
 import type { PromoRateSummary } from "@/features/business/types/business";
 import { formatDateShort } from "@/shared/lib/date-format";
 import { roundCents } from "@/shared/lib/money";
-import { nzTodayKey } from "@/shared/lib/timezone-utils";
+import { nzDateParts, nzTodayKey } from "@/shared/lib/timezone-utils";
 
 /**
  * Formats a number as NZD currency string with the sign before the dollar.
@@ -64,6 +64,17 @@ export function formatBilledTime(mins: number): string {
 }
 
 /**
+ * Display value for a line quantity. A minutes-derived qty (50 min = 0.8333...) shows at 2 dp;
+ * anything up to 3 dp is left alone so a hand-typed 0.125 isn't snapped mid-edit.
+ * The stored qty keeps full precision, so line totals don't move.
+ * @param qty - Stored quantity.
+ * @returns The quantity to show.
+ */
+export function displayQty(qty: number): number {
+  return Number(qty.toFixed(3)) === qty ? qty : Number(qty.toFixed(2));
+}
+
+/**
  * Quantity column text for one invoice line: hours and minutes for hourly labour, else the
  * plain count.
  * @param item - Invoice line item.
@@ -72,7 +83,7 @@ export function formatBilledTime(mins: number): string {
  * @returns Text for the Qty cell.
  */
 export function lineItemQtyLabel(item: { qty: number; minutes?: number | null }): string {
-  return item.minutes == null ? String(item.qty) : formatBilledTime(item.minutes);
+  return item.minutes == null ? String(displayQty(item.qty)) : formatBilledTime(item.minutes);
 }
 
 /**
@@ -306,6 +317,17 @@ export function quoteAcceptLine(phone: string): string {
 }
 
 /**
+ * The quote box's only line once the validity date has passed, in place of the accept line
+ * and the rates-held line.
+ * @param validUntil - Date the quote was valid until.
+ * @param phone - Business phone number to ring.
+ * @returns The line on getting an updated quote.
+ */
+export function quoteExpiredLine(validUntil: Date | string, phone: string): string {
+  return `This quote expired on ${formatDateShort(validUntil)} - ring ${phone} for an updated one.`;
+}
+
+/**
  * The quote box's lines under "how to go ahead". Labour bills on the time the job actually
  * takes, so a quote's hours are an estimate and the box says so; a quote of flat lines only
  * has nothing to estimate and skips that line.
@@ -325,4 +347,32 @@ export function quoteCalloutLines(
       ? `These rates are held until ${formatDateShort(validUntil)}.`
       : "Prices may change if the scope does - anything extra is agreed first.",
   };
+}
+
+/**
+ * Whole NZ calendar days from an invoice's issue date to its due date, so a printed day count
+ * always agrees with the printed dates (a due date can be edited or imported).
+ * @param issueDate - Invoice issue date (a Date or YYYY-MM-DD).
+ * @param dueDate - Invoice due date (a Date or YYYY-MM-DD).
+ * @returns Days between the two NZ dates; 0 or less when due on issue.
+ */
+export function daysToPay(issueDate: Date | string, dueDate: Date | string): number {
+  const [iy, im, id] = nzDateParts(new Date(issueDate));
+  const [dy, dm, dd] = nzDateParts(new Date(dueDate));
+  return Math.round((Date.UTC(dy, dm - 1, dd) - Date.UTC(iy, im - 1, id)) / 86_400_000);
+}
+
+/**
+ * The payment-terms line under the bank details, worked out from the invoice's own dates.
+ * Shared by the PDF, the live preview and the admin invoice page so all three read the same.
+ * @param issueDate - Invoice issue date (a Date or YYYY-MM-DD).
+ * @param dueDate - Invoice due date (a Date or YYYY-MM-DD).
+ * @returns "Due within 7 days of issue (by 17 Dec 2026)." or "Due on 10 Dec 2026." when due on issue.
+ */
+export function dueTermsLine(issueDate: Date | string, dueDate: Date | string): string {
+  const days = daysToPay(issueDate, dueDate);
+  const by = formatDateShort(dueDate);
+  return days > 0
+    ? `Due within ${days} day${days === 1 ? "" : "s"} of issue (by ${by}).`
+    : `Due on ${by}.`;
 }

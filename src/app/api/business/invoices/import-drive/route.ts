@@ -9,6 +9,8 @@ import {
 } from "@/features/business/lib/google-drive";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { normaliseEmail } from "@/shared/lib/normalise-email";
+import { normaliseName } from "@/shared/lib/normalise-name";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 import { inflateSync } from "node:zlib";
@@ -306,7 +308,15 @@ function parseLegacyInvoiceText(text: string): ParsedInvoiceData {
     dueDate = new Date(`${y}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}`);
   }
 
-  return { clientName, clientEmail, issueDate, dueDate, total, subtotal };
+  // Normalised only here: the email must stay as written while text.indexOf locates it above.
+  return {
+    clientName: normaliseName(clientName),
+    clientEmail: normaliseEmail(clientEmail),
+    issueDate,
+    dueDate,
+    total,
+    subtotal,
+  };
 }
 
 /**

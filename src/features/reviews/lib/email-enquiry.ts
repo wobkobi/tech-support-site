@@ -4,6 +4,7 @@
 import {
   brandName,
   buildEmailSignature,
+  EMAIL_LINK_COLOUR,
   escapeHtml,
   htmlToText,
   missingEmailEnv,
@@ -46,7 +47,8 @@ export async function sendBusinessEnquiryNotification(
 
   if (!adminEmail || !from || !process.env.RESEND_API_KEY) {
     console.warn(
-      `[email] Not configured (${missingEmailEnv("ADMIN_EMAIL", "EMAIL_FROM", "RESEND_API_KEY")}) - skipping business enquiry notification.`,
+      "[email] Not configured (%s) - skipping business enquiry notification.",
+      missingEmailEnv("ADMIN_EMAIL", "EMAIL_FROM", "RESEND_API_KEY"),
     );
     return false;
   }
@@ -64,7 +66,7 @@ export async function sendBusinessEnquiryNotification(
     .map((v) => escapeHtml(v as string))
     .join(" · ");
   const phoneLine = enquiry.phone
-    ? `<p style="margin:0 0 12px;font-size:14px;color:#444"><a href="tel:${escapeHtml(enquiry.phone)}" style="color:#43bccd">${escapeHtml(enquiry.phone)}</a></p>`
+    ? `<p style="margin:0 0 12px;font-size:14px;color:#444"><a href="tel:${escapeHtml(enquiry.phone)}" style="color:${EMAIL_LINK_COLOUR}">${escapeHtml(enquiry.phone)}</a></p>`
     : "";
 
   const html = renderNotificationEmail(`
@@ -75,7 +77,7 @@ export async function sendBusinessEnquiryNotification(
       ${companyBlock}
       <p style="margin:0 0 4px;font-size:14px;color:#888">Contact</p>
       <p style="margin:0 0 4px;font-size:15px;color:#0c0a3e;font-weight:600">${safeName}</p>
-      <p style="margin:0 0 12px;font-size:14px;color:#444"><a href="mailto:${safeMailto}" style="color:#43bccd">${safeEmail}</a></p>
+      <p style="margin:0 0 12px;font-size:14px;color:#444"><a href="mailto:${safeMailto}" style="color:${EMAIL_LINK_COLOUR}">${safeEmail}</a></p>
       ${phoneLine}
       <p style="margin:0 0 4px;font-size:14px;color:#888">What they need</p>
       <p style="margin:0;font-size:14px;color:#444;line-height:1.6">${needsHtml}</p>
@@ -115,7 +117,8 @@ export async function sendBusinessEnquiryAck(enquiry: BusinessEnquiryData): Prom
 
   if (!from || !process.env.RESEND_API_KEY) {
     console.warn(
-      `[email] Not configured (${missingEmailEnv("EMAIL_FROM", "RESEND_API_KEY")}) - skipping business enquiry ack.`,
+      "[email] Not configured (%s) - skipping business enquiry ack.",
+      missingEmailEnv("EMAIL_FROM", "RESEND_API_KEY"),
     );
     return;
   }
@@ -129,12 +132,12 @@ export async function sendBusinessEnquiryAck(enquiry: BusinessEnquiryData): Prom
 
   const html = renderNotificationEmail(`
     <h2 style="margin:0 0 16px;color:#0c0a3e;font-size:20px">Thanks for getting in touch</h2>
-    <p style="margin:0 0 12px;color:#222;font-size:15px;line-height:1.6">Hi ${safeFirstName},</p>
-    <p style="margin:0 0 12px;color:#222;font-size:15px;line-height:1.6">
+    <p style="margin:0 0 12px;color:#222;font-size:16px;line-height:1.6">Hi ${safeFirstName},</p>
+    <p style="margin:0 0 12px;color:#222;font-size:16px;line-height:1.6">
       Thanks for your enquiry about IT support${aboutTarget}. I'll come back to you within
       one business day - usually sooner.
     </p>
-    <p style="margin:0;color:#222;font-size:15px;line-height:1.6">
+    <p style="margin:0;color:#222;font-size:16px;line-height:1.6">
       If it's urgent, feel free to ring me directly.
     </p>
     ${signature}

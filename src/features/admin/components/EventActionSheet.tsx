@@ -14,6 +14,7 @@ import type {
 } from "@/features/admin/lib/schedule-types";
 import { useBookingActions } from "@/features/booking/hooks/use-booking-actions";
 import { cn } from "@/shared/lib/cn";
+import { formatDateShort } from "@/shared/lib/date-format";
 import { isPastEditWindow } from "@/shared/lib/edit-window";
 import type React from "react";
 import { useState } from "react";
@@ -23,6 +24,7 @@ type PendingTarget =
   | { kind: "complete" }
   | { kind: "cancel"; mode: "operator" | "on-behalf" }
   | { kind: "no-show" }
+  | { kind: "review" }
   | { kind: "delete" };
 
 /** A mutation awaiting confirmation, with the dialog copy to show for it. */
@@ -88,6 +90,11 @@ export function EventActionSheet({
   // Cancelling a completed job would only send a Google "cancelled" email.
   const isOpen = !isCancelled && !isCompleted;
   const isTestBooking = booking.name.toLowerCase().includes("test");
+  const reviewSentAt = booking.reviewSentAt;
+  // Mirrors the resend-review route: only once the visit is over, and only with an email.
+  const reviewable =
+    !!booking.email &&
+    (isCompleted || (isConfirmed && new Date(event.endAt).getTime() <= renderedAt));
   // Cancel / no-show lock after the booking ends, mirroring the server guard.
   // Completing stays open: it moves no money, and locking it strands the booking.
   const isEditLocked = isPastEditWindow(new Date(event.endAt).getTime(), renderedAt, lockHours);
@@ -145,9 +152,17 @@ export function EventActionSheet({
     });
   }
 
-  /** Re-sends (or first-sends) the review email. */
+  /** Confirms sending the review email, or resending it when one already went out. */
   function handleResendReview(): void {
-    void act(() => actions.resendReview(booking.id));
+    setPending({
+      title: reviewSentAt ? "Resend the review email?" : "Send the review email?",
+      body: reviewSentAt
+        ? `The customer was already asked on ${formatDateShort(reviewSentAt)}.`
+        : "Emails the customer a link to leave a review for this booking.",
+      confirmLabel: reviewSentAt ? "Resend email" : "Send email",
+      tone: "default",
+      target: { kind: "review" },
+    });
   }
 
   /** Permanently deletes the booking (test bookings only). */
@@ -164,7 +179,15 @@ export function EventActionSheet({
   // Rendered from live state so a stored element can't freeze the tick.
   const confirmBody =
     pending?.target.kind === "complete" ? (
-      "This only changes the status. The review request goes out with the invoice."
+      <div className="flex flex-col gap-2">
+        {!isPast && (
+          <p className="font-medium text-admin-text">
+            This visit hasn&apos;t started yet. Once completed it drops off the dashboard&apos;s
+            upcoming jobs.
+          </p>
+        )}
+        <p>This only changes the status. The review request goes out with the invoice.</p>
+      </div>
     ) : pending?.target.kind === "no-show" ? (
       <div className="flex flex-col gap-2">
         <p>The call-out fee plus round-trip travel is charged for a no-show.</p>
@@ -277,14 +300,16 @@ export function EventActionSheet({
             >
               Bill in calculator
             </a>
-            <AdminButton
-              variant="secondary"
-              onClick={handleResendReview}
-              disabled={busy}
-              className={SHEET_BUTTON_CLS}
-            >
-              Send review email
-            </AdminButton>
+            {reviewable && (
+              <AdminButton
+                variant="secondary"
+                onClick={handleResendReview}
+                disabled={busy}
+                className={SHEET_BUTTON_CLS}
+              >
+                {reviewSentAt ? "Resend review email" : "Send review email"}
+              </AdminButton>
+            )}
           </>
         )}
 
@@ -318,6 +343,7 @@ export function EventActionSheet({
             }
             if (target.kind === "cancel") return actions.cancelBooking(booking.id, target.mode);
             if (target.kind === "no-show") return actions.markNoShow(booking.id, draftInvoice);
+            if (target.kind === "review") return actions.resendReview(booking.id, !!reviewSentAt);
             return actions.deleteBooking(booking.id);
           });
         }}

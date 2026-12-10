@@ -14,14 +14,20 @@ import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { type ReviewRow } from "./review-types";
 
+/** The contact an approve linked the review to, or nulls when none matched. */
+export interface ApproveLink {
+  contactId: string | null;
+  contactName: string | null;
+}
+
 /**
  * Props for the {@link ReviewCard} component.
  */
 interface ReviewCardProps {
   /** Review data */
   row: ReviewRow;
-  /** Callback when review is approved */
-  onApprove?: () => void;
+  /** Callback when review is approved, with the contact the server linked it to */
+  onApprove?: (link: ApproveLink) => void;
   /** Callback when review approval is revoked */
   onRevoke?: () => void;
   /** Callback when review is deleted */
@@ -76,8 +82,13 @@ export function ReviewCard({
         body: JSON.stringify({ action }),
       });
       if (!res.ok) throw new Error("Request failed");
-      if (action === "approve") onApprove?.();
-      else onRevoke?.();
+      if (action === "approve") {
+        const link = (await res.json().catch(() => null)) as Partial<ApproveLink> | null;
+        onApprove?.({
+          contactId: link?.contactId ?? null,
+          contactName: link?.contactName ?? null,
+        });
+      } else onRevoke?.();
     } catch {
       toast("Something went wrong.", { tone: "error" });
     } finally {
@@ -164,7 +175,7 @@ export function ReviewCard({
                     void patch("revoke");
                   }}
                   disabled={loading !== null}
-                  className="rounded-t-lg px-4 py-2 text-left text-sm font-medium text-admin-text transition-colors hover:bg-admin-bg disabled:opacity-50"
+                  className="flex min-h-10 items-center rounded-t-lg px-4 py-2 text-left text-sm font-medium text-admin-text transition-colors hover:bg-admin-bg disabled:opacity-50 pointer-coarse:min-h-11"
                 >
                   {loading === "revoke" ? "Revoking…" : "Revoke"}
                 </button>
@@ -177,7 +188,7 @@ export function ReviewCard({
                 }}
                 disabled={loading !== null}
                 className={cn(
-                  "px-4 py-2 text-left text-sm font-medium text-coquelicot-600 transition-colors hover:bg-coquelicot-500/10 disabled:opacity-50",
+                  "flex min-h-10 items-center px-4 py-2 text-left text-sm font-medium text-coquelicot-600 transition-colors hover:bg-coquelicot-500/10 disabled:opacity-50 pointer-coarse:min-h-11",
                   onRevoke ? "rounded-b-lg" : "rounded-lg",
                 )}
               >

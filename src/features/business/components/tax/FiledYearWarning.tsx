@@ -1,6 +1,6 @@
 // src/features/business/components/tax/FiledYearWarning.tsx
-// Warning for the asset and trip forms naming every filed FY the record reaches. Never
-// blocks the save; the Tax page lists the difference.
+// Warning for the asset, trip, income and expense forms naming every filed FY the record
+// reaches. Never blocks the save; the Tax page lists the difference.
 
 import {
   filedYearsTouched,

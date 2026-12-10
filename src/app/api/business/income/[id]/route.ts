@@ -84,7 +84,7 @@ export async function PUT(
       try {
         await deleteRowBySyncId(oldSheetId, "Cashbook", oldKey);
       } catch (delErr) {
-        console.error(`[income] Cross-FY move: old row delete failed for ${id}:`, delErr);
+        console.error("[income] Cross-FY move: old row delete failed for %s:", id, delErr);
       }
     } else if (newSheetId) {
       if (sheetRowKey) {
@@ -107,7 +107,7 @@ export async function PUT(
       }
     }
   } catch (err) {
-    console.error(`[income] Failed to update sheet row for entry ${id}:`, err);
+    console.error("[income] Failed to update sheet row for entry %s:", id, err);
     sheetRowKey = existing.sheetRowKey;
     // The sheet-wins cron would revert this edit, so warn the caller.
     sheetSyncWarning = true;
@@ -152,7 +152,7 @@ export async function DELETE(
         sheetSyncWarning = true;
       }
     } catch (err) {
-      console.error(`[income] Failed to delete sheet row for entry ${id}:`, err);
+      console.error("[income] Failed to delete sheet row for entry %s:", id, err);
       sheetSyncWarning = true;
     }
   }

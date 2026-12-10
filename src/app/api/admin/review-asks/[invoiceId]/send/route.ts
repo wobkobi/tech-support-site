@@ -38,7 +38,7 @@ export async function POST(
     }
     return errorResponse("The review ask didn't send. Try again in a minute.", 502);
   } catch (error) {
-    console.error(`[admin/review-asks/${invoiceId}/send] Error:`, error);
+    console.error("[admin/review-asks/%s/send] Error:", invoiceId, error);
     return errorResponse("Couldn't send the review ask.", 500);
   }
 }

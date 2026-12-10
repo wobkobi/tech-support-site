@@ -28,7 +28,7 @@ export async function DELETE(
     await allowReviewAsks(id);
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error(`[admin/contacts/${id}/review-ask-opt-out] Error:`, error);
+    console.error("[admin/contacts/%s/review-ask-opt-out] Error:", id, error);
     return errorResponse("Couldn't clear the opt-out.", 500);
   }
 }

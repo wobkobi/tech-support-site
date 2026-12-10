@@ -2,6 +2,7 @@
 // Token-scored contact search shared by the picker modal and inline autocomplete.
 
 import type { GoogleContact } from "@/features/business/types/business";
+import { displayNZPhone } from "@/shared/lib/normalise-phone";
 
 /**
  * Ranks a contact against one token, lower first: name > email > company > phone,
@@ -74,5 +75,24 @@ export function matchedByCompanyOnly(c: GoogleContact, query: string): boolean {
     tokens.every((t) => company.includes(t)) &&
     !tokens.every((t) => name.includes(t)) &&
     !tokens.every((t) => email.includes(t))
+  );
+}
+
+/**
+ * Whether a typed query finds a stored phone. Phones are stored E.164 ("+64211234567") but shown
+ * local ("021 123 4567"), so a query made only of phone characters is compared as digits against
+ * both forms. Anything with letters falls back to a plain substring test.
+ * @param phone - Stored phone, usually E.164.
+ * @param query - Lowercased, trimmed search input.
+ * @returns True when the query appears in the phone.
+ */
+export function phoneMatchesQuery(phone: string | null | undefined, query: string): boolean {
+  if (!phone || !query) return false;
+  if (!/^[\d\s()+-]+$/.test(query)) return phone.toLowerCase().includes(query);
+  const digits = query.replace(/\D/g, "");
+  if (!digits) return false;
+  return (
+    phone.replace(/\D/g, "").includes(digits) ||
+    displayNZPhone(phone).replace(/\D/g, "").includes(digits)
   );
 }

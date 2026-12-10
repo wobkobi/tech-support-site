@@ -118,7 +118,7 @@ export interface DashboardData {
   confirmedCount: number;
   contactCount: number;
   unsyncedCount: number;
-  /** Today's jobs (NZ day): confirmed bookings plus calendar-only jobs. */
+  /** Today's jobs (NZ day): confirmed and completed bookings plus calendar-only jobs. */
   todaysJobs: DashboardJob[];
   /** The job under way now (or just past its end), for the phone's Running over card. */
   runningJob: DashboardJob | null;
@@ -128,7 +128,10 @@ export interface DashboardData {
   laterJobs: DashboardJob[];
 
   pendingReviews: PendingReviewRow[];
+  /** The newest ten past confirmed bookings still to be completed. */
   pastConfirmedBookings: PastConfirmedBooking[];
+  /** How many past confirmed bookings are still to be completed, including any past the ten listed. */
+  pastConfirmedCount: number;
   /** Every retainer client; the retainers panel only shows when there is at least one. */
   retainerContacts: RetainerContact[];
   /** Retainer clients with no "retainer" invoice issued this month. */
@@ -200,6 +203,7 @@ export async function loadDashboardData(now: Date): Promise<DashboardData> {
     chartExpenses,
     gst,
     jobEvents,
+    pastConfirmedCount,
   ] = await Promise.all([
     prisma.review.count({ where: { status: "pending" } }),
     prisma.review.count({ where: { status: "approved" } }),
@@ -260,11 +264,15 @@ export async function loadDashboardData(now: Date): Promise<DashboardData> {
       where: { reviewSentAt: { not: null } },
       select: { email: true, phone: true },
     }),
-    // Today's confirmed bookings; calendar-only jobs join them for the "Jobs today" card.
+    // Today's confirmed and completed bookings, so a finished job still counts toward "Jobs
+    // today"; calendar-only jobs join them.
     prisma.booking.findMany({
-      where: { status: "confirmed", startAt: { gte: todayStart, lt: todayEnd } },
+      where: {
+        status: { in: ["confirmed", "completed"] },
+        startAt: { gte: todayStart, lt: todayEnd },
+      },
       orderBy: { startAt: "asc" },
-      select: JOB_BOOKING_SELECT,
+      select: { ...JOB_BOOKING_SELECT, status: true },
     }),
     // This-month income, bounded at month end so a future-dated entry can't lift the card.
     prisma.incomeEntry.aggregate({
@@ -340,6 +348,8 @@ export async function loadDashboardData(now: Date): Promise<DashboardData> {
     loadGstStatus(),
     // Jobs entered straight into the calendar have no Booking row, so read the calendar too.
     loadJobEvents(todayStart, nzMidnightUtc(nzYear, nzMonth, nzDay + JOB_LOOKAHEAD_DAYS)),
+    // The Complete events list shows the newest ten; its badge counts them all.
+    prisma.booking.count({ where: { status: "confirmed", startAt: { lt: now } } }),
   ]);
 
   // --- Retainers due this month ---
@@ -350,7 +360,7 @@ export async function loadDashboardData(now: Date): Promise<DashboardData> {
     const monthInvoices = await prisma.invoice.findMany({
       where: {
         contactId: { in: retainerContacts.map((r) => r.id) },
-        issueDate: { gte: monthStart },
+        issueDate: { gte: monthStart, lt: monthEnd },
         status: { not: "VOIDED" },
         // A QUOTE for a retainer must not count as invoiced.
         ...NOT_A_QUOTE_FILTER,
@@ -427,6 +437,9 @@ export async function loadDashboardData(now: Date): Promise<DashboardData> {
     todayStart,
     todayEnd,
   );
+  const completedTodayIds = new Set(
+    todaysBookings.flatMap((b) => (b.status === "completed" ? [b.id] : [])),
+  );
   const [nextJob, ...laterJobs] = mergeJobs(
     [upcomingBookings.map(bookingJob), calendarJobs],
     now,
@@ -490,12 +503,17 @@ export async function loadDashboardData(now: Date): Promise<DashboardData> {
     contactCount,
     unsyncedCount,
     todaysJobs,
-    runningJob: runningJob(todaysJobs, now.getTime()),
+    // A job marked complete is done, however recently it ended.
+    runningJob: runningJob(
+      todaysJobs.filter((j) => !completedTodayIds.has(j.key)),
+      now.getTime(),
+    ),
     nextJob,
     laterJobs,
 
     pendingReviews,
     pastConfirmedBookings,
+    pastConfirmedCount,
     retainerContacts,
     retainersDue,
     contactsWithoutReviewLinks,

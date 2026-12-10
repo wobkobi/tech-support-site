@@ -22,7 +22,9 @@ import { sendCustomerBookingConfirmation } from "@/features/reviews/lib/email-bo
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
 import { getIdentity } from "@/shared/lib/business-identity.server";
+import { resolveAddress } from "@/shared/lib/normalise-address";
 import { normaliseEmail } from "@/shared/lib/normalise-email";
+import { normaliseName } from "@/shared/lib/normalise-name";
 import { validatePhone } from "@/shared/lib/normalise-phone";
 import { prisma } from "@/shared/lib/prisma";
 import { getSettings } from "@/shared/lib/settings/get-settings";
@@ -59,10 +61,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!body) {
     return errorResponse("Invalid request body.", 400);
   }
-  const name = body.name?.trim() ?? "";
+  const name = normaliseName(body.name ?? "");
   const email = normaliseEmail(body.email);
   const phoneRaw = body.phone?.trim() || null;
-  const address = body.address?.trim() || null;
+  const typedAddress = body.address?.trim() || null;
   const notes = body.notes?.trim() ?? "";
   const startAtStr = body.startAt;
   const durationMinutes = body.durationMinutes;
@@ -80,7 +82,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (notes.length > BOOKING_FIELD_LIMITS.notes) {
     return errorResponse("Notes too long.", 400);
   }
-  if (address && address.length > BOOKING_FIELD_LIMITS.address) {
+  if (typedAddress && typedAddress.length > BOOKING_FIELD_LIMITS.address) {
     return errorResponse("Address too long.", 400);
   }
   if (!startAtStr || isNaN(Date.parse(startAtStr))) {
@@ -101,6 +103,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
     phoneE164 = phoneCheck.e164;
   }
+
+  // Canonicalise like the public flow; a failed lookup keeps the typed text.
+  const resolution = typedAddress ? await resolveAddress(typedAddress) : null;
+  const address = resolution?.status === "resolved" ? resolution.address : typedAddress;
 
   // Resolve start and end times
   const startAt = new Date(startAtStr);

@@ -115,7 +115,7 @@ export async function PATCH(request: NextRequest, { params }: Ctx): Promise<Next
   // here never blocks the save itself.
   if (data.doc !== undefined) {
     await snapshotBeforeSave(id).catch((error: unknown) =>
-      console.error(`[social-design] ${id} version copy failed:`, error),
+      console.error("[social-design] %s version copy failed:", id, error),
     );
   }
 

@@ -75,6 +75,8 @@ interface DayAgendaListProps {
   onClearLongPress: () => void;
   /** Toggles a booking card's expanded view. */
   onCardClick: (eventId: string) => void;
+  /** Opens the action sheet for a booking card (the long-press does the same). */
+  onOpenActions: (ev: WeekEvent) => void;
 }
 
 /**
@@ -86,6 +88,7 @@ interface DayAgendaListProps {
  * @param props.onCardPointerMove - Long-press drift handler.
  * @param props.onClearLongPress - Long-press clear handler.
  * @param props.onCardClick - Tap-to-expand handler.
+ * @param props.onOpenActions - Action sheet opener for the expanded card's Actions button.
  * @returns The list element.
  */
 export function DayAgendaList({
@@ -95,6 +98,7 @@ export function DayAgendaList({
   onCardPointerMove,
   onClearLongPress,
   onCardClick,
+  onOpenActions,
 }: DayAgendaListProps): React.ReactElement {
   return (
     <div className="flex flex-col gap-3">
@@ -137,6 +141,8 @@ export function DayAgendaList({
           }
           const ev = item.ev;
           const isInteractive = ev.kind === "booking" && Boolean(ev.booking);
+          // A booking-calendar event with no Booking row opens in Google Calendar, as on the grid.
+          const calendarLink = ev.kind === "booking" && !ev.booking ? (ev.htmlLink ?? null) : null;
           const isExpanded = expandedEventId === ev.id;
           return (
             <div
@@ -148,6 +154,16 @@ export function DayAgendaList({
               onPointerCancel={isInteractive ? onClearLongPress : undefined}
               onPointerLeave={isInteractive ? onClearLongPress : undefined}
               onClick={isInteractive ? () => onCardClick(ev.id) : undefined}
+              onKeyDown={
+                isInteractive
+                  ? (e) => {
+                      if (e.target !== e.currentTarget) return;
+                      if (e.key !== "Enter" && e.key !== " ") return;
+                      e.preventDefault();
+                      onCardClick(ev.id);
+                    }
+                  : undefined
+              }
               role={isInteractive ? "button" : undefined}
               tabIndex={isInteractive ? 0 : undefined}
               aria-expanded={isInteractive ? isExpanded : undefined}
@@ -173,6 +189,16 @@ export function DayAgendaList({
                 </div>
                 {ev.location && (
                   <div className="truncate text-sm text-admin-muted">{ev.location}</div>
+                )}
+                {calendarLink && (
+                  <a
+                    href={calendarLink}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={cn(CARD_LINK_CLS, "mt-2")}
+                  >
+                    Open in Google Calendar
+                  </a>
                 )}
                 {isExpanded && ev.booking && (
                   <div className="mt-3 flex flex-col gap-3 border-t border-admin-border pt-3 text-sm">
@@ -216,7 +242,18 @@ export function DayAgendaList({
                     <BookingNotesRow notes={ev.booking.notes} />
                     <div className="mt-1 flex items-center justify-between gap-2 text-sm text-admin-faint">
                       <span className="font-mono">#{ev.booking.id}</span>
-                      <span className="italic">Hold to edit</span>
+                      {/* Stop the pointer-down too, so the card's long-press timer doesn't start. */}
+                      <button
+                        type="button"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenActions(ev);
+                        }}
+                        className={CARD_LINK_CLS}
+                      >
+                        Actions
+                      </button>
                     </div>
                   </div>
                 )}

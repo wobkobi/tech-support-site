@@ -362,7 +362,8 @@ export function PricingTab({ initial, defaults }: Props): React.ReactElement {
       <SettingsHistory
         key={form.savedAt ?? 0}
         group="pricing"
-        onRestore={(v: PricingSettings) => setDraft({ ...defaults, ...v })}
+        defaults={defaults}
+        onRestore={(v: PricingSettings) => setDraft(v)}
       />
 
       <ConfirmDialog

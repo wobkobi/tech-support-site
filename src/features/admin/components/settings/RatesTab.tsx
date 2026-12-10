@@ -132,9 +132,7 @@ function parseAmount(kind: RateKind, raw: string): number | string {
  * @returns e.g. "$120" or "$62.50".
  */
 function money(n: number): string {
-  const abs = Math.abs(n);
-  const s = Number.isInteger(abs) ? String(abs) : abs.toFixed(2);
-  return `${n < 0 ? "-" : ""}$${s}`;
+  return `${n < 0 ? "-" : ""}$${moneyInputText(Math.abs(n))}`;
 }
 
 /**

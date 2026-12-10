@@ -6,7 +6,9 @@ import { validateEmail } from "@/features/booking/lib/booking";
 import { syncContactToGoogle } from "@/features/contacts/lib/google-contacts";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
+import { resolveAddress } from "@/shared/lib/normalise-address";
 import { normaliseEmailOrNull } from "@/shared/lib/normalise-email";
+import { normaliseName } from "@/shared/lib/normalise-name";
 import { prisma } from "@/shared/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -60,7 +62,15 @@ export async function POST(
       : winner === "google"
         ? conflict.googleValue
         : customValue;
-  const chosenValue = field === "email" ? normaliseEmailOrNull(picked) : picked?.trim() || null;
+  let chosenValue: string | null;
+  if (field === "email") chosenValue = normaliseEmailOrNull(picked);
+  else if (field === "name") chosenValue = normaliseName(picked ?? "") || null;
+  else chosenValue = picked?.trim() || null;
+  // A typed address is canonicalised like import and booking do; a failed lookup keeps the text.
+  if (field === "address" && winner === "custom" && chosenValue) {
+    const resolution = await resolveAddress(chosenValue);
+    if (resolution.status === "resolved") chosenValue = resolution.address;
+  }
   if (field === "email" && winner === "custom" && validateEmail(customValue ?? "") !== "ok") {
     return errorResponse("That email address doesn't look right.", 400);
   }

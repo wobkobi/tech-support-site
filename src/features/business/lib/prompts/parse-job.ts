@@ -372,7 +372,7 @@ OTHER RULES:
   - Amount stated with the cash: "paid $47 in cash" → 47, "$80 cash" → 80, "gave me $20 cash towards it" → 20. Set the number.
   - Cash named with no amount ("paid cash", "cash job"), or no cash at all: set null. Never work an amount out from the job's price.
   INVARIANT - payment wording is never a task, never a part, and never goes in notes or details. The cash amount goes ONLY in cashPaid.
-- Ignore dates and client names.
+- Dates and client names never go in details, actions or notes. INVARIANT - they still count where a rule above reads them: a date or weekday marking another visit (SEPARATE VISITS, MULTI-DAY JOBS) and a client named as a company (Business STEP C).
 
 CLARIFICATION MODE:
 The default is to answer. Asking is the exception. Work through these steps in order - each is a literal test, not a judgement call about whether more detail would be nice to have.

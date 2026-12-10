@@ -18,6 +18,7 @@ import { apiFetch } from "@/shared/lib/api-client";
 import { cn } from "@/shared/lib/cn";
 import { formatDateShort } from "@/shared/lib/date-format";
 import { formatNZPhone } from "@/shared/lib/normalise-phone";
+import { useRouter } from "next/navigation";
 import type React from "react";
 import { useState } from "react";
 import { useSendReviewAsk, type ReviewAskTarget } from "./use-send-review-ask";
@@ -128,28 +129,38 @@ export function ReviewAskPeople({
   gapDays: number;
 }): React.ReactElement {
   const [people, setPeople] = useState(initialPeople);
+  // A router.refresh() after any send on the page hands down fresh rows; take them over the
+  // optimistic ones.
+  const [prevInitial, setPrevInitial] = useState(initialPeople);
+  if (initialPeople !== prevInitial) {
+    setPrevInitial(initialPeople);
+    setPeople(initialPeople);
+  }
   const [filter, setFilter] = useState<Filter>("ready");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [bulk, setBulk] = useState<BulkState>({ kind: "closed" });
 
+  const router = useRouter();
+
   /**
    * Moves just-asked rows to "Asked recently" at once, as the server will class them; with no
    * gap, or a review on file, they're "Had their Google ask", since every ask leads with Google.
+   * Rows email can't reach (text only) keep their status, as the server keeps them there too.
    * @param match - Picks the rows that were just asked.
    */
   function markAsked(match: (p: AskPerson) => boolean): void {
     const at = new Date().toISOString();
     setPeople((prev) =>
-      prev.map((p) =>
-        match(p)
-          ? {
-              ...p,
-              lastAskedAt: at,
-              status: gapDays > 0 && p.status !== "reviewed" ? "recent" : "google_asked",
-            }
-          : p,
-      ),
+      prev.map((p) => {
+        if (!match(p)) return p;
+        if (!canEmail(p.status)) return { ...p, lastAskedAt: at };
+        return {
+          ...p,
+          lastAskedAt: at,
+          status: gapDays > 0 && p.status !== "reviewed" ? "recent" : "google_asked",
+        };
+      }),
     );
   }
 
@@ -231,6 +242,7 @@ export function ReviewAskPeople({
     }
     setSelected(new Set(failed.map((f) => f.id)));
     setBulk({ kind: "finished", sent, failed });
+    if (sent > 0) router.refresh();
   }
 
   /** Closes the bulk dialog, except mid-run where closing would hide the progress. */

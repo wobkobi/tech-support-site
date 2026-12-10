@@ -98,7 +98,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const floor = Number.isFinite(cheapestRate) ? (cheapestRate * 0.25) / 2 : 0;
   if (priceLow > priceHigh || (travelCharge ?? 0) > priceLow || priceLow < floor) {
     console.warn(
-      `[log-estimate] refused an estimate that doesn't add up: ${priceLow}-${priceHigh}, travel ${travelCharge}`,
+      "[log-estimate] refused an estimate that doesn't add up: %s-%s, travel %s",
+      priceLow,
+      priceHigh,
+      travelCharge,
     );
     return errorResponse("estimate figures don't add up", 400);
   }
