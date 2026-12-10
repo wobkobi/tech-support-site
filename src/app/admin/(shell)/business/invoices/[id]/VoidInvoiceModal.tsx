@@ -11,7 +11,10 @@ import { Modal } from "@/features/admin/components/ui/Modal";
 import { useToast } from "@/features/admin/components/ui/Toast";
 import { ADMIN_CHECKBOX_CLS, ADMIN_LABEL_CLS } from "@/features/admin/components/ui/field-classes";
 import { formatNZD } from "@/features/business/lib/business";
-import { DEFAULT_VOID_EMAIL_BODY } from "@/features/business/lib/invoice-email-defaults";
+import {
+  DEFAULT_VOID_EMAIL_BODY,
+  DEFAULT_VOID_QUOTE_EMAIL_BODY,
+} from "@/features/business/lib/invoice-email-defaults";
 import { useRouter } from "next/navigation";
 import type React from "react";
 import { useCallback, useState } from "react";
@@ -54,16 +57,19 @@ const headers = { "Content-Type": "application/json" };
  * @param opts - Hook options.
  * @param opts.invoiceId - Invoice id used by the preview-void-email and void routes.
  * @param opts.clientEmail - Recipient; with none the void goes through silently.
+ * @param opts.isQuote - Seeds the withdrawn-quote body instead of the void-invoice one.
  * @param opts.onVoided - Called after a successful void so the caller can flip its status.
  * @returns Void-flow state and actions.
  */
 export function useInvoiceVoid({
   invoiceId,
   clientEmail,
+  isQuote,
   onVoided,
 }: {
   invoiceId: string;
   clientEmail: string;
+  isQuote: boolean;
   onVoided: () => void;
 }): InvoiceVoidFlow {
   const router = useRouter();
@@ -74,7 +80,8 @@ export function useInvoiceVoid({
   // Void modal state.
   const [voidModalOpen, setVoidModalOpen] = useState(false);
   const [voidGreetingName, setVoidGreetingName] = useState("");
-  const [voidCustomBody, setVoidCustomBody] = useState(DEFAULT_VOID_EMAIL_BODY);
+  const defaultBody = isQuote ? DEFAULT_VOID_QUOTE_EMAIL_BODY : DEFAULT_VOID_EMAIL_BODY;
+  const [voidCustomBody, setVoidCustomBody] = useState(defaultBody);
   const [voidSendNotification, setVoidSendNotification] = useState(true);
   const [voidPreview, setVoidPreview] = useState<{
     subject: string;
@@ -89,12 +96,12 @@ export function useInvoiceVoid({
    */
   function openVoidModal(): void {
     setError(null);
-    setVoidCustomBody(DEFAULT_VOID_EMAIL_BODY);
+    setVoidCustomBody(defaultBody);
     setVoidGreetingName("");
     setVoidSendNotification(Boolean(clientEmail));
     setVoidModalOpen(true);
     // Pass the reset values explicitly; the setters above haven't applied yet.
-    void loadVoidPreview("", DEFAULT_VOID_EMAIL_BODY);
+    void loadVoidPreview("", defaultBody);
   }
 
   /**
@@ -103,11 +110,11 @@ export function useInvoiceVoid({
   function resendVoidNotification(): void {
     if (!clientEmail) return;
     setError(null);
-    setVoidCustomBody(DEFAULT_VOID_EMAIL_BODY);
+    setVoidCustomBody(defaultBody);
     setVoidGreetingName("");
     setVoidSendNotification(true);
     setVoidModalOpen(true);
-    void loadVoidPreview("", DEFAULT_VOID_EMAIL_BODY);
+    void loadVoidPreview("", defaultBody);
   }
 
   /**
@@ -184,7 +191,7 @@ export function useInvoiceVoid({
           d.notified ? "Notification re-sent." : "Notification re-send failed - check server logs.",
         );
       } else {
-        parts.push("Invoice voided.");
+        parts.push(isQuote ? "Quote voided." : "Invoice voided.");
         if (opts.sendNotification) {
           parts.push(
             d.notified ? "Client notified." : "Notification email failed - send manually.",
@@ -200,8 +207,13 @@ export function useInvoiceVoid({
       toast(parts.join(" "), { tone: failed ? "warning" : "success" });
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not void invoice");
-      toast(err instanceof Error ? err.message : "Could not void invoice", { tone: "error" });
+      setError(
+        err instanceof Error ? err.message : `Could not void ${isQuote ? "quote" : "invoice"}`,
+      );
+      toast(
+        err instanceof Error ? err.message : `Could not void ${isQuote ? "quote" : "invoice"}`,
+        { tone: "error" },
+      );
     } finally {
       setVoiding(false);
     }
@@ -242,6 +254,7 @@ export function useInvoiceVoid({
  * @param props.invoiceNumber - Used in the fallback subject line.
  * @param props.clientName - Used in the greeting placeholder.
  * @param props.clientEmail - Recipient; with none the modal explains the silent void.
+ * @param props.isQuote - Swaps the wording and the default body to a quote's.
  * @param props.isVoided - True when re-sending the notification on a VOIDED invoice.
  * @param props.linkedIncome - Linked income count + total for the pre-flight warning.
  * @returns Void modal element.
@@ -251,6 +264,7 @@ export function VoidInvoiceModal({
   invoiceNumber,
   clientName,
   clientEmail,
+  isQuote,
   isVoided,
   linkedIncome,
 }: {
@@ -258,6 +272,7 @@ export function VoidInvoiceModal({
   invoiceNumber: string;
   clientName: string;
   clientEmail: string;
+  isQuote: boolean;
   isVoided: boolean;
   linkedIncome: LinkedIncome;
 }): React.ReactElement {
@@ -277,23 +292,25 @@ export function VoidInvoiceModal({
     submitVoid,
     closeVoidModal,
   } = flow;
+  const noun = isQuote ? "quote" : "invoice";
+  const defaultBody = isQuote ? DEFAULT_VOID_QUOTE_EMAIL_BODY : DEFAULT_VOID_EMAIL_BODY;
 
   return (
     <Modal
       open={voidModalOpen}
       onClose={closeVoidModal}
-      dirty={!voiding && (voidGreetingName !== "" || voidCustomBody !== DEFAULT_VOID_EMAIL_BODY)}
-      title={isVoided ? "Resend void notification" : "Void invoice"}
+      dirty={!voiding && (voidGreetingName !== "" || voidCustomBody !== defaultBody)}
+      title={isVoided ? "Resend void notification" : `Void ${noun}`}
       description={
         clientEmail ? (
           isVoided ? (
             <>
               Re-send the void notification to <span className="font-medium">{clientEmail}</span>.
-              The invoice stays voided either way.
+              The {noun} stays voided either way.
             </>
           ) : (
             <>
-              This invoice was sent to <span className="font-medium">{clientEmail}</span>. Notify
+              This {noun} was sent to <span className="font-medium">{clientEmail}</span>. Notify
               them so they don't pay the original.
             </>
           )
@@ -322,7 +339,7 @@ export function VoidInvoiceModal({
               ? "Send notification"
               : clientEmail && voidSendNotification
                 ? "Void & notify"
-                : "Void invoice"}
+                : `Void ${noun}`}
           </AdminButton>
         </>
       }
@@ -336,7 +353,7 @@ export function VoidInvoiceModal({
       {/* Pre-flight: voiding does not reverse a recorded payment's ledger row. */}
       {linkedIncome.count > 0 && (
         <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          This invoice has {linkedIncome.count} linked income entr
+          This {noun} has {linkedIncome.count} linked income entr
           {linkedIncome.count === 1 ? "y" : "ies"} totalling {formatNZD(linkedIncome.total)}.
           Voiding won't reverse {linkedIncome.count === 1 ? "it" : "them"} - reverse manually in the
           ledger.
@@ -391,7 +408,8 @@ export function VoidInvoiceModal({
               </AdminField>
               <p className={ADMIN_LABEL_CLS}>Subject</p>
               <p className="mb-4 text-sm font-medium text-admin-text">
-                {voidPreview?.subject ?? `Invoice ${invoiceNumber} - voided`}
+                {voidPreview?.subject ??
+                  `${isQuote ? "Quote" : "Invoice"} ${invoiceNumber} - voided`}
               </p>
               <p className={ADMIN_LABEL_CLS}>Body</p>
               <div className="rounded-lg border border-admin-border bg-admin-bg p-2">
@@ -414,7 +432,7 @@ export function VoidInvoiceModal({
         </>
       ) : (
         <p className="text-sm text-admin-text-secondary">
-          No notification will be sent. The invoice will be marked VOIDED and the Drive PDF will get
+          No notification will be sent. The {noun} will be marked VOIDED and the Drive PDF will get
           a diagonal VOID stamp.
         </p>
       )}

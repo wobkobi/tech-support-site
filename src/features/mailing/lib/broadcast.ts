@@ -28,12 +28,24 @@ export interface ImportRow {
 }
 
 /**
- * First word, and the rest, of a stored name.
+ * A stored name fit to greet someone by. Contacts saved with only an email have it as their
+ * name, so one holding "@" counts as missing and the greeting falls back to "there".
+ * @param name - Contact name, or null.
+ * @returns The trimmed name, or "" when missing or an email address.
+ */
+export function greetableName(name: string | null): string {
+  const trimmed = name?.trim() ?? "";
+  return trimmed.includes("@") ? "" : trimmed;
+}
+
+/**
+ * First word, and the rest, of a stored name; both "" for an email address
+ * ({@link greetableName}).
  * @param name - Contact name, or null.
  * @returns The two parts, "" when missing.
  */
 export function splitName(name: string | null): { first: string; last: string } {
-  const [first = "", ...rest] = name?.trim().split(/\s+/).filter(Boolean) ?? [];
+  const [first = "", ...rest] = greetableName(name).split(/\s+/).filter(Boolean);
   return { first, last: rest.join(" ") };
 }
 
@@ -65,15 +77,9 @@ function cell(value: string): string {
 export function importCsv(rows: ImportRow[]): string {
   const header = ["email", "first_name", "last_name", ...BROADCAST_PROPERTIES];
   const lines = rows.map((row) => {
-    const { first, last } = splitName(mergeValue(row.name));
-    return [
-      row.email,
-      first,
-      last,
-      mergeValue(row.name),
-      mergeValue(row.reviewText),
-      row.unsubscribeUrl,
-    ]
+    const fullName = mergeValue(greetableName(row.name));
+    const { first, last } = splitName(fullName);
+    return [row.email, first, last, fullName, mergeValue(row.reviewText), row.unsubscribeUrl]
       .map(cell)
       .join(",");
   });

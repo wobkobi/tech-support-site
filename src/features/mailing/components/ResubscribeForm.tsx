@@ -1,6 +1,6 @@
 "use client";
 // src/features/mailing/components/ResubscribeForm.tsx
-// The public "Yes, add me back" button. Nothing changes on load, since email scanners
+// The public "Add me back" button. Nothing changes on load, since email scanners
 // open every link.
 
 import { Button } from "@/shared/components/Button";
@@ -52,7 +52,7 @@ export function ResubscribeForm({
       {onList ? (
         <>
           <p className="text-lg font-semibold text-rich-black" role="status">
-            You're on my list. Thanks!
+            You're back on my list. Thanks!
           </p>
           <p className="text-base text-rich-black/80">
             You'll get the occasional email about offers, holiday hours or scam warnings. Every one
@@ -67,7 +67,7 @@ export function ResubscribeForm({
           </p>
           <div>
             <Button disabled={busy} onClick={() => void confirm()}>
-              {busy ? "Saving..." : "Yes, add me back"}
+              {busy ? "Saving..." : "Add me back"}
             </Button>
           </div>
         </>

@@ -3,6 +3,7 @@
 // layout and palette.
 
 import {
+  dueTermsLine,
   formatNZD,
   goldCardLineLabel,
   lineItemPriceLabel,
@@ -14,9 +15,10 @@ import {
   settlementRows,
   UNSUCCESSFUL_LINE_LABEL,
 } from "@/features/business/lib/business";
+import { quoteExpiredLine } from "@/features/business/lib/business-format";
 import { nzFinancialYearCode } from "@/features/business/lib/financial-year";
 import { findLiveReplacement } from "@/features/business/lib/invoice-replacement.server";
-import { isInvoiceOverdue } from "@/features/business/lib/invoice-status";
+import { isInvoiceOverdue, isQuoteExpired } from "@/features/business/lib/invoice-status";
 import { bankCode, bankParticulars } from "@/features/business/lib/payment-fields";
 import type { Invoice } from "@/features/business/types/business";
 import { getIdentity } from "@/shared/lib/business-identity.server";
@@ -131,11 +133,23 @@ function hexToRgb(hex: string): ReturnType<typeof rgb> {
  * @param maxW - Maximum line width in PDF points.
  * @param size - Font size in PDF points.
  * @param font - Font used to measure widths.
+ * @param keepBlankLines - Keep a blank typed line between paragraphs as an empty line, as the
+ *   preview's whitespace-pre-line does; leading and trailing blanks still drop.
  * @returns Array of line strings (always at least one element).
  */
-function wrapText(text: string, maxW: number, size: number, font: PDFFont): string[] {
+function wrapText(
+  text: string,
+  maxW: number,
+  size: number,
+  font: PDFFont,
+  keepBlankLines = false,
+): string[] {
   const lines: string[] = [];
   for (const paragraph of text.split(/\r?\n/)) {
+    if (keepBlankLines && !paragraph.trim()) {
+      if (lines.length > 0) lines.push("");
+      continue;
+    }
     let cur = "";
     for (const w of paragraph.split(/\s+/).filter(Boolean)) {
       const test = cur ? `${cur} ${w}` : w;
@@ -148,7 +162,42 @@ function wrapText(text: string, maxW: number, size: number, font: PDFFont): stri
     }
     if (cur) lines.push(cur);
   }
+  while (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
   return lines.length ? lines : [""];
+}
+
+/**
+ * Fits one line of text to a width: shrinks it a point at a time down to `minSize`, then
+ * wraps what still won't fit, breaking inside a word (a long email) when it must.
+ * @param text - The text.
+ * @param maxW - Width available in PDF points.
+ * @param size - Preferred font size.
+ * @param minSize - Smallest size to shrink to before wrapping.
+ * @param font - Font used to measure widths.
+ * @returns The size chosen and the lines to draw at it.
+ */
+function fitText(
+  text: string,
+  maxW: number,
+  size: number,
+  minSize: number,
+  font: PDFFont,
+): { size: number; lines: string[] } {
+  while (size > minSize && font.widthOfTextAtSize(text, size) > maxW) size--;
+  const lines = wrapText(text, maxW, size, font).flatMap((line) => {
+    if (font.widthOfTextAtSize(line, size) <= maxW) return [line];
+    const parts: string[] = [];
+    let cur = "";
+    for (const ch of line) {
+      if (cur && font.widthOfTextAtSize(cur + ch, size) > maxW) {
+        parts.push(cur);
+        cur = "";
+      }
+      cur += ch;
+    }
+    return [...parts, cur];
+  });
+  return { size, lines };
 }
 
 /**
@@ -317,29 +366,26 @@ function drawHeader(ctx: PdfCtx, invoice: Invoice, logoPaths: LogoPath[]): numbe
       color: MID,
     });
   }
-  // DRAFT/SENT are internal and never printed; only PAID, OVERDUE and VOID change what the
-  // reader should do. Quotes show their validity date instead.
-  const statusText = invoice.isQuote
-    ? invoice.status === "VOIDED"
+  // DRAFT/SENT are internal and never printed; only PAID, OVERDUE, VOID and EXPIRED change
+  // what the reader should do. A live quote's validity date sits in the dates column.
+  const statusText =
+    invoice.status === "VOIDED"
       ? "VOID"
-      : invoice.quoteValidUntil
-        ? `Valid until ${formatDateShort(invoice.quoteValidUntil)}`
-        : "QUOTE"
-    : invoice.status === "PAID"
-      ? "PAID"
-      : invoice.status === "VOIDED"
-        ? "VOID"
-        : isInvoiceOverdue(invoice)
-          ? "OVERDUE"
-          : null;
+      : invoice.isQuote
+        ? isQuoteExpired(invoice.quoteValidUntil)
+          ? "EXPIRED"
+          : null
+        : invoice.status === "PAID"
+          ? "PAID"
+          : isInvoiceOverdue(invoice)
+            ? "OVERDUE"
+            : null;
   const statusColour =
     invoice.status === "PAID"
       ? PAID_COLOUR
       : invoice.status === "VOIDED"
         ? VOID_COLOUR
-        : invoice.isQuote
-          ? BRAND
-          : OVERDUE_COLOUR;
+        : OVERDUE_COLOUR;
   // Skip the line when empty so the GST number moves up.
   if (statusText) {
     rightY -= 16;
@@ -380,21 +426,39 @@ function drawBillToBlock(ctx: PdfCtx, invoice: Invoice, y: number): number {
     y: infoY,
     size: 9,
     font: ctx.bold,
-    color: LIGHT,
-  });
-  ctx.page.drawText(invoice.clientName, {
-    x: MARGIN,
-    y: infoY - 16,
-    size: 14,
-    font: ctx.bold,
-    color: DARK,
-  });
-  ctx.page.drawText(invoice.clientEmail || displayNZPhone(invoice.clientPhone), {
-    x: MARGIN,
-    y: infoY - 32,
-    size: 12,
-    font: ctx.font,
     color: MID,
+  });
+  // The name and contact shrink, then wrap, to stop short of the dates column.
+  const leftMaxW = CONTENT_W * 0.55 - 12;
+  let leftDy = -16;
+  const name = fitText(invoice.clientName, leftMaxW, 14, 11, ctx.bold);
+  name.lines.forEach((line, i) => {
+    if (i > 0) leftDy -= name.size + 2;
+    ctx.page.drawText(line, {
+      x: MARGIN,
+      y: infoY + leftDy,
+      size: name.size,
+      font: ctx.bold,
+      color: DARK,
+    });
+  });
+  leftDy -= 16;
+  const contact = fitText(
+    invoice.clientEmail || displayNZPhone(invoice.clientPhone),
+    leftMaxW,
+    12,
+    9,
+    ctx.font,
+  );
+  contact.lines.forEach((line, i) => {
+    if (i > 0) leftDy -= contact.size + 2;
+    ctx.page.drawText(line, {
+      x: MARGIN,
+      y: infoY + leftDy,
+      size: contact.size,
+      font: ctx.font,
+      color: MID,
+    });
   });
 
   /**
@@ -431,13 +495,13 @@ function drawBillToBlock(ctx: PdfCtx, invoice: Invoice, y: number): number {
   if (invoice.isQuote) {
     // A quote has no due date; show how long its prices hold.
     if (invoice.quoteValidUntil) {
-      drawDateRow("Valid to:", formatDateShort(invoice.quoteValidUntil), dy);
+      drawDateRow("Valid until:", formatDateShort(invoice.quoteValidUntil), dy);
     }
   } else {
     drawDateRow("Due:", formatDateShort(invoice.dueDate), dy);
   }
 
-  const sepY = infoY + Math.min(-48, dy - 18);
+  const sepY = infoY + Math.min(-48, dy - 18, leftDy - 16);
   ctx.page.drawLine({
     start: { x: MARGIN, y: sepY },
     end: { x: MARGIN + CONTENT_W, y: sepY },
@@ -611,7 +675,7 @@ function drawTotalsBlock(ctx: PdfCtx, invoice: Invoice, y: number): number {
   // Label area widened (0.4 > 0.6 of CONTENT_W) so long promo titles fit.
   const totalsLabelX = MARGIN + CONTENT_W * 0.4;
   const totalsValueX = MARGIN + CONTENT_W;
-  const NOTE_SIZE = 10;
+  const NOTE_SIZE = 11;
   /**
    * Wraps a note to the totals column.
    * @param text - The note.
@@ -806,21 +870,27 @@ function drawPaymentCallout(ctx: PdfCtx, invoice: Invoice, y: number): number {
     { text: `Particulars: ${bankParticulars(invoice.clientName)}`, bold: true },
     { text: `Code: ${bankCode(invoice.number)}`, bold: true },
     {
-      text: `Due within ${ctx.identity.paymentTermsDays} days of issue (by ${formatDateShort(invoice.dueDate)}).`,
+      text: dueTermsLine(invoice.issueDate, invoice.dueDate),
       colour: MID,
     },
   ]);
 }
 
 /**
- * Quote variant of the call-out box: how to accept, plus the validity line.
- * No bank details - payment comes with the invoice after acceptance.
+ * Quote variant of the call-out box: how to accept, plus the validity line, or once the
+ * validity date has passed, how to get an updated quote. No bank details - payment comes
+ * with the invoice after acceptance.
  * @param ctx - PDF drawing context.
  * @param invoice - Quote being rendered.
  * @param y - Top of the block.
  * @returns Y coordinate below the box, including the gap before notes.
  */
 function drawQuoteCallout(ctx: PdfCtx, invoice: Invoice, y: number): number {
+  if (invoice.quoteValidUntil && isQuoteExpired(invoice.quoteValidUntil)) {
+    return drawCallout(ctx, y, "This quote has expired", [
+      { text: quoteExpiredLine(invoice.quoteValidUntil, ctx.identity.phone) },
+    ]);
+  }
   const { estimate, terms } = quoteCalloutLines(invoice.lineItems, invoice.quoteValidUntil);
   return drawCallout(ctx, y, "Accepting this quote", [
     { text: quoteAcceptLine(ctx.identity.phone) },
@@ -837,7 +907,7 @@ function drawQuoteCallout(ctx: PdfCtx, invoice: Invoice, y: number): number {
  */
 function drawNotes(ctx: PdfCtx, invoice: Invoice, y: number): void {
   if (!invoice.notes) return;
-  for (const line of wrapText(invoice.notes, CONTENT_W, 11, ctx.font)) {
+  for (const line of wrapText(invoice.notes, CONTENT_W, 11, ctx.font, true)) {
     // A baseline only needs room for its descenders above the footer.
     y = ensureSpace(ctx, y, 4);
     ctx.page.drawText(line, { x: MARGIN, y, size: 11, font: ctx.font, color: MID });
@@ -862,7 +932,8 @@ function drawFooter(ctx: PdfCtx, page: PDFPage, pageNo: number, pageCount: numbe
     color: LIGHT,
   });
   const footerLine = `${ctx.identity.email}  ·  ${ctx.identity.phone}  ·  ${ctx.identity.website}  ·  ${ctx.identity.location}`;
-  const footerSize = 9;
+  // 10pt unless the identity is long enough to need 9pt to stay on one line.
+  const footerSize = ctx.font.widthOfTextAtSize(footerLine, 10) <= CONTENT_W ? 10 : 9;
   const footerW = ctx.font.widthOfTextAtSize(footerLine, footerSize);
   page.drawText(footerLine, {
     x: MARGIN + (CONTENT_W - footerW) / 2,

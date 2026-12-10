@@ -14,6 +14,7 @@ import { AddToContactsModal } from "@/features/business/components/AddToContacts
 import {
   DEFAULT_INVOICE_EMAIL_BODY,
   DEFAULT_QUOTE_EMAIL_BODY,
+  DEFAULT_RECEIPT_EMAIL_BODY,
 } from "@/features/business/lib/invoice-email-defaults";
 import {
   reviewAskNoteLabel,
@@ -25,6 +26,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 /** Send-flow state and actions returned by {@link useInvoiceSend}. */
 export interface InvoiceSendFlow {
+  /** True for a quote, so the modal and toast say "quote". */
+  isQuote: boolean;
   previewOpen: boolean;
   /** `defaultGreeting` is who a blank greeting greets - the person behind a company invoice. */
   preview: { subject: string; html: string; to: string; defaultGreeting?: string } | null;
@@ -82,7 +85,8 @@ function reviewAskSkipText(info: InvoiceReviewAskInfo): string | null {
  * @param opts.invoiceNumber - Used in the success toast.
  * @param opts.clientName - Used in the success toast.
  * @param opts.clientEmail - Recipient; auto-open is skipped when empty.
- * @param opts.isQuote - Swaps the default body to the quote wording.
+ * @param opts.isQuote - Swaps the default body and the wording to a quote's.
+ * @param opts.isPaid - Seeds the receipt body instead of the invoice one for a paid invoice.
  * @param opts.sentAt - First-sent stamp; seeds the local "already sent" flag.
  * @param opts.autoOpenSend - Open the send preview on mount when true.
  * @returns Send-flow state and actions.
@@ -93,6 +97,7 @@ export function useInvoiceSend({
   clientName,
   clientEmail,
   isQuote,
+  isPaid,
   sentAt,
   autoOpenSend,
 }: {
@@ -101,6 +106,7 @@ export function useInvoiceSend({
   clientName: string;
   clientEmail: string;
   isQuote: boolean;
+  isPaid: boolean;
   sentAt?: string | null;
   autoOpenSend: boolean;
 }): InvoiceSendFlow {
@@ -122,9 +128,13 @@ export function useInvoiceSend({
   const [greetingName, setGreetingName] = useState("");
   // Recipient override; the send route saves a changed address to invoice and contact.
   const [toEmail, setToEmail] = useState(clientEmail);
-  // Editable email body, seeded with the default (or quote) copy.
+  // Editable email body, seeded with the quote, receipt (paid) or invoice default.
   const [customBody, setCustomBody] = useState(
-    isQuote ? DEFAULT_QUOTE_EMAIL_BODY : DEFAULT_INVOICE_EMAIL_BODY,
+    isQuote
+      ? DEFAULT_QUOTE_EMAIL_BODY
+      : isPaid
+        ? DEFAULT_RECEIPT_EMAIL_BODY
+        : DEFAULT_INVOICE_EMAIL_BODY,
   );
   // The automatic review ask goes out unless the operator unticks it.
   const [reviewAsk, setReviewAsk] = useState(true);
@@ -193,9 +203,12 @@ export function useInvoiceSend({
       setSentLocal(true);
       setPreviewOpen(false);
       setPreview(null);
-      toast(`Invoice ${invoiceNumber} sent to ${clientName || "client"} (${toEmail.trim()}).`, {
-        tone: "success",
-      });
+      toast(
+        `${isQuote ? "Quote" : "Invoice"} ${invoiceNumber} sent to ${clientName || "client"} (${toEmail.trim()}).`,
+        {
+          tone: "success",
+        },
+      );
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send email");
@@ -223,6 +236,7 @@ export function useInvoiceSend({
   }, [autoOpenSend, clientEmail, openPreview]);
 
   return {
+    isQuote,
     previewOpen,
     preview,
     loading,
@@ -267,6 +281,7 @@ export function SendInvoiceModal({
   clientEmail: string;
 }): React.ReactElement {
   const {
+    isQuote,
     previewOpen,
     preview,
     loading,
@@ -289,12 +304,29 @@ export function SendInvoiceModal({
   } = flow;
   const reviewAskSkipNote = reviewAskInfo ? reviewAskSkipText(reviewAskInfo) : null;
 
+  /**
+   * Backfills the invoice's contactId (best effort, like the calculator's save), then
+   * re-fetches the preview so the "not in your contacts" note clears. The PATCH is awaited
+   * so the preview reads the linked contact.
+   * @param newContactId - The contact just added, or null when the modal was cancelled.
+   */
+  async function linkContactAndRefresh(newContactId: string | null | undefined): Promise<void> {
+    if (newContactId) {
+      await fetch(`/api/business/invoices/${invoiceId}`, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ contactId: newContactId }),
+      }).catch(() => undefined);
+    }
+    await openPreview();
+  }
+
   return (
     <>
       <Modal
         open={previewOpen}
         onClose={closePreview}
-        title="Send invoice"
+        title={isQuote ? "Send quote" : "Send invoice"}
         description={
           <>
             To: <span className="font-medium">{toEmail.trim() || preview?.to || clientEmail}</span>
@@ -413,7 +445,7 @@ export function SendInvoiceModal({
             <p className={ADMIN_LABEL_CLS}>Body</p>
             <div className="rounded-lg border border-admin-border bg-admin-bg p-2">
               <iframe
-                title="Invoice email preview"
+                title={isQuote ? "Quote email preview" : "Invoice email preview"}
                 srcDoc={preview.html}
                 sandbox="allow-same-origin"
                 className="h-105 w-full rounded bg-admin-surface"
@@ -429,16 +461,7 @@ export function SendInvoiceModal({
           email={clientEmail}
           onClose={(newContactId) => {
             setShowAddContact(false);
-            if (newContactId) {
-              // Best-effort backfill of the invoice's contactId, like the calculator's save.
-              void fetch(`/api/business/invoices/${invoiceId}`, {
-                method: "PATCH",
-                headers,
-                body: JSON.stringify({ contactId: newContactId }),
-              }).catch(() => undefined);
-            }
-            // Re-fetch so the "not in your contacts" note clears.
-            void openPreview();
+            void linkContactAndRefresh(newContactId);
           }}
         />
       )}

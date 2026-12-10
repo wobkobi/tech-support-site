@@ -5,6 +5,7 @@
 import {
   balanceDue,
   calcInvoiceTotals,
+  dueTermsLine,
   formatNZD,
   goldCardLineLabel,
   lineItemPriceLabel,
@@ -14,6 +15,8 @@ import {
   quoteCalloutLines,
   UNSUCCESSFUL_LINE_LABEL,
 } from "@/features/business/lib/business";
+import { quoteExpiredLine } from "@/features/business/lib/business-format";
+import { isQuoteExpired } from "@/features/business/lib/invoice-status";
 import { bankCode, bankParticulars } from "@/features/business/lib/payment-fields";
 import type { LineItem } from "@/features/business/types/business";
 import { cn } from "@/shared/lib/cn";
@@ -60,8 +63,10 @@ interface Props {
   gstRegistered?: boolean;
   /** Money handed over before the invoice went out; adds Already paid and Balance due when > 0. */
   alreadyPaid?: number;
-  /** An unsaved quote: QUOTE title, no due date, and the accept call-out in place of the bank one. */
+  /** A quote: QUOTE title, no due date, and the accept call-out in place of the bank one. */
   isQuote?: boolean;
+  /** A saved quote's validity end (ISO); null for the calculator, which sets none. */
+  quoteValidUntil?: string | null;
 }
 
 /**
@@ -87,7 +92,8 @@ interface Props {
  * @param props.unsuccessfulNote - What couldn't be fixed, printed under the discount line.
  * @param props.gstRegistered - Live GST-registration flag; controls the "Includes GST" line.
  * @param props.alreadyPaid - Amount already paid; renders Already paid and Balance due when > 0.
- * @param props.isQuote - Render as an unsaved quote with no validity date, as the PDF draws one.
+ * @param props.isQuote - Render as a quote, as the PDF draws one.
+ * @param props.quoteValidUntil - Quote validity end, or null when none is set.
  * @returns Invoice preview element.
  */
 function InvoicePreviewPanelImpl({
@@ -112,6 +118,7 @@ function InvoicePreviewPanelImpl({
   gstRegistered,
   alreadyPaid = 0,
   isQuote = false,
+  quoteValidUntil = null,
 }: Props): React.ReactElement {
   const totals = calcInvoiceTotals(
     lineItems,
@@ -120,7 +127,10 @@ function InvoicePreviewPanelImpl({
   );
   const showPromoLine = promoDiscount > 0;
   const showUnsuccessfulLine = unsuccessfulDiscount > 0;
-  const quoteLines = quoteCalloutLines(lineItems, null);
+  const quoteLines = quoteCalloutLines(lineItems, quoteValidUntil);
+  const quoteExpired = isQuote && isQuoteExpired(quoteValidUntil);
+  // The calculator's "DRAFT" is a placeholder, not a number to print or pay against.
+  const realNumber = number === "DRAFT" ? "" : number;
   return (
     // Only this frame is admin chrome; the body keeps its own palette and Helvetica, whose
     // letters are as wide as the Arimo the PDF embeds, so lines wrap the same.
@@ -151,13 +161,14 @@ function InvoicePreviewPanelImpl({
             <p className="text-xl leading-none font-extrabold text-russian-violet sm:text-2xl">
               {isQuote ? "QUOTE" : identity.gstNumber ? "TAX INVOICE" : "INVOICE"}
             </p>
-            <p className="mt-2 font-mono text-sm text-slate-700">{number || "TTP-XXXX-0000"}</p>
+            <p className="mt-2 font-mono text-sm text-slate-700">{realNumber || "TTP-XXXX-0000"}</p>
             {replacesNumber && (
               <p className="mt-1 text-[11px] text-slate-500">Replaces {replacesNumber}</p>
             )}
             {number === "DRAFT" && (
               <p className="mt-1 text-[11px] font-bold text-slate-400 uppercase">DRAFT</p>
             )}
+            {quoteExpired && <p className="mt-1 text-[11px] font-bold text-red-700">EXPIRED</p>}
             {identity.gstNumber && (
               <p className="mt-1 text-[11px] text-slate-500">GST# {identity.gstNumber}</p>
             )}
@@ -166,12 +177,15 @@ function InvoicePreviewPanelImpl({
 
         {/* Bill to (left) + dates (right). */}
         <div className="mb-6 flex items-start justify-between gap-6">
-          <div>
-            <p className="mb-1 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+          {/* Long names and emails wrap inside their column, as the PDF fits them. */}
+          <div className="min-w-0">
+            <p className="mb-1 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
               Bill to
             </p>
-            <p className="text-sm font-bold text-slate-800">{clientName || "Client name"}</p>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm font-bold wrap-break-word text-slate-800">
+              {clientName || "Client name"}
+            </p>
+            <p className="text-xs break-all text-slate-500">
               {clientEmail || displayNZPhone(clientPhone) || "client@email.com"}
             </p>
           </div>
@@ -189,6 +203,12 @@ function InvoicePreviewPanelImpl({
               </span>
             </p>
             {/* A quote has no payment due date, and the calculator sets no validity date. */}
+            {isQuote && quoteValidUntil && (
+              <p className="flex justify-between gap-4">
+                <span className="text-slate-500">Valid until:</span>
+                <span className="font-bold text-slate-800">{formatDateShort(quoteValidUntil)}</span>
+              </p>
+            )}
             {!isQuote && (
               <p className="flex justify-between gap-4">
                 <span className="text-slate-500">Due:</span>
@@ -313,13 +333,18 @@ function InvoicePreviewPanelImpl({
           )}
         </div>
 
-        {/* Quote: the accept call-out, worded as the PDF's quote box without a validity date. */}
-        {isQuote ? (
+        {/* Quote: the accept call-out, or the expired one, worded as the PDF's quote box. */}
+        {quoteExpired && quoteValidUntil ? (
+          <div className="mb-4 space-y-1 rounded-lg border border-slate-200 px-3 py-3 text-[11px]">
+            <p className="text-xs font-bold text-russian-violet">This quote has expired</p>
+            <p className="text-slate-700">{quoteExpiredLine(quoteValidUntil, identity.phone)}</p>
+          </div>
+        ) : isQuote ? (
           <div className="mb-4 space-y-1 rounded-lg border border-slate-200 px-3 py-3 text-[11px]">
             <p className="text-xs font-bold text-russian-violet">Accepting this quote</p>
             <p className="text-slate-700">{quoteAcceptLine(identity.phone)}</p>
             {quoteLines.estimate && <p className="text-slate-700">{quoteLines.estimate}</p>}
-            <p className="text-slate-700">{quoteLines.terms}</p>
+            <p className="text-slate-500">{quoteLines.terms}</p>
           </div>
         ) : (
           <div className="mb-4 space-y-1 rounded-lg border border-slate-200 px-3 py-3 text-[11px]">
@@ -330,11 +355,12 @@ function InvoicePreviewPanelImpl({
               Particulars: {clientName ? bankParticulars(clientName) : "[surname]"}
             </p>
             <p className="font-semibold text-slate-700">
-              Code: {number ? bankCode(number) : "[invoice number]"}
+              Code: {realNumber ? bankCode(realNumber) : "[invoice number]"}
             </p>
             <p className="text-slate-500">
-              Due within {identity.paymentTermsDays} days of issue
-              {dueDate ? ` (by ${formatDateShort(dueDate)}).` : "."}
+              {dueDate && issueDate
+                ? dueTermsLine(issueDate, dueDate)
+                : `Due within ${identity.paymentTermsDays} days of issue.`}
             </p>
           </div>
         )}

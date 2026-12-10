@@ -42,7 +42,7 @@ import { PromoPrice } from "@/shared/components/PromoPrice";
 import { RuledBlock, RuledGrid } from "@/shared/components/RuledGrid";
 import { Section, SectionHeading, TEXT_LINK } from "@/shared/components/Section";
 import { TickItem, TickList } from "@/shared/components/TickList";
-import { renderEmphasised } from "@/shared/components/renderEmphasised";
+import { renderEmphasised, renderParagraphs } from "@/shared/components/renderEmphasised";
 import { formatDateShort } from "@/shared/lib/date-format";
 import { roundCents } from "@/shared/lib/money";
 import { pageOpenGraph } from "@/shared/lib/open-graph";
@@ -108,7 +108,7 @@ export async function generateMetadata(): Promise<Metadata> {
   // A promo title drops the brand suffix so the offer fits Google's ~60-char cut.
   const title = promoSummary
     ? `Computer Repair Prices Auckland - ${promoSummary}`
-    : `Computer Repair Prices Auckland - $${pricing.baseRate}/hr`;
+    : `Computer Repair Prices Auckland - ${formatMoneyCompact(pricing.baseRate)}/hr`;
   const description = `Computer repair and tech support prices in Auckland. ${rateBlurb} No hidden fees, no upselling.`;
   return {
     title: promoSummary ? { absolute: title } : title,
@@ -269,8 +269,8 @@ export default async function PricingPage(): Promise<React.ReactElement> {
               </TickItem>
             )}
             <TickItem>
-              <strong>Most jobs take 1 to 2 hours.</strong> I'll give you a time estimate before we
-              start.
+              <strong>Most jobs are done in under 2 hours.</strong> I'll give you a time estimate
+              before we start, and check with you if it's going to take longer.
             </TickItem>
             <TickItem>
               <strong>Not sure which rate applies?</strong> Just ask - I'll confirm before starting.
@@ -359,8 +359,8 @@ export default async function PricingPage(): Promise<React.ReactElement> {
             )}
           </Disclosure>
 
-          <Disclosure title="Cancellation" bodyClassName="whitespace-pre-line">
-            {renderEmphasised(cancellationCopy(policy.CANCELLATION))}
+          <Disclosure title="Cancellation">
+            {renderParagraphs(cancellationCopy(policy.CANCELLATION))}
           </Disclosure>
 
           <Disclosure title="If I can't fix it" bodyClassName="whitespace-pre-line">

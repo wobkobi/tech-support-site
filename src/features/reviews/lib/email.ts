@@ -3,6 +3,7 @@
 // email-review-ask.ts.
 
 import {
+  EMAIL_BUTTON_STYLE,
   escapeHtml,
   htmlToText,
   missingEmailEnv,
@@ -53,7 +54,8 @@ export async function sendOwnerReviewNotification(review: ReviewNotificationData
 
   if (!adminEmail || !from || !process.env.RESEND_API_KEY) {
     console.warn(
-      `[email] Not configured (${missingEmailEnv("ADMIN_EMAIL", "EMAIL_FROM", "RESEND_API_KEY")}) - skipping owner notification.`,
+      "[email] Not configured (%s) - skipping owner notification.",
+      missingEmailEnv("ADMIN_EMAIL", "EMAIL_FROM", "RESEND_API_KEY"),
     );
     return;
   }
@@ -96,7 +98,7 @@ export async function sendOwnerReviewNotification(review: ReviewNotificationData
 
     ${
       !live
-        ? `<a href="${adminUrl}" style="display:inline-block;background:#43bccd;color:#fff;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:600;font-size:14px">✅ Review &amp; Approve</a>`
+        ? `<a href="${adminUrl}" style="${EMAIL_BUTTON_STYLE}">✅ Review &amp; Approve</a>`
         : `<p style="margin-top:12px;margin-bottom:0;color:#555;font-size:14px">It's already showing on your site.</p>`
     }
 `);

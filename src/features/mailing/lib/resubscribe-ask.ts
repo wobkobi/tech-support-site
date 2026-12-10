@@ -2,11 +2,13 @@
 // The email the Resubscribe button sends. Someone who asked to come back confirms it with
 // its button, so nobody goes back on the list on the operator's word alone.
 
+import { splitName } from "@/features/mailing/lib/broadcast";
 import { contactMailingState, markResubscribeAsked } from "@/features/mailing/lib/opt-out";
 import { signUnsubscribeToken, unsubscribeSecret } from "@/features/mailing/lib/unsubscribe-token";
 import {
   brandName,
   buildEmailSignature,
+  EMAIL_BUTTON_STYLE,
   escapeHtml,
   htmlToText,
   missingEmailEnv,
@@ -59,24 +61,25 @@ export async function askToResubscribe(contactId: string): Promise<ResubscribeAs
   const from = process.env.EMAIL_FROM;
   if (!from || !process.env.RESEND_API_KEY || !unsubscribeSecret()) {
     console.warn(
-      `[mailing] Not configured (${missingEmailEnv("EMAIL_FROM", "RESEND_API_KEY", "UNSUBSCRIBE_SECRET")}) - skipping the resubscribe email.`,
+      "[mailing] Not configured (%s) - skipping the resubscribe email.",
+      missingEmailEnv("EMAIL_FROM", "RESEND_API_KEY", "UNSUBSCRIBE_SECRET"),
     );
     return { ok: false, status: 503, error: "Email isn't set up, so the email can't go out." };
   }
 
   const siteUrl = getSiteUrl();
-  const firstName = escapeHtml(contact.name.trim().split(/\s+/)[0] ?? "");
+  const firstName = escapeHtml(splitName(contact.name).first);
   const [identity, signature] = await Promise.all([getIdentity(), buildEmailSignature(siteUrl)]);
   const html = renderNotificationEmail(`
     <h2 style="margin:0 0 16px;color:#0c0a3e;font-size:20px">Do you want my emails again?</h2>
-    <p style="margin:0 0 12px;color:#222;font-size:15px;line-height:1.6">Hi ${firstName || "there"},</p>
-    <p style="margin:0 0 20px;color:#222;font-size:15px;line-height:1.6">
+    <p style="margin:0 0 12px;color:#222;font-size:16px;line-height:1.6">Hi ${firstName || "there"},</p>
+    <p style="margin:0 0 20px;color:#222;font-size:16px;line-height:1.6">
       You asked to get my emails again. Press the button to confirm and I'll put you back on my
-      list. They're the occasional email about offers, holiday hours or scam warnings, and every
+      list. It's the occasional email about offers, holiday hours or scam warnings, and every
       one has an unsubscribe link.
     </p>
-    <a href="${resubscribePageUrl(contactId)}" style="display:inline-block;background:#43bccd;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-size:15px;font-weight:600;margin:0 0 20px">Yes, add me back</a>
-    <p style="margin:0;color:#444;font-size:14px;line-height:1.6">
+    <a href="${resubscribePageUrl(contactId)}" style="${EMAIL_BUTTON_STYLE};margin:0 0 20px">Add me back</a>
+    <p style="margin:0;color:#444;font-size:16px;line-height:1.6">
       If you didn't ask for this, you don't need to do anything. You won't get them unless you
       press the button.
     </p>

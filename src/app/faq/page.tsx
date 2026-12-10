@@ -6,7 +6,6 @@ import { formatMoneyCompact, goldCardOffText } from "@/features/business/lib/bus
 import {
   cancellationCopy,
   cancellationTiersCopy,
-  gstCopy,
   noShowCopy,
   partsCopy,
   RATE_SLOT,
@@ -30,7 +29,7 @@ import { Disclosure } from "@/shared/components/Disclosure";
 import { PageHead } from "@/shared/components/PageHead";
 import { PageShell } from "@/shared/components/PageLayout";
 import { PromoPrice } from "@/shared/components/PromoPrice";
-import { renderEmphasised } from "@/shared/components/renderEmphasised";
+import { renderEmphasised, renderParagraphs } from "@/shared/components/renderEmphasised";
 import { Section, SectionHeading, TEXT_LINK } from "@/shared/components/Section";
 import { jsonLdHtml } from "@/shared/lib/json-ld";
 import { roundCents } from "@/shared/lib/money";
@@ -123,23 +122,29 @@ export default async function FaqPage(): Promise<React.ReactElement> {
   );
   const workmanshipText = workmanshipCopy(policy.WORKMANSHIP_WINDOW_DAYS);
   const partsText = partsCopy();
-  const gstText = gstCopy(policy.GST_REGISTERED);
+  // The FAQ answers the yes/no question first; gstCopy stays the tick-list fragment elsewhere.
+  const gstText = policy.GST_REGISTERED
+    ? "Yes - my prices **include 15% GST**, so the price you see is the price you pay. The invoice shows the GST breakdown."
+    : "No, I'm **not GST registered**, so the price you see is the price you pay.";
 
   const faqItems: ReadonlyArray<FaqItem> = [
     {
       group: "visits",
       question: "What areas of Auckland do you cover?",
       plainAnswer:
-        "I work across the wider Auckland area, from Central out to the Inner West, North Shore, East and South. For most addresses I can come to you. Not sure if you're in range? Send a message with your suburb and I'll confirm.",
+        "I cover all of Auckland - Central, West, North Shore, East and South - and come to you wherever you are. On-site visits include travel time, and the areas page shows how that works.",
       answer: (
         <>
           <p>
-            I work across the wider Auckland area - Central, North Shore, East, South, and out West.
-            For most addresses around the city I can come to you.
+            I cover all of Auckland - Central, West, North Shore, East and South - and come to you
+            wherever you are.
           </p>
           <p className="mt-2 text-rich-black/80">
-            Not quite sure if you're in range? Drop me a message with your suburb and I'll let you
-            know.
+            On-site visits include travel time. The{" "}
+            <Link href="/areas" className={linkStyle}>
+              areas page
+            </Link>{" "}
+            shows how that works.
           </p>
         </>
       ),
@@ -324,24 +329,28 @@ export default async function FaqPage(): Promise<React.ReactElement> {
     {
       group: "booking",
       question: "How do I cancel or reschedule?",
-      plainAnswer: `Every booking confirmation email has cancel and reschedule links. Use those, or just reply to the email and I'll sort it. ${stripEmphasis(cancellationText)}`,
+      plainAnswer:
+        "Your booking confirmation email has buttons to change or cancel your appointment. Use those, reply to that email, or phone or text me and I'll sort it out. Whether there's a fee depends on how much notice you give - see \"What if I cancel last-minute?\".",
       answer: (
         <>
           <p>
-            Every booking confirmation email has cancel and reschedule links. Use those, or just
-            reply to the email and I'll sort it out.
+            Your booking confirmation email has buttons to change or cancel your appointment. Use
+            those, reply to that email, or phone or text me and I'll sort it out.
           </p>
-          <p className="mt-2 text-rich-black/80">{renderEmphasised(cancellationText)}</p>
+          <p className="mt-2 text-rich-black/80">
+            Whether there's a fee depends on how much notice you give - see "What if I cancel
+            last-minute?" below.
+          </p>
         </>
       ),
     },
     {
       group: "booking",
       question: "What if I cancel last-minute?",
-      plainAnswer: stripEmphasis(cancellationText),
+      plainAnswer: stripEmphasis(cancellationText).replace(/\n{2,}/g, " "),
       answer: (
         <>
-          <p>{renderEmphasised(cancellationText)}</p>
+          <div className="space-y-2">{renderParagraphs(cancellationText)}</div>
           <p className="mt-2 text-rich-black/80">
             The cancel page itself shows you which window you're in ({cancellationTiers}) before you
             confirm, so there's no surprise.

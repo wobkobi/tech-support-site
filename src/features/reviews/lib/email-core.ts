@@ -8,6 +8,19 @@ import { nextSendTime } from "@/shared/lib/quiet-hours";
 import { getSettings } from "@/shared/lib/settings/get-settings";
 import { Resend } from "resend";
 
+// Moonstone-700: white on it is 5.8:1 and it reads 5.8:1 on white. The brand moonstone
+// (#43bccd) is 2.3:1, which fails for button labels and link text alike.
+/** Fill for every email button. */
+export const EMAIL_BUTTON_BG = "#206f79";
+/** Colour for every text link in an email body. */
+export const EMAIL_LINK_COLOUR = "#206f79";
+
+/** Base of a filled email button; callers add their own margin. 16px for older readers. */
+export const EMAIL_BUTTON_STYLE = `display:inline-block;background:${EMAIL_BUTTON_BG};color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-size:16px;font-weight:600`;
+/** Grey secondary button beside an {@link EMAIL_BUTTON_STYLE} one (e.g. Cancel appointment). */
+export const EMAIL_SECONDARY_BUTTON_STYLE =
+  "display:inline-block;background:#e8e8e8;color:#333;text-decoration:none;padding:12px 20px;border-radius:8px;font-size:16px;font-weight:600";
+
 /**
  * Escapes HTML so user-supplied values can be interpolated into email bodies.
  * @param value - The string to escape.
@@ -57,7 +70,7 @@ export function linkifyEscaped(escaped: string): string {
     }
     // Nothing left past the scheme - leave the text alone.
     if (!/^https?:\/\/\S/i.test(url)) return match;
-    return `<a href="${url}" style="color:#43bccd">${url}</a>${match.slice(url.length)}`;
+    return `<a href="${url}" style="color:${EMAIL_LINK_COLOUR}">${url}</a>${match.slice(url.length)}`;
   });
 }
 
@@ -124,6 +137,23 @@ export function renderEmphasisedHtml(text: string): string {
 }
 
 /**
+ * Renders multi-paragraph pricing-policy copy (paragraphs split by a blank line) as one `<p>`
+ * per paragraph, since mail apps collapse bare newlines. Emphasis as in
+ * {@link renderEmphasisedHtml}.
+ * @param text - Copy with `\n\n` between paragraphs.
+ * @param style - Inline style for every `<p>`.
+ * @returns HTML fragment of consecutive paragraphs.
+ */
+export function renderParagraphsHtml(text: string, style: string): string {
+  return text
+    .split(/\n{2,}/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => `<p style="${style}">${renderEmphasisedHtml(part)}</p>`)
+    .join("\n");
+}
+
+/**
  * HTML-safe placeholder values for the signature block; contactable ones are anchors.
  * @param identity - Live identity settings.
  * @param siteUrl - Absolute site URL.
@@ -138,8 +168,8 @@ function signaturePlaceholders(
     company: escapeHtml(brandName(identity)),
     location: escapeHtml(identity.location),
     phone: `<a href="${identity.phoneTel}" style="color:#555;text-decoration:none">${escapeHtml(identity.phone)}</a>`,
-    email: `<a href="mailto:${identity.email}" style="color:#43bccd;text-decoration:none">${escapeHtml(identity.email)}</a>`,
-    website: `<a href="${siteUrl}" style="color:#43bccd;text-decoration:none">${escapeHtml(siteUrl.replace(/^https?:\/\//, ""))}</a>`,
+    email: `<a href="mailto:${identity.email}" style="color:${EMAIL_LINK_COLOUR};text-decoration:none">${escapeHtml(identity.email)}</a>`,
+    website: `<a href="${siteUrl}" style="color:${EMAIL_LINK_COLOUR};text-decoration:none">${escapeHtml(siteUrl.replace(/^https?:\/\//, ""))}</a>`,
   };
 }
 
@@ -346,7 +376,7 @@ export async function sendOutreach(
         data: { heldEmails: { push: { id: heldId, sendAt: holdUntil } } },
       })
       .catch((err: unknown) =>
-        console.warn(`[email] Couldn't record held email ${heldId} on ${bookingId}:`, err),
+        console.warn("[email] Couldn't record held email %s on %s:", heldId, bookingId, err),
       );
   }
   return result;
@@ -369,11 +399,11 @@ export async function cancelHeldBookingEmails(bookingId: string): Promise<void> 
     for (const held of row.heldEmails) {
       if (held.sendAt.getTime() <= now) continue; // already sent
       const { error } = await getResend().emails.cancel(held.id);
-      if (error) console.warn(`[email] Couldn't recall held email ${held.id}:`, error.message);
+      if (error) console.warn("[email] Couldn't recall held email %s:", held.id, error.message);
     }
     await prisma.booking.update({ where: { id: bookingId }, data: { heldEmails: { set: [] } } });
   } catch (err) {
-    console.error(`[email] Failed to recall held emails for booking ${bookingId}:`, err);
+    console.error("[email] Failed to recall held emails for booking %s:", bookingId, err);
   }
 }
 

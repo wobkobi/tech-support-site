@@ -10,8 +10,10 @@ import { AdminInput } from "@/features/admin/components/ui/AdminInput";
 import { AdminTextarea } from "@/features/admin/components/ui/AdminTextarea";
 import { adminButtonClass } from "@/features/admin/components/ui/button-classes";
 import { ConfirmDialog } from "@/features/admin/components/ui/ConfirmDialog";
+import { FieldError } from "@/features/admin/components/ui/FieldError";
 import { Modal } from "@/features/admin/components/ui/Modal";
 import { useToast } from "@/features/admin/components/ui/Toast";
+import { validateEmail } from "@/features/booking/lib/booking";
 import {
   type LikelyIncome,
   PaymentDialog,
@@ -129,12 +131,14 @@ export function InvoiceActions({
     clientName,
     clientEmail,
     isQuote,
+    isPaid: currentStatus === "PAID",
     sentAt,
     autoOpenSend,
   });
   const voidFlow = useInvoiceVoid({
     invoiceId,
     clientEmail,
+    isQuote,
     /** Flip the local status so the action row re-renders as VOIDED. */
     onVoided: () => {
       setCurrentStatus("VOIDED");
@@ -176,6 +180,7 @@ export function InvoiceActions({
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [detailsDraft, setDetailsDraft] = useState(savedDetails);
   const [detailsSaving, setDetailsSaving] = useState(false);
+  const [detailsEmailError, setDetailsEmailError] = useState<string | undefined>();
   const detailsDirty = (Object.keys(savedDetails) as (keyof typeof savedDetails)[]).some(
     (k) => detailsDraft[k].trim() !== savedDetails[k].trim(),
   );
@@ -205,7 +210,7 @@ export function InvoiceActions({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `Invoice ${invoiceNumber}.pdf`;
+      a.download = `${isQuote ? "Quote" : "Invoice"} ${invoiceNumber}.pdf`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -305,7 +310,15 @@ export function InvoiceActions({
     };
     const body: Record<string, string | null> = {};
     if (draft.name !== savedDetails.name.trim()) body.clientName = draft.name;
-    if (draft.email !== savedDetails.email.trim()) body.clientEmail = draft.email;
+    if (draft.email !== savedDetails.email.trim()) {
+      // Blank is allowed when a mobile stays; the server checks that one.
+      if (draft.email && validateEmail(draft.email) !== "ok") {
+        setDetailsEmailError("Enter a valid email address.");
+        document.getElementById("details-email")?.focus();
+        return;
+      }
+      body.clientEmail = draft.email;
+    }
     if (draft.phone !== savedDetails.phone.trim()) body.clientPhone = draft.phone;
     if (draft.notes !== savedDetails.notes.trim()) body.notes = draft.notes || null;
     if (Object.keys(body).length === 0) {
@@ -384,6 +397,7 @@ export function InvoiceActions({
             variant="secondary"
             onClick={() => {
               setDetailsDraft(savedDetails);
+              setDetailsEmailError(undefined);
               setDetailsOpen(true);
             }}
           >
@@ -596,9 +610,15 @@ export function InvoiceActions({
               id="details-email"
               type="email"
               value={detailsDraft.email}
-              onChange={(e) => setDetailsDraft((d) => ({ ...d, email: e.target.value }))}
+              onChange={(e) => {
+                setDetailsDraft((d) => ({ ...d, email: e.target.value }));
+                setDetailsEmailError(undefined);
+              }}
               disabled={detailsSaving}
+              aria-invalid={detailsEmailError ? true : undefined}
+              aria-describedby={detailsEmailError ? "details-email-error" : undefined}
             />
+            <FieldError id="details-email-error" message={detailsEmailError} />
           </AdminField>
           <AdminField label="Mobile" htmlFor="details-phone">
             <AdminInput
@@ -676,6 +696,7 @@ export function InvoiceActions({
         invoiceNumber={invoiceNumber}
         clientName={clientName}
         clientEmail={clientEmail}
+        isQuote={isQuote}
         isVoided={isVoided}
         linkedIncome={linkedIncome}
       />
