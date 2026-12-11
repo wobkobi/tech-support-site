@@ -552,6 +552,26 @@ export function CalculatorView({
     setTravelEntries((prev) => prev.filter((e) => !isTripDrive(e)));
   }
 
+  // The picked contact's saved address, offered under Travel until the box holds it.
+  // Derived from the picked id, so it also follows a restored draft and the booking-email match.
+  const pickedContact = pickedContactGoogleId
+    ? contacts.find((c) => c.id === pickedContactGoogleId)
+    : undefined;
+  const contactAddress = pickedContact?.address?.trim() ?? "";
+  const addressSuggestion =
+    pickedContact &&
+    contactAddress &&
+    contactAddress.toLowerCase() !== jobAddress.trim().toLowerCase()
+      ? { name: pickedContactName ?? pickedContact.name, address: contactAddress }
+      : null;
+
+  /** Fills the Travel box with the picked contact's address and looks the drive up. */
+  function applyContactAddress(): void {
+    if (!addressSuggestion) return;
+    handleAddressSelected(addressSuggestion.address);
+    void handleTravelLookup(addressSuggestion.address);
+  }
+
   // Mount seeding + contacts fetch. "now" seeds in an effect to avoid a hydration mismatch;
   // contacts stay a client fetch as the People API is too slow to block on.
   useEffect(() => {
@@ -902,15 +922,16 @@ export function CalculatorView({
   /**
    * Looks up the drive and replaces the trip entry, even a typed-over one; see
    * {@link lookupAutoTravel} for leg departures.
+   * @param address - Address to price; defaults to the box, which lags a click that just filled it.
    */
-  async function handleTravelLookup(): Promise<void> {
-    if (!jobAddress.trim()) return;
+  async function handleTravelLookup(address: string = jobAddress): Promise<void> {
+    if (!address.trim()) return;
     setLookingUpTravel(true);
     // Drop the stale auto entry while the lookup runs; manual entries survive.
     setTravelEntries((prev) => prev.filter((e) => !isTripDrive(e)));
     try {
       const entry = await lookupAutoTravel({
-        jobAddress,
+        jobAddress: address,
         aggregateStart,
         aggregateEnd,
         jobDate,
@@ -1222,6 +1243,8 @@ export function CalculatorView({
               jobAddress={jobAddress}
               onJobAddressChange={changeJobAddress}
               onAddressSelected={handleAddressSelected}
+              addressSuggestion={addressSuggestion}
+              onUseSuggestion={applyContactAddress}
               showTripMode={eventPrefill?.meetingType !== "remote"}
               walked={walked}
               onWalkedChange={changeWalked}
