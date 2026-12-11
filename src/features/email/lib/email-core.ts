@@ -89,25 +89,73 @@ export function brandName(identity: { company: string }): string {
 }
 
 /**
+ * Delete every match of a global pattern, repeating until nothing changes, so one pass can't
+ * splice a fresh match together out of the leftovers (`<<b>b>` strips to `<b>` in one pass).
+ * @param input - Text to clean.
+ * @param pattern - Global regex whose matches get removed.
+ * @returns Text with no remaining matches.
+ */
+function removeAll(input: string, pattern: RegExp): string {
+  let out = input;
+  let previous: string;
+  do {
+    previous = out;
+    out = out.replace(pattern, "");
+  } while (out !== previous);
+  return out;
+}
+
+/**
+ * Cut every `<tag ...>...</tag>` block, case-insensitive, with a forward-only indexOf scan.
+ * A lazy `<tag[\s\S]*?<\/tag>` regex rescans to the end from every unclosed opener, which is
+ * quadratic; here an opener with no closer ends the scan and the tail is kept as-is.
+ * @param html - HTML to clean.
+ * @param tag - Lower-case element name, e.g. "head".
+ * @returns HTML without those blocks.
+ */
+function removeBlocks(html: string, tag: string): string {
+  // ASCII-only lowering keeps indexes aligned (toLowerCase can change length, e.g. "İ").
+  const lower = html.replace(/[A-Z]/g, (c) => c.toLowerCase());
+  const open = `<${tag}`;
+  const close = `</${tag}>`;
+  let out = "";
+  let from = 0;
+  for (;;) {
+    let start = lower.indexOf(open, from);
+    // Skip longer names sharing the prefix ("<header" when cutting "<head").
+    while (start !== -1 && /[a-z0-9-]/.test(lower.charAt(start + open.length))) {
+      start = lower.indexOf(open, start + 1);
+    }
+    if (start === -1) break;
+    const end = lower.indexOf(close, start);
+    if (end === -1) break;
+    out += html.slice(from, start);
+    from = end + close.length;
+  }
+  return out + html.slice(from);
+}
+
+/**
  * Plain-text part derived from the rendered HTML (HTML-only mail is a spam signal).
  * Anchors become "label (url)".
  * @param html - Rendered email HTML.
  * @returns Plain-text equivalent.
  */
 export function htmlToText(html: string): string {
+  const withoutHead = removeBlocks(removeBlocks(html, "head"), "style");
+  const withLines = withoutHead
+    // Attributes and label use non-overlapping classes (label unrolled as "non-< runs, or a <
+    // that doesn't open </a>") so a match can't backtrack polynomially.
+    .replace(/<a\b([^>]*)>([^<]*(?:<(?!\/a>)[^<]*)*)<\/a>/gi, (_match, attrs, label) => {
+      const href = /\bhref="([^"]*)"/i.exec(String(attrs))?.[1];
+      const text = removeAll(String(label), /<[^<>]+>/g).trim();
+      if (href === undefined) return text;
+      return text && text !== href ? `${text} (${href})` : href;
+    })
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(?:p|div|h1|h2|h3|tr|li)>/gi, "\n\n");
   return (
-    html
-      .replace(/<head[\s\S]*?<\/head>/gi, "")
-      .replace(/<style[\s\S]*?<\/style>/gi, "")
-      .replace(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_match, href, label) => {
-        const text = String(label)
-          .replace(/<[^>]+>/g, "")
-          .trim();
-        return text && text !== href ? `${text} (${href})` : String(href);
-      })
-      .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<\/(?:p|div|h1|h2|h3|tr|li)>/gi, "\n\n")
-      .replace(/<[^>]+>/g, "")
+    removeAll(withLines, /<[^<>]+>/g)
       // Reverse escapeHtml; &amp; LAST so "&amp;lt;" doesn't decode twice into "<".
       .replace(/&nbsp;/g, " ")
       .replace(/&quot;/g, '"')
