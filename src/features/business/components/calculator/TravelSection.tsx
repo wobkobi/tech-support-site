@@ -29,6 +29,10 @@ interface Props {
   onJobAddressChange: (value: string) => void;
   /** Fired when a Places suggestion is picked (full formatted address). */
   onAddressSelected: (formattedAddress: string) => void;
+  /** The picked contact's saved address while the box holds something else, or null. */
+  addressSuggestion: { name: string; address: string } | null;
+  /** Fills the box with {@link Props.addressSuggestion} and looks the drive up. */
+  onUseSuggestion: () => void;
   /** Whether to offer Drove / Walked (hidden for a remote job, which logs no trip). */
   showTripMode: boolean;
   /** True when you walked, so the job bills no travel and saving logs no trip. */
@@ -52,6 +56,8 @@ interface Props {
  * @param props.jobAddress - Current address text.
  * @param props.onJobAddressChange - Address change handler.
  * @param props.onAddressSelected - Fired when a Places suggestion is picked.
+ * @param props.addressSuggestion - The picked contact's saved address to offer, or null.
+ * @param props.onUseSuggestion - Uses the offered address and looks the drive up.
  * @param props.showTripMode - Whether to offer the Drove / Walked toggle.
  * @param props.walked - True when you walked, so no travel is billed or logged.
  * @param props.onWalkedChange - Sets drove or walked.
@@ -67,6 +73,8 @@ export function TravelSection({
   jobAddress,
   onJobAddressChange,
   onAddressSelected,
+  addressSuggestion,
+  onUseSuggestion,
   showTripMode,
   walked,
   onWalkedChange,
@@ -179,6 +187,20 @@ export function TravelSection({
           {lookingUpTravel ? "..." : "Look up"}
         </AdminButton>
       </div>
+
+      {addressSuggestion && (
+        <button
+          type="button"
+          onClick={onUseSuggestion}
+          disabled={lookingUpTravel}
+          className="block text-left text-sm text-admin-text-secondary hover:text-russian-violet disabled:opacity-60"
+        >
+          <span className="font-medium text-russian-violet underline underline-offset-2">
+            Use {addressSuggestion.name}&apos;s address:
+          </span>{" "}
+          {addressSuggestion.address}
+        </button>
+      )}
 
       {showTripMode && jobAddress.trim() && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

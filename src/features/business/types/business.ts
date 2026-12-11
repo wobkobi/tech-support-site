@@ -159,6 +159,8 @@ export interface GoogleContact {
   email: string;
   phone: string;
   company: string;
+  /** Google's first address, the one the sync pairs with the site's; "" when none. */
+  address?: string;
 }
 
 export interface TaskLine {

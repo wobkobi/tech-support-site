@@ -11,7 +11,7 @@ import { NextRequest, NextResponse } from "next/server";
 /**
  * GET /api/business/contacts - Returns sanitised Google Contacts for the contact picker.
  * @param request - Incoming Next.js request
- * @returns JSON with contacts array (name, email, phone, company)
+ * @returns JSON `{ ok, contacts }`; each contact has id, name, email, phone, company and address.
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
   if (!(await isAdminRequest(request))) {
@@ -29,7 +29,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       const res = await people.people.connections.list({
         resourceName: "people/me",
         pageSize: 1000,
-        personFields: "names,emailAddresses,phoneNumbers,organizations",
+        personFields: "names,emailAddresses,phoneNumbers,addresses,organizations",
         ...(pageToken ? { pageToken } : {}),
       });
       if (res.data.connections) connections.push(...res.data.connections);
@@ -43,6 +43,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         email: person.emailAddresses?.[0]?.value ?? "",
         phone: person.phoneNumbers?.[0]?.value ?? "",
         company: person.organizations?.[0]?.name ?? "",
+        address: person.addresses?.[0]?.formattedValue?.trim() ?? "",
       }))
       .filter((c) => c.id && (c.name || c.email));
 
