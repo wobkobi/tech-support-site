@@ -13,7 +13,9 @@ const cspProd =
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
   // www.google.co.nz: the Google Ads audiences pixel loads from the visitor's
   // country domain, which the *.google.com wildcard does not cover.
-  "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com https://maps.googleapis.com https://maps.gstatic.com https://*.google.com https://*.gstatic.com https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://www.googleadservices.com https://www.google.co.nz https://www.facebook.com; " +
+  // tothepoint.co.nz: the email signature preview loads its logo by absolute URL, which isn't
+  // 'self' on preview deployments or a local production build.
+  "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com https://tothepoint.co.nz https://www.tothepoint.co.nz https://maps.googleapis.com https://maps.gstatic.com https://*.google.com https://*.gstatic.com https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://googleads.g.doubleclick.net https://ad.doubleclick.net https://www.googleadservices.com https://www.google.co.nz https://www.facebook.com; " +
   // Social reels and stories play from the Blob store in the composer.
   "media-src 'self' blob: https://*.public.blob.vercel-storage.com; " +
   "font-src 'self' data: https://fonts.gstatic.com; " +
