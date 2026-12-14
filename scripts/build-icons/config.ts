@@ -296,7 +296,9 @@ export interface AdditionalAsset {
   logo?: "full" | "wordmark";
 }
 
-// Never delete public/assets/email-signature-400x135.png: delivered emails still hotlink it
+// Never delete public/assets/email-signature-400x135.png: delivered emails still hotlink it.
+// Never rename or move email-signature-280x95.png either: the pasted mail-app signature from
+// /admin/signature (SIGNATURE_LOGO_PATH) hotlinks it from every email sent with it.
 export const ADDITIONAL_ASSETS: AdditionalAsset[] = [
   // Email signatures: white plate for dark-mode clients; 280px so a pasted signature fits an
   // iPhone compose viewport. The site's emails show it at 140px, where the tagline is too

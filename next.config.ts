@@ -51,6 +51,9 @@ const nextConfig: NextConfig = {
   // Drop the X-Powered-By: Next.js header so responses don't advertise the framework/version.
   poweredByHeader: false,
   typescript: { ignoreBuildErrors: false },
+  // Dev only: let a phone on the home network (10.0.0.x) or Tailscale (100.x) load dev assets.
+  // Without it the page never hydrates and the login form natively reloads instead of posting.
+  allowedDevOrigins: ["10.0.0.*", "100.*.*.*"],
 
   // Expose GOOGLE_MAPS_API_KEY to both server and client without the NEXT_PUBLIC_ prefix.
   env: {
