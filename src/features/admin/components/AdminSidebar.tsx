@@ -42,6 +42,7 @@ import {
   FaScaleBalanced,
   FaShareNodes,
   FaShieldHalved,
+  FaSignature,
   FaStar,
   FaTags,
   FaXmark,
@@ -69,6 +70,7 @@ type AdminPage =
   | "mailing"
   | "social"
   | "post-maker"
+  | "signature"
   | "notifications"
   | "travel-alerts"
   | "sign-ins"
@@ -220,6 +222,12 @@ const MARKETING_NAV_ITEMS: NavItem[] = [
     label: "Post maker",
     icon: <FaPalette className="shrink-0" />,
     path: "/admin/social/design",
+  },
+  {
+    page: "signature",
+    label: "Email signature",
+    icon: <FaSignature className="shrink-0" />,
+    path: "/admin/signature",
   },
 ];
 

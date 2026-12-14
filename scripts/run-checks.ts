@@ -25,6 +25,7 @@ const REACT_SERVER = new Set([
   "calendar-events",
   "contact-sync",
   "email-render",
+  "email-signature",
   "invoice-pdf",
   "invoice-text",
   "mailing",
