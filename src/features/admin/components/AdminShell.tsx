@@ -79,6 +79,18 @@ export function AdminShell({ initialCollapsed, children }: AdminShellProps): Rea
     if (drawerOpen) closeButtonRef.current?.focus({ preventScroll: true });
   }, [drawerOpen]);
 
+  // Lock the page while the drawer is open, so a swipe on it scrolls the drawer, not the page
+  // behind. On <html>: body overflow doesn't reach the viewport while html sets overflow-x.
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const root = document.documentElement;
+    const prevOverflow = root.style.overflow;
+    root.style.overflow = "hidden";
+    return () => {
+      root.style.overflow = prevOverflow;
+    };
+  }, [drawerOpen]);
+
   // Close on widening to lg, or the drawer's Tab trap holds focus in the sidebar.
   useEffect(() => {
     const desktop = window.matchMedia("(width >= 64rem)");
