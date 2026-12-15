@@ -205,6 +205,19 @@ input[type="number"] {
   appearance: textfield;
 }
 
+/* iOS Safari gives date and time inputs a built-in minimum width that ignores w-full and
+   min-w-0, so filter rows on a phone push the page sideways. Dropping the native appearance
+   lets them fit their box; the picker still opens on tap. The value pseudo-element is
+   centred by default and collapses when empty, so pin it left at one line tall. */
+input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) {
+  min-width: 0;
+  -webkit-appearance: none;
+}
+input::-webkit-date-and-time-value {
+  min-height: 1.5em;
+  text-align: left;
+}
+
 /* Admin sidebar: translate slides the phone drawer, width animates the desktop
    collapse (matched by the content column's margin-left transition in AdminShell).
    Named longhand `translate` because Tailwind v4's translate-* utilities set that

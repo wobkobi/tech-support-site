@@ -488,7 +488,9 @@ export function AdminSidebar({
         id="admin-sidebar"
         data-open={drawerOpen || undefined}
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-56 flex-col overflow-hidden bg-russian-violet lg:translate-x-0 print:hidden",
+          // Phones scroll the whole drawer as one column, so the pinned footer can't squeeze
+          // open sections out of sight; desktop scrolls only the nav and keeps the footer pinned.
+          "fixed inset-y-0 left-0 z-40 flex w-56 flex-col overflow-y-auto overscroll-contain bg-russian-violet lg:translate-x-0 lg:overflow-hidden print:hidden",
           // globals.css: owns the transitions and hides the closed drawer from Tab below lg.
           "app-admin-drawer",
           collapsed && "lg:w-16",
@@ -528,7 +530,7 @@ export function AdminSidebar({
         {/* Nav */}
         <nav
           aria-label="Admin"
-          className="flex flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-3 py-4 lg:py-3"
+          className="flex flex-none flex-col gap-1 px-3 py-4 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:py-3"
         >
           {PINNED_NAV_ITEMS.map(withBadge).map(navLink)}
           <div aria-hidden className="border-t border-white/10" />
@@ -576,7 +578,7 @@ export function AdminSidebar({
         </nav>
 
         {/* Footer - set-up pages, the link back to the public site and sign-out. */}
-        <div className="flex flex-col gap-1 border-t border-white/10 px-3 py-3 lg:py-2">
+        <div className="flex flex-col gap-1 border-t border-white/10 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:py-2">
           {FOOTER_NAV_ITEMS.map(navLink)}
           <Link
             href="/"
