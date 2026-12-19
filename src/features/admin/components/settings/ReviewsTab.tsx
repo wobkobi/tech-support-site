@@ -36,7 +36,6 @@ export function ReviewsTab({ initial, defaults }: Props): React.ReactElement {
   /**
    * Merges a reviews patch into the draft.
    * @param patch - Partial reviews fields.
-   * @returns void
    */
   const set = (patch: Partial<ReviewsSettings>): void => setDraft((p) => ({ ...p, ...patch }));
 

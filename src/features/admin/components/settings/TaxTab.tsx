@@ -46,7 +46,6 @@ export function TaxTab({ initial, defaults }: Props): React.ReactElement {
   /**
    * Merges a tax patch into the draft.
    * @param patch - Partial tax fields.
-   * @returns void
    */
   const set = (patch: Partial<TaxSettings>): void => setDraft((p) => ({ ...p, ...patch }));
 

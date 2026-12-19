@@ -61,14 +61,12 @@ export function IdentityTab({ initial, defaults, bookableSchedule }: Props): Rea
   /**
    * Merges an identity patch into the draft.
    * @param patch - Partial identity fields.
-   * @returns void
    */
   const set = (patch: Partial<IdentitySettings>): void => setDraft((p) => ({ ...p, ...patch }));
 
   /**
    * Merges a base-address patch into the draft.
    * @param patch - Partial base-address fields.
-   * @returns void
    */
   const setAddr = (patch: Partial<BaseAddress>): void =>
     setDraft((p) => ({ ...p, baseAddress: { ...p.baseAddress, ...patch } }));
@@ -76,7 +74,6 @@ export function IdentityTab({ initial, defaults, bookableSchedule }: Props): Rea
   /**
    * Patches the published-hours override; a no-op while the override is off.
    * @param patch - Partial published-hours fields.
-   * @returns void
    */
   const setPublished = (patch: Partial<PublishedHours>): void =>
     setDraft((p) =>

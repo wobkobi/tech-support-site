@@ -43,7 +43,6 @@ export function PricingTab({ initial, defaults }: Props): React.ReactElement {
   /**
    * Updates a top-level pricing field.
    * @param patch - Partial pricing fields to merge into the draft.
-   * @returns void
    */
   const setTop = (patch: Partial<PricingSettings>): void => setDraft((p) => ({ ...p, ...patch }));
 

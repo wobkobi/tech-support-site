@@ -41,7 +41,6 @@ export function CommsTab({ initial, defaults }: Props): React.ReactElement {
   /**
    * Merges a comms patch into the draft.
    * @param patch - Partial comms fields.
-   * @returns void
    */
   const set = (patch: Partial<CommsSettings>): void => setDraft((p) => ({ ...p, ...patch }));
 
