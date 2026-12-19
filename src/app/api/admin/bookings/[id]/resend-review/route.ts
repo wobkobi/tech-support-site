@@ -87,9 +87,14 @@ export async function POST(
     return errorResponse("Failed to send review request.", 502);
   }
 
+  // One Date for both, so the timeline shows this send once.
+  const now = new Date();
   await prisma.booking.update({
     where: { id },
-    data: { reviewSentAt: new Date() },
+    data: {
+      reviewSentAt: now,
+      history: { push: { kind: "review_sent", by: "operator", at: now } },
+    },
   });
 
   return NextResponse.json({ ok: true });

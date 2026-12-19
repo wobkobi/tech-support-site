@@ -240,9 +240,15 @@ async function sendCancellationInvoice(
       return;
     }
 
+    // One Date for both, so the timeline shows this send once.
+    const now = new Date();
     await prisma.invoice.update({
       where: { id: invoice.id },
-      data: { status: "SENT", sentAt: new Date() },
+      data: {
+        status: "SENT",
+        sentAt: now,
+        history: { push: { kind: "emailed", at: now, detail: invoice.clientEmail } },
+      },
     });
     console.log(`[cancellation-invoice] Auto-sent ${invoice.number}.`);
 

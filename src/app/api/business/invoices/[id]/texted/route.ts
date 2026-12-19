@@ -38,11 +38,13 @@ export async function POST(
   }
 
   // Same rules as the email: status only moves DRAFT > SENT, sentAt stamps once.
+  const now = new Date();
   const updated = await prisma.invoice.update({
     where: { id },
     data: {
       ...(invoice.status === "DRAFT" ? { status: "SENT" } : {}),
-      ...(invoice.sentAt ? {} : { sentAt: new Date() }),
+      ...(invoice.sentAt ? {} : { sentAt: now }),
+      history: { push: { kind: "texted", at: now } },
     },
     select: { sentAt: true, updatedAt: true },
   });

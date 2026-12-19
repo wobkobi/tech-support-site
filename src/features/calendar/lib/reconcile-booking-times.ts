@@ -2,6 +2,7 @@
 // Pulls operator-corrected times from Google Calendar back onto Booking rows (the calendar
 // wins), flags rows whose event was deleted, and clears reminder stamps a move invalidated.
 
+import { bookingMoveEntries } from "@/features/booking/lib/booking-history";
 import { lookupBookingEvent } from "@/features/calendar/lib/google-calendar";
 import { prisma } from "@/shared/lib/prisma";
 import { Prisma } from "@prisma/client";
@@ -230,15 +231,26 @@ export async function reconcileBookingTimes(options: {
         // rows keep `released:<id>` and must not reclaim one.
         const movesSlot = !booking.activeSlotKey?.startsWith("released:");
         try {
-          await prisma.booking.update({
-            where: { id: booking.id },
+          const { count } = await prisma.booking.updateMany({
+            // The rows were read before the Google lookups. One moved since is no longer the
+            // drift compared here, and would record a calendar change that never happened.
+            where: { id: booking.id, startAt: booking.startAt, endAt: booking.endAt },
             data: {
               startAt,
               endAt,
               ...(movesSlot ? { activeSlotKey: startAt.toISOString() } : {}),
               ...clearStamps,
+              history: {
+                push: bookingMoveEntries(
+                  "time_corrected",
+                  booking,
+                  { startAt, endAt },
+                  { by: "calendar", at: now },
+                ),
+              },
             },
           });
+          if (count === 0) continue;
         } catch (error) {
           if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
             // Another live booking holds that start; leave the row stale

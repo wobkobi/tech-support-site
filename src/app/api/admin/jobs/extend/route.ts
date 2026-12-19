@@ -3,6 +3,7 @@
 // grid, the travel-home block and the travel alerts all work from when you'll actually finish.
 // A booking moves its row and its calendar event (silently); a calendar-only job moves its event.
 
+import { bookingMoveEntries } from "@/features/booking/lib/booking-history";
 import { refreshCalendarCache } from "@/features/calendar/lib/calendar-cache";
 import {
   fetchBookingEvent,
@@ -94,7 +95,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       if (booking.calendarEventId) {
         await patchBookingEventEnd({ eventId: booking.calendarEventId, endAt, timeZone: NZ_TZ });
       }
-      await prisma.booking.update({ where: { id: key }, data: { endAt } });
+      await prisma.booking.update({
+        where: { id: key },
+        data: {
+          endAt,
+          history: {
+            push: bookingMoveEntries(
+              "time_corrected",
+              booking,
+              { startAt: booking.startAt, endAt },
+              { by: "operator", at: new Date() },
+            ),
+          },
+        },
+      });
     } else {
       const event = await fetchBookingEvent(key);
       if (!event) return errorResponse("Calendar job not found", 404);

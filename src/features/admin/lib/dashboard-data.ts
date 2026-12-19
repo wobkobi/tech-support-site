@@ -198,6 +198,7 @@ export async function loadDashboardData(now: Date): Promise<DashboardData> {
     monthIncome,
     unpaidInvoices,
     recentBookings,
+    changedBookings,
     recentInvoices,
     latestCacheEntry,
     retainerContacts,
@@ -299,6 +300,19 @@ export async function loadDashboardData(now: Date): Promise<DashboardData> {
       orderBy: { createdAt: "desc" },
       take: 8,
       select: { id: true, name: true, startAt: true, status: true, createdAt: true },
+    }),
+    // Latest-touched bookings - cancellations and customer changes for the activity timeline.
+    prisma.booking.findMany({
+      orderBy: { updatedAt: "desc" },
+      take: 20,
+      select: {
+        id: true,
+        name: true,
+        history: true,
+        cancelledAt: true,
+        cancelledBy: true,
+        noShow: true,
+      },
     }),
     // Recent invoices (any status) - feeds the activity timeline.
     prisma.invoice.findMany({
@@ -433,6 +447,32 @@ export async function loadDashboardData(now: Date): Promise<DashboardData> {
       detail: `For ${formatDateTimeShort(b.startAt.toISOString())}${b.status === "cancelled" ? " (cancelled)" : ""}`,
       href: `/admin/bookings/${b.id}`,
     })),
+    ...changedBookings.flatMap((b) => {
+      const row = { kind: "booking" as const, href: `/admin/bookings/${b.id}` };
+      // Only the customer's changes: the operator already knows about their own.
+      const changes = b.history
+        .filter((c) => c.by === "customer")
+        .map((c) => ({
+          ...row,
+          timestamp: c.at,
+          title: `${c.kind === "rescheduled" ? "Rescheduled" : "Booking updated"}: ${b.name}`,
+          detail: c.detail ?? "",
+        }));
+      if (!b.cancelledAt) return changes;
+      return [
+        ...changes,
+        {
+          ...row,
+          timestamp: b.cancelledAt,
+          title: `${b.noShow ? "No-show" : "Cancelled"}: ${b.name}`,
+          detail: b.noShow
+            ? "Marked as a no-show"
+            : b.cancelledBy === "customer"
+              ? "By customer"
+              : "By operator",
+        },
+      ];
+    }),
     ...pendingReviews.map((r) => ({
       kind: "review" as const,
       timestamp: r.createdAt,

@@ -142,6 +142,8 @@ export async function POST(
     data: {
       ...(invoice.status === "DRAFT" ? { status: "SENT" } : {}),
       ...(invoice.sentAt ? {} : { sentAt: now }),
+      // Shares its Date with sentAt and resentAt, so the timeline shows each send once.
+      history: { push: { kind: "emailed", at: now, detail: sending.clientEmail } },
       ...(cancelAsk
         ? { reviewAskOutcome: "cancelled", reviewAskNote: "unticked", reviewAskDecidedAt: now }
         : {}),

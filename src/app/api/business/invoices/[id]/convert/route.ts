@@ -18,6 +18,7 @@ import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
 import { parseObjectId } from "@/shared/lib/body-parsers";
 import { getIdentity } from "@/shared/lib/business-identity.server";
+import { formatDateShort } from "@/shared/lib/date-format";
 import { prisma } from "@/shared/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
@@ -95,6 +96,14 @@ export async function POST(
           // Back to DRAFT: the operator sends the real invoice as its own step.
           status: "DRAFT",
           sentAt: null,
+          // The quote's number and sent date are overwritten here, so keep them as text.
+          history: {
+            push: {
+              kind: "converted",
+              at: now,
+              detail: `Was quote ${existing.number}${existing.sentAt ? `, sent ${formatDateShort(existing.sentAt)}` : ""}`,
+            },
+          },
           // Clear so the real invoice's review ask starts fresh.
           reviewAskOutcome: null,
           reviewAskNote: null,

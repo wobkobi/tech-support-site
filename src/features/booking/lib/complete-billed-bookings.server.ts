@@ -39,14 +39,23 @@ export async function completeBilledBookings(
       select: { id: true },
     });
     // One update per row: the released slot key embeds the row's own id.
+    let completed = 0;
     for (const { id } of bookings) {
-      await prisma.booking.update({
-        where: { id },
-        data: { status: "completed", activeSlotKey: `released:${id}` },
+      // Still confirmed, so a cancel or completion since the read isn't overwritten.
+      const { count } = await prisma.booking.updateMany({
+        where: { id, status: "confirmed" },
+        data: {
+          status: "completed",
+          activeSlotKey: `released:${id}`,
+          history: {
+            push: { kind: "completed", by: "system", at: new Date(), detail: "Invoice raised" },
+          },
+        },
       });
+      completed += count;
     }
-    if (bookings.length > 0) revalidateTag(SCHEDULE_CALENDAR_TAG, { expire: 0 });
-    return bookings.length;
+    if (completed > 0) revalidateTag(SCHEDULE_CALENDAR_TAG, { expire: 0 });
+    return completed;
   } catch (err) {
     console.error("%s Couldn't mark billed bookings completed:", logTag, err);
     return 0;

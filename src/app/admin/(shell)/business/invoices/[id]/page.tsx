@@ -144,26 +144,7 @@ async function InvoiceRail({
     <div className="space-y-4">
       <Card>
         <CardHeader title="Timeline" />
-        <InvoiceTimeline
-          status={invoice.status}
-          createdAt={invoice.createdAt}
-          sentAt={invoice.sentAt}
-          resentAt={invoice.resentAt}
-          clientEmail={invoice.clientEmail}
-          resentFromEmail={invoice.resentFromEmail}
-          reviewLinkSentAt={invoice.reviewLinkSentAt}
-          reviewAskOutcome={invoice.reviewAskOutcome}
-          reviewAskNote={invoice.reviewAskNote}
-          reviewAskDecidedAt={invoice.reviewAskDecidedAt}
-          reviewAskDueAt={askDueAt}
-          paidAt={invoice.paidAt}
-          paymentMethod={invoice.paymentMethod}
-          paymentReference={invoice.paymentReference}
-          voidedAt={invoice.voidedAt}
-          reminderLastSentAt={invoice.reminderLastSentAt}
-          reminderCount={invoice.reminderCount}
-          apologySentAt={invoice.apologySentAt}
-        />
+        <InvoiceTimeline invoice={invoice} reviewAskDueAt={askDueAt} />
       </Card>
 
       <Card>
