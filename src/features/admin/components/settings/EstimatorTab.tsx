@@ -37,7 +37,6 @@ export function EstimatorTab({ initial, defaults }: Props): React.ReactElement {
    * @param level - Confidence level being edited.
    * @param key - Which end of the band to set.
    * @param value - New multiplier as a fraction (e.g. 0.85).
-   * @returns void
    */
   const setBand = (
     level: "high" | "medium" | "low",

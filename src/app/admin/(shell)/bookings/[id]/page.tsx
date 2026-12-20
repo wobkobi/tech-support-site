@@ -361,18 +361,7 @@ export default async function BookingDetailPage({
 
           <Card>
             <CardHeader title="Timeline" />
-            <BookingTimeline
-              status={booking.status}
-              createdAt={booking.createdAt}
-              emailReminderSentAt={booking.emailReminderSentAt}
-              reviewSentAt={booking.reviewSentAt}
-              reviewSubmittedAt={booking.reviewSubmittedAt}
-              cancelledAt={booking.cancelledAt}
-              cancelledBy={booking.cancelledBy}
-              lateCancellation={booking.lateCancellation}
-              travelChargeApplies={booking.travelChargeApplies}
-              noShow={booking.noShow}
-            />
+            <BookingTimeline booking={booking} />
           </Card>
 
           <Card>

@@ -12,6 +12,7 @@ import {
   bookingEventDetails,
   bookingEventSummary,
 } from "@/features/booking/lib/booking-event.server";
+import { bookingEditEntries, bookingMoveEntries } from "@/features/booking/lib/booking-history";
 import { confirmationCoversReminder } from "@/features/booking/lib/booking-reminder";
 import { loadBlockingBookings } from "@/features/booking/lib/existing-bookings.server";
 import { loadOwnerBookingSummary } from "@/features/booking/lib/owner-booking-summary.server";
@@ -51,7 +52,7 @@ import { prisma } from "@/shared/lib/prisma";
 import { getSettings } from "@/shared/lib/settings/get-settings";
 import { nzDateKey } from "@/shared/lib/timezone-utils";
 import { lookupDriveRoundTrip } from "@/shared/lib/travel-distance.server";
-import { Prisma } from "@prisma/client";
+import { Prisma, type BookingChange } from "@prisma/client";
 import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -224,6 +225,8 @@ export async function PATCH(
   // `notify` means the customer hears about it; `live` means the booking is still to run.
   let timeChange: { startAt: Date; endAt: Date; notify: boolean; live: boolean } | null = null;
   let movedPromo: MovedBookingPromo | null = null;
+  const stamp = { by: "operator", at: now } as const;
+  const history: BookingChange[] = [];
   if (isTimeChange) {
     if (body.startAt === undefined || body.endAt === undefined) {
       return errorResponse("Send both a start and a finish time.", 400);
@@ -318,6 +321,14 @@ export async function PATCH(
 
     // The ICS SEQUENCE comes from rescheduleCount and must rise to supersede.
     if (isReschedule) data.rescheduleCount = { increment: 1 };
+    history.push(
+      ...bookingMoveEntries(
+        isReschedule ? "rescheduled" : "time_corrected",
+        booking,
+        { startAt, endAt },
+        stamp,
+      ),
+    );
 
     timeChange = { startAt, endAt, notify, live };
   }
@@ -387,6 +398,15 @@ export async function PATCH(
   } else if (body.status === "confirmed") {
     data.status = "confirmed";
   }
+
+  history.push(...bookingEditEntries(booking, { ...booking, ...data }, stamp));
+  // Cancellations and no-shows have their own stamps.
+  if (data.status === "completed" && booking.status !== "completed") {
+    history.push({ kind: "completed", detail: null, ...stamp });
+  } else if (data.status === "confirmed" && booking.status !== "confirmed") {
+    history.push({ kind: "reopened", detail: null, ...stamp });
+  }
+  if (history.length > 0) data.history = { push: history };
 
   // Claimed on the status this request read, so a second tab's cancel can't draft a second
   // fee invoice. activeSlotKey is unique: P2002 means another live booking holds that start

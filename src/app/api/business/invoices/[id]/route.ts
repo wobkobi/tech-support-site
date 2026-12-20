@@ -120,7 +120,9 @@ export async function PATCH(
       isQuote: true,
       total: true,
       alreadyPaid: true,
+      clientName: true,
       clientEmail: true,
+      notes: true,
       clientPhone: true,
     },
   });
@@ -262,9 +264,23 @@ export async function PATCH(
       return errorResponse("Already paid is more than the invoice total", 400);
     }
 
+    // Draft edits are normal drafting; only changes after sending are worth a timeline step.
+    const changed =
+      current.status === "DRAFT"
+        ? []
+        : [
+            clientName !== undefined && nameValue !== current.clientName && "Name",
+            clientEmail !== undefined && emailAfter !== current.clientEmail && "Email",
+            phone && (phoneAfter || null) !== (current.clientPhone || null) && "Phone",
+            notes !== undefined && (notes || null) !== (current.notes || null) && "Notes",
+          ].filter((field) => typeof field === "string");
+
     const invoice = await prisma.invoice.update({
       where: { id },
       data: {
+        ...(changed.length > 0 && {
+          history: { push: { kind: "edited", at: new Date(), detail: changed.join(", ") } },
+        }),
         ...(clientName !== undefined && { clientName: nameValue }),
         ...(clientEmail !== undefined && { clientEmail: emailAfter }),
         ...(phone && { clientPhone: phone.e164 || null }),

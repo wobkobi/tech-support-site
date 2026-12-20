@@ -21,6 +21,7 @@ import {
   bookingEventDetails,
   bookingEventSummary,
 } from "@/features/booking/lib/booking-event.server";
+import { bookingEditEntries, bookingMoveEntries } from "@/features/booking/lib/booking-history";
 import { confirmationCoversReminder } from "@/features/booking/lib/booking-reminder";
 import { travelVerdictMessage } from "@/features/booking/lib/booking-travel";
 import {
@@ -363,10 +364,30 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     // The reschedule notice is held for quiet hours like every customer email, so whether it
     // covers the reminder is judged from when it lands.
     const noticeLands = slotMoved ? ((await outreachHoldUntil(now)) ?? now) : now;
-    const update = {
+    const visit = canonicalAddress ? splitUnitFromAddress(canonicalAddress) : null;
+    const details = {
       name: cleanName,
       notes: bookingNotes,
       accessNotes: cleanAccessNotes,
+      phone: phoneE164,
+      // Keep snapshots current for the cancellation invoice.
+      address: visit ? visit.rest : null,
+      unit: visit?.unit || null,
+      meetingType: nextMeetingType,
+    } satisfies Prisma.BookingUpdateManyMutationInput;
+    const stamp = { by: "customer", at: now } as const;
+    const update = {
+      ...details,
+      // `at` is the same Date as a suppressed reminder's emailReminderSentAt below, which is
+      // how the timeline tells it from a reminder that was sent.
+      history: {
+        push: [
+          ...(slotMoved
+            ? bookingMoveEntries("rescheduled", booking, { startAt, endAt }, stamp)
+            : []),
+          ...bookingEditEntries(booking, { ...details, email: booking.email }, stamp),
+        ],
+      },
       startAt,
       endAt,
       calendarEventId,
@@ -394,11 +415,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         : {}),
       ...(movedPromo?.changed ? bookingPromoColumns(movedPromo.promo) : {}),
       ...(holidayName !== undefined ? { publicHolidayName: holidayName } : {}),
-      phone: phoneE164,
-      // Keep snapshots current for the cancellation invoice.
-      address: canonicalAddress ? splitUnitFromAddress(canonicalAddress).rest : null,
-      unit: canonicalAddress ? splitUnitFromAddress(canonicalAddress).unit || null : null,
-      meetingType: nextMeetingType,
       duration,
       ...travel,
     } satisfies Prisma.BookingUpdateManyMutationInput;

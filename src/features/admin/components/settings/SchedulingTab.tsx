@@ -35,7 +35,6 @@ export function SchedulingTab({ initial, defaults }: Props): React.ReactElement 
   /**
    * Merges a scheduling patch into the draft.
    * @param patch - Partial scheduling fields.
-   * @returns void
    */
   const set = (patch: Partial<SchedulingSettings>): void => setDraft((p) => ({ ...p, ...patch }));
 

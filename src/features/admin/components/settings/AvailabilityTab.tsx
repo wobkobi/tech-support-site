@@ -64,7 +64,6 @@ export function AvailabilityTab({ initial, defaults }: Props): React.ReactElemen
    * Patches one weekday's window in the draft.
    * @param index - The weekday's `getUTCDay()` index.
    * @param patch - Partial day-window fields to merge.
-   * @returns void
    */
   const setDay = (index: Weekday, patch: Partial<DayWindow>): void =>
     setDraft((p) => ({
@@ -75,7 +74,6 @@ export function AvailabilityTab({ initial, defaults }: Props): React.ReactElemen
   /**
    * Merges a top-level availability patch into the draft.
    * @param patch - Partial availability fields.
-   * @returns void
    */
   const setTop = (patch: Partial<AvailabilitySettings>): void =>
     setDraft((p) => ({ ...p, ...patch }));
@@ -84,7 +82,6 @@ export function AvailabilityTab({ initial, defaults }: Props): React.ReactElemen
    * Patches one morning-guard rule in the draft.
    * @param index - The rule's position in the list.
    * @param patch - Partial rule fields to merge.
-   * @returns void
    */
   const setGuard = (index: number, patch: Partial<MorningGuard>): void =>
     setDraft((p) => ({
@@ -94,7 +91,6 @@ export function AvailabilityTab({ initial, defaults }: Props): React.ReactElemen
 
   /**
    * Appends a new guard, defaulting to the weekend lie-in shape.
-   * @returns void
    */
   const addGuard = (): void =>
     setDraft((p) => ({
@@ -115,7 +111,6 @@ export function AvailabilityTab({ initial, defaults }: Props): React.ReactElemen
   /**
    * Removes the guard at the given index.
    * @param index - The rule's position in the list.
-   * @returns void
    */
   const removeGuard = (index: number): void =>
     setDraft((p) => ({ ...p, morningGuards: p.morningGuards.filter((_, i) => i !== index) }));
@@ -124,7 +119,6 @@ export function AvailabilityTab({ initial, defaults }: Props): React.ReactElemen
    * Toggles a protected day on/off for one guard.
    * @param index - The rule's position in the list.
    * @param dayIndex - The weekday's `getUTCDay()` index.
-   * @returns void
    */
   const toggleProtectedDay = (index: number, dayIndex: number): void =>
     setGuard(index, {

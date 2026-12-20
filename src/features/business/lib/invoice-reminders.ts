@@ -84,6 +84,18 @@ export async function sendOverdueReminder(invoice: PrismaInvoice): Promise<Remin
     return { ok: false, error: "Email send failed" };
   }
 
+  // The email has gone, so a failed history write must not report the send as failed.
+  await prisma.invoice
+    .update({
+      where: { id: invoice.id },
+      data: {
+        history: { push: { kind: "reminded", at: new Date(), detail: invoice.clientEmail } },
+      },
+    })
+    .catch((err: unknown) =>
+      console.error("[invoice-reminders] Couldn't record %s's reminder:", invoice.number, err),
+    );
+
   return { ok: true, reminderNumber };
 }
 

@@ -1,6 +1,7 @@
 // src/app/api/admin/contacts/resolve-conflict/route.ts
 // Resolves a contact conflict by writing the chosen value to the contact and its source record.
 
+import { bookingEditEntries } from "@/features/booking/lib/booking-history";
 import { splitName } from "@/features/contacts/lib/split-name";
 import { errorResponse } from "@/shared/lib/api-response";
 import { isAdminRequest } from "@/shared/lib/auth";
@@ -81,11 +82,25 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     ];
 
     if (source === "Booking") {
-      const bookingUpdate: Record<string, string | null> = {};
+      const bookingUpdate: { name?: string; phone?: string | null } = {};
       if (name !== undefined) bookingUpdate.name = cleanName ?? "";
       if (phone !== undefined) bookingUpdate.phone = normalisedPhone;
       if (Object.keys(bookingUpdate).length > 0) {
-        writes.push(prisma.booking.update({ where: { id: sourceId }, data: bookingUpdate }));
+        const booking = await prisma.booking.findUnique({ where: { id: sourceId } });
+        // The chosen value may be the one the booking already had, which records nothing.
+        const history = booking
+          ? bookingEditEntries(
+              booking,
+              { ...booking, ...bookingUpdate },
+              { by: "operator", at: new Date() },
+            )
+          : [];
+        writes.push(
+          prisma.booking.update({
+            where: { id: sourceId },
+            data: { ...bookingUpdate, history: { push: history } },
+          }),
+        );
       }
     } else if (source === "Review") {
       // Reviews store name as firstName/lastName - only name conflicts arise from Reviews.

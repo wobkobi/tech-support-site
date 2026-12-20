@@ -51,6 +51,33 @@ type HeldEmail {
   sendAt DateTime
 }
 
+// Who made a change recorded in Booking.history. "calendar" is a move made in Google
+// Calendar that the reconcile cron pulled in; "system" is a side effect such as billing.
+enum ChangeActor {
+  customer
+  operator
+  calendar
+  system
+}
+
+enum BookingChangeKind {
+  rescheduled
+  time_corrected
+  edited
+  completed
+  reopened
+  review_sent
+}
+
+// One change to a booking, shown on its admin timeline. Embedded in Booking.history.
+type BookingChange {
+  at     DateTime
+  kind   BookingChangeKind
+  by     ChangeActor
+  // Display text: the old and new time, or the names of the fields that changed.
+  detail String?
+}
+
 model Booking {
   id String @id @default(auto()) @map("_id") @db.ObjectId
 
@@ -118,6 +145,10 @@ model Booking {
   // recalls them, so the customer doesn't wake to a reminder for a visit that
   // was called off. Cleared on recall; entries past sendAt have already gone.
   heldEmails HeldEmail[]
+
+  // What changed and when, pushed in the same write as the change. Cancellation,
+  // reminder and creation have their own stamps. Empty on older rows.
+  history BookingChange[]
 
   // Structured booking inputs. Currently mirrored into the notes text for
   // backwards compat with the admin UI / contacts backfill / auto-maintain
@@ -756,6 +787,22 @@ enum ReviewAskOutcome {
   failed
 }
 
+enum InvoiceChangeKind {
+  emailed
+  texted
+  edited
+  converted
+  reminded
+}
+
+// One event on an invoice, shown on its admin timeline. Embedded in Invoice.history.
+type InvoiceChange {
+  at     DateTime
+  kind   InvoiceChangeKind
+  // Display text, such as the address it went to or the fields that changed.
+  detail String?
+}
+
 model Invoice {
   id                   String            @id @default(auto()) @map("_id") @db.ObjectId
   number               String            @unique
@@ -878,6 +925,9 @@ model Invoice {
   // Quote validity end (shown on the PDF); past this date the quote renders
   // as expired in the admin UI. Null = no stated expiry.
   quoteValidUntil      DateTime?
+  // Every send, reminder, conversion and edit after sending; the stamps above only
+  // hold the first or latest of each. Empty on older rows.
+  history              InvoiceChange[]
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
 
