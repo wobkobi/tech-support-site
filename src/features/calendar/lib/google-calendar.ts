@@ -134,13 +134,9 @@ export async function createBookingEvent(params: {
         displayName: params.attendeeName,
       },
     ],
-    reminders: {
-      useDefault: false,
-      overrides: [
-        { method: "email", minutes: 24 * 60 }, // 1 day before
-        { method: "popup", minutes: 60 }, // 1 hour before
-      ],
-    },
+    // Use the booking calendar's own default notifications, so alerts are set once in
+    // Google Calendar instead of stacking fixed ones on top of each device's defaults.
+    reminders: { useDefault: true },
   };
 
   const response = await calendar.events.insert({
